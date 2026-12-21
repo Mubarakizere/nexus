@@ -1,0 +1,486 @@
+'use client';
+
+import { FormEvent, useEffect, useState } from 'react';
+import { AppShell, RoleBadge } from '@/components/app-shell';
+import { useAuth } from '@/components/auth-provider';
+import { ApiError, apiRequest } from '@/lib/api';
+import type {
+  PaginatedResponse,
+  UserProfile,
+  UserRoleValue,
+} from '@/lib/types';
+
+interface UserFormState {
+  name: string;
+  email: string;
+  phone: string;
+  role: UserRoleValue;
+  password: string;
+  is_active: boolean;
+}
+
+const EMPTY_FORM: UserFormState = {
+  name: '',
+  email: '',
+  phone: '',
+  role: 'sales',
+  password: '',
+  is_active: true,
+};
+
+export default function UsersManagementPage() {
+  const { user, roles, hasPermission } = useAuth();
+  const canManage = hasPermission('manage_users');
+
+  const [users, setUsers] = useState<UserProfile[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [lastPage, setLastPage] = useState(1);
+  const [search, setSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState('');
+  const [reloadNonce, setReloadNonce] = useState(0);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<UserProfile | null>(null);
+  const [form, setForm] = useState<UserFormState>(EMPTY_FORM);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const requestKey = `${page}|${search.trim()}|${roleFilter}|${reloadNonce}`;
+  const loading = Boolean(user && canManage && loadedKey !== requestKey);
+
+  useEffect(() => {
+    if (!user || !canManage) {
+      return;
+    }
+
+    let cancelled = false;
+    const params = new URLSearchParams({ page: String(page), per_page: '12' });
+    if (search.trim()) params.set('search', search.trim());
+    if (roleFilter) params.set('role', roleFilter);
+
+    apiRequest<PaginatedResponse<UserProfile>>(`/users?${params.toString()}`)
+      .then((response) => {
+        if (cancelled) return;
+        setUsers(response.data);
+        setTotal(response.meta.total);
+        setLastPage(response.meta.last_page);
+        setError(null);
+        setLoadedKey(requestKey);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setError(
+          err instanceof Error ? err.message : 'Failed to load staff accounts.',
+        );
+        setLoadedKey(requestKey);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user, canManage, page, search, roleFilter, requestKey]);
+
+  const openCreateModal = () => {
+    setEditingUser(null);
+    setForm(EMPTY_FORM);
+    setFormError(null);
+    setModalOpen(true);
+  };
+
+  const openEditModal = (target: UserProfile) => {
+    setEditingUser(target);
+    setForm({
+      name: target.name,
+      email: target.email,
+      phone: target.phone ?? '',
+      role: target.role,
+      password: '',
+      is_active: target.is_active,
+    });
+    setFormError(null);
+    setModalOpen(true);
+  };
+
+  const handleSave = async (event: FormEvent) => {
+    event.preventDefault();
+    setSaving(true);
+    setFormError(null);
+
+    try {
+      if (editingUser) {
+        const payload: Record<string, unknown> = {
+          name: form.name,
+          email: form.email,
+          phone: form.phone || null,
+          role: form.role,
+          is_active: form.is_active,
+        };
+        if (form.password.trim()) {
+          payload.password = form.password;
+        }
+        await apiRequest(`/users/${editingUser.id}`, {
+          method: 'PUT',
+          body: payload,
+        });
+      } else {
+        await apiRequest('/users', {
+          method: 'POST',
+          body: {
+            name: form.name,
+            email: form.email,
+            phone: form.phone || null,
+            role: form.role,
+            password: form.password,
+            is_active: form.is_active,
+          },
+        });
+      }
+
+      setModalOpen(false);
+      setReloadNonce((n) => n + 1);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        const firstValidation = err.errors
+          ? Object.values(err.errors)[0]?.[0]
+          : undefined;
+        setFormError(firstValidation ?? err.message);
+      } else {
+        setFormError('Unable to save staff account.');
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const selectedRoleDetails = roles.find((r) => r.value === form.role);
+
+  return (
+    <AppShell
+      title="Users & Roles"
+      subtitle="Manage NEXUS staff accounts, assigned operational roles, and active status."
+      actions={
+        canManage ? (
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-semibold text-[#13171a] hover:bg-amber-400 transition-colors cursor-pointer"
+          >
+            + Add Staff User
+          </button>
+        ) : undefined
+      }
+    >
+      {!canManage ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
+          Only users with the <strong>Administrator</strong> role can manage staff
+          accounts and permissions.
+        </div>
+      ) : (
+        <div className="space-y-6">
+          <div className="rounded-xl border border-[#dfe3dc] bg-white p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3 flex-1">
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Search name, email, or phone..."
+                className="w-full sm:w-72 rounded-lg border border-[#d6dbd2] px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
+              />
+              <select
+                value={roleFilter}
+                onChange={(e) => {
+                  setRoleFilter(e.target.value);
+                  setPage(1);
+                }}
+                className="rounded-lg border border-[#d6dbd2] bg-white px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
+              >
+                <option value="">All roles</option>
+                {roles.map((role) => (
+                  <option key={role.value} value={role.value}>
+                    {role.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <p className="text-xs font-mono text-zinc-500">{total} staff accounts</p>
+          </div>
+
+          {error && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+              {error}
+            </div>
+          )}
+
+          <div className="rounded-xl border border-[#dfe3dc] bg-white overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-[#dfe3dc] bg-[#fafbf9] text-xs font-mono uppercase text-zinc-500">
+                  <tr>
+                    <th className="px-4 py-3">Staff Member</th>
+                    <th className="px-4 py-3">Role</th>
+                    <th className="px-4 py-3">Phone</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3">Last Sign-In</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#eceee9]">
+                  {loading ? (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-8 text-center text-zinc-500">
+                        Loading staff accounts...
+                      </td>
+                    </tr>
+                  ) : users.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-8 text-center text-zinc-500">
+                        No matching staff accounts found.
+                      </td>
+                    </tr>
+                  ) : (
+                    users.map((staff) => (
+                      <tr key={staff.id} className="hover:bg-[#fafbf9]">
+                        <td className="px-4 py-3">
+                          <p className="font-medium text-[#14181b]">{staff.name}</p>
+                          <p className="text-xs text-zinc-500">{staff.email}</p>
+                        </td>
+                        <td className="px-4 py-3">
+                          <RoleBadge role={staff.role} label={staff.role_label} />
+                        </td>
+                        <td className="px-4 py-3 text-zinc-600 font-mono text-xs">
+                          {staff.phone || '—'}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
+                              staff.is_active
+                                ? 'bg-emerald-500/15 text-emerald-800'
+                                : 'bg-rose-500/15 text-rose-800'
+                            }`}
+                          >
+                            {staff.is_active ? 'Active' : 'Inactive'}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-xs text-zinc-500 font-mono">
+                          {staff.last_login_at
+                            ? new Date(staff.last_login_at).toLocaleString()
+                            : 'Never'}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(staff)}
+                            className="rounded-md border border-[#d6dbd2] px-2.5 py-1 text-xs font-medium text-zinc-700 hover:border-amber-500 hover:text-amber-800 cursor-pointer"
+                          >
+                            Edit
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {lastPage > 1 && (
+              <div className="border-t border-[#eceee9] px-4 py-3 flex items-center justify-between text-xs text-zinc-600">
+                <span>
+                  Page {page} of {lastPage}
+                </span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={page <= 1}
+                    onClick={() => setPage((p) => p - 1)}
+                    className="rounded border border-[#d6dbd2] px-2.5 py-1 disabled:opacity-40 cursor-pointer"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    disabled={page >= lastPage}
+                    onClick={() => setPage((p) => p + 1)}
+                    className="rounded border border-[#d6dbd2] px-2.5 py-1 disabled:opacity-40 cursor-pointer"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <section className="rounded-xl border border-[#dfe3dc] bg-white p-6">
+            <h2 className="text-base font-semibold text-[#14181b] mb-4">
+              NEXUS Role Permissions Reference
+            </h2>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {roles.map((role) => (
+                <div
+                  key={role.value}
+                  className="rounded-lg border border-[#e8ebe5] bg-[#fafbf9] p-4 space-y-2"
+                >
+                  <RoleBadge role={role.value} label={role.label} />
+                  <p className="text-xs text-zinc-600 leading-relaxed">
+                    {role.description}
+                  </p>
+                  <div className="flex flex-wrap gap-1 pt-1">
+                    {role.permissions.map((perm) => (
+                      <span
+                        key={perm}
+                        className="rounded bg-white border border-[#e2e5de] px-1.5 py-0.5 font-mono text-[10px] text-zinc-600"
+                      >
+                        {perm}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-lg rounded-2xl border border-[#dfe3dc] bg-white p-6 shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-semibold text-[#14181b]">
+                {editingUser ? `Edit ${editingUser.name}` : 'Create Staff Account'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="text-sm text-zinc-500 hover:text-zinc-800 cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+
+            {formError && (
+              <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+                {formError}
+              </div>
+            )}
+
+            <form onSubmit={handleSave} className="space-y-4">
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                    Full Name
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    className="w-full rounded-lg border border-[#d6dbd2] px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                    Phone
+                  </label>
+                  <input
+                    type="text"
+                    value={form.phone}
+                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                    className="w-full rounded-lg border border-[#d6dbd2] px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  Work Email
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  className="w-full rounded-lg border border-[#d6dbd2] px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
+                />
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                    Role
+                  </label>
+                  <select
+                    value={form.role}
+                    onChange={(e) =>
+                      setForm({ ...form, role: e.target.value as UserRoleValue })
+                    }
+                    className="w-full rounded-lg border border-[#d6dbd2] bg-white px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
+                  >
+                    {roles.map((r) => (
+                      <option key={r.value} value={r.value}>
+                        {r.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                    {editingUser ? 'New Password (optional)' : 'Password (min 8 chars)'}
+                  </label>
+                  <input
+                    type="password"
+                    required={!editingUser}
+                    minLength={8}
+                    value={form.password}
+                    onChange={(e) => setForm({ ...form, password: e.target.value })}
+                    placeholder={editingUser ? 'Leave blank to keep current' : ''}
+                    className="w-full rounded-lg border border-[#d6dbd2] px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {selectedRoleDetails && (
+                <div className="rounded-lg bg-[#f8f9f7] border border-[#e5e8e1] p-3 text-xs text-zinc-600">
+                  <p className="font-medium text-zinc-800">{selectedRoleDetails.label}</p>
+                  <p className="mt-0.5">{selectedRoleDetails.description}</p>
+                </div>
+              )}
+
+              <label className="flex items-center gap-2 text-sm text-zinc-800">
+                <input
+                  type="checkbox"
+                  checked={form.is_active}
+                  onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
+                  className="h-4 w-4 rounded border-zinc-300 text-amber-600 focus:ring-amber-500"
+                />
+                <span>Account active (allows sign-in and API access)</span>
+              </label>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="rounded-lg border border-[#d6dbd2] px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="rounded-lg bg-[#13171a] px-4 py-2 text-sm font-semibold text-white hover:bg-[#232a30] disabled:opacity-60 cursor-pointer"
+                >
+                  {saving ? 'Saving...' : editingUser ? 'Save Changes' : 'Create User'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </AppShell>
+  );
+}
