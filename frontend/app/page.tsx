@@ -1,341 +1,174 @@
-'use client';
-
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { AppShell, RoleBadge } from '@/components/app-shell';
-import { useAuth } from '@/components/auth-provider';
-import { apiRequest } from '@/lib/api';
-import type { FoundationOverview } from '@/lib/types';
+import { YardElevationIllustration } from '@/components/frame-illustrations';
+import { SiteFooter, SiteHeader } from '@/components/site-chrome';
 
-const DAILY_QUESTIONS = [
+const PILLARS = [
   {
-    number: '01',
-    question: 'What materials are available for the dates a customer needs?',
-    target: 'Day 2–3 · Catalogue, Owned Stock & Date Availability',
+    index: '01',
+    title: 'Inspected Yard Stock',
+    detail: 'Steel frames, props, and beams checked before every dispatch.',
   },
   {
-    number: '02',
-    question: 'Which materials are NEXUS-owned and which are rented from a supplier?',
-    target: 'Day 4 · Mixed-Source Order Allocations',
+    index: '02',
+    title: 'Full Job Coverage',
+    detail: 'Partner sourcing bridges peak demand under one delivery.',
   },
   {
-    number: '03',
-    question: 'What has been sent to each job, and what is due back?',
-    target: 'Day 5–6 · Packlists, Delivery Notes & Returns',
-  },
-  {
-    number: '04',
-    question: 'What has been charged, paid, or remains outstanding?',
-    target: 'Day 7–9 · Final Invoices, Receipts & Ageing Reports',
+    index: '03',
+    title: 'Clear Documentation',
+    detail: 'Packlists, delivery notes, return checks, and clear billing.',
   },
 ];
 
-const ROADMAP_STEPS = [
-  { day: 'Day 1', label: 'Foundation, Auth, Roles & Settings', status: 'done' },
-  { day: 'Day 2', label: 'Catalogue, Suppliers & Owned Stock', status: 'next' },
-  { day: 'Day 3', label: 'Customers, Rates & Availability', status: 'pending' },
-  { day: 'Day 4', label: 'Rental Orders & Mixed Sourcing', status: 'pending' },
-  { day: 'Day 5', label: 'Proforma, Packlist & Dispatch', status: 'pending' },
-  { day: 'Day 6', label: 'Return Inspections & Closing', status: 'pending' },
-  { day: 'Day 7', label: 'Final Invoices & Payments', status: 'pending' },
-  { day: 'Day 8', label: 'Control Center & Notifications', status: 'pending' },
-  { day: 'Day 9', label: '7 Management Reports', status: 'pending' },
-  { day: 'Day 10', label: 'QA, Pilot Dataset & Rollout', status: 'pending' },
+const FEATURED_FLEET = [
+  {
+    code: 'FRM-H170',
+    name: 'H-Frame Scaffolding Set',
+    spec: '1.7m × 1.2m galvanized steel · 22 kN/leg',
+    rate: 'Daily / Weekly / Monthly',
+  },
+  {
+    code: 'PRP-350',
+    name: 'Adjustable Steel Prop',
+    spec: '2.0m–3.5m telescopic · heavy-duty collar',
+    rate: 'Daily / Weekly / Monthly',
+  },
+  {
+    code: 'FWK-H20',
+    name: 'H20 Timber Formwork Beam',
+    spec: '3.9m & 2.9m lengths · reinforced ends',
+    rate: 'Weekly / Monthly',
+  },
 ];
 
-export default function DashboardPage() {
-  const { user, companySettings, hasPermission } = useAuth();
-  const [overview, setOverview] = useState<FoundationOverview | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!user) return;
-    let cancelled = false;
-
-    apiRequest<FoundationOverview>('/foundation/overview')
-      .then((data) => {
-        if (!cancelled) {
-          setOverview(data);
-        }
-      })
-      .catch((err: Error) => {
-        if (!cancelled) {
-          setLoadError(err.message);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [user]);
-
-  const activeSettings = overview?.company_settings ?? companySettings;
-
+export default function HomePage() {
   return (
-    <AppShell
-      title="Operations Workspace"
-      subtitle="Day 1 Foundation active — role-based shell, company configuration, and audit trail."
-      actions={
-        hasPermission('manage_users') ? (
-          <Link
-            href="/settings/users"
-            className="rounded-lg bg-[#13171a] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#232a30] transition-colors"
-          >
-            Manage Staff
-          </Link>
-        ) : undefined
-      }
-    >
-      <div className="space-y-6">
-        {loadError && (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-            {loadError}
-          </div>
-        )}
+    <div className="min-h-screen flex flex-col bg-[#f6f5f0] text-[#111315]">
+      <SiteHeader />
 
-        <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <div className="rounded-xl border border-[#dfe3dc] bg-white p-5">
-            <p className="text-xs font-mono uppercase tracking-wider text-zinc-500">
-              Active Staff
-            </p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-[#14181b]">
-              {overview ? overview.stats.active_users : '—'}
-            </p>
-            <p className="mt-1 text-xs text-zinc-500">
-              {overview
-                ? `${overview.stats.total_users} total accounts across 5 roles`
-                : 'Loading staff metrics...'}
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-[#dfe3dc] bg-white p-5">
-            <p className="text-xs font-mono uppercase tracking-wider text-zinc-500">
-              Your Access Role
-            </p>
-            <div className="mt-2 flex items-center gap-2">
-              {user && <RoleBadge role={user.role} label={user.role_label} />}
+      <main className="flex-1">
+        <section className="mx-auto max-w-6xl px-4 sm:px-6 pt-10 pb-14 sm:pt-16 sm:pb-20">
+          <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            <div className="lg:col-span-6 space-y-6">
+              <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight leading-[1.1] text-[#111315]">
+                Scaffolding and formwork, ready on site.
+              </h1>
+              <p className="text-base sm:text-lg text-zinc-600 max-w-md leading-relaxed">
+                Reliable frame, prop, and shoring rentals for contractors and civil
+                works—dispatched from our yard on your schedule.
+              </p>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Link
+                  href="/equipment"
+                  className="rounded-md bg-[#111315] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#262a2e] transition-colors"
+                >
+                  Browse Equipment
+                </Link>
+                <Link
+                  href="/contact"
+                  className="rounded-md border border-[#cfccc3] bg-white px-5 py-2.5 text-sm font-medium text-[#111315] hover:border-[#111315] transition-colors"
+                >
+                  Request Quote
+                </Link>
+              </div>
             </div>
-            <p className="mt-2 text-xs text-zinc-500">
-              {user ? `${user.permissions.length} active permissions granted` : ''}
-            </p>
-          </div>
 
-          <div className="rounded-xl border border-[#dfe3dc] bg-white p-5">
-            <p className="text-xs font-mono uppercase tracking-wider text-zinc-500">
-              Billing &amp; Tax Profile
-            </p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-[#14181b]">
-              {activeSettings?.currency ?? 'USD'}
-            </p>
-            <p className="mt-1 text-xs text-zinc-500">
-              Tax rate {activeSettings?.tax_rate ?? 0}% · Terms{' '}
-              {activeSettings?.default_payment_terms_days ?? 14} days
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-[#dfe3dc] bg-white p-5">
-            <p className="text-xs font-mono uppercase tracking-wider text-zinc-500">
-              Audit Events Logged
-            </p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-[#14181b]">
-              {overview ? overview.stats.audit_events_count : '—'}
-            </p>
-            <p className="mt-1 text-xs text-zinc-500">
-              Auth, staff &amp; company rule changes tracked
-            </p>
+            <div className="lg:col-span-6">
+              <YardElevationIllustration />
+            </div>
           </div>
         </section>
 
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7 rounded-xl border border-[#dfe3dc] bg-white p-6">
-            <div className="flex items-center justify-between gap-2 mb-4">
-              <div>
-                <h2 className="text-base font-semibold text-[#14181b]">
-                  Four Daily Questions NEXUS Answers
+        <section className="border-y border-[#dfddd6] bg-white">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12 grid md:grid-cols-3 gap-8 md:divide-x md:divide-[#e8e6de]">
+            {PILLARS.map((item, idx) => (
+              <div key={item.index} className={idx > 0 ? 'md:pl-8' : ''}>
+                <p className="font-mono text-xs text-[#b45309]">{item.index}</p>
+                <h2 className="mt-2 text-base font-semibold text-[#111315]">
+                  {item.title}
                 </h2>
-                <p className="text-xs text-zinc-500">
-                  Core operational requirements from the system analysis
+                <p className="mt-1.5 text-sm text-zinc-600 leading-relaxed">
+                  {item.detail}
                 </p>
               </div>
-              <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-medium text-amber-800">
-                10-Day Target
-              </span>
-            </div>
+            ))}
+          </div>
+        </section>
 
-            <div className="grid sm:grid-cols-2 gap-3">
-              {DAILY_QUESTIONS.map((item) => (
-                <div
-                  key={item.number}
-                  className="rounded-lg border border-[#e8ebe5] bg-[#fafbf9] p-4"
-                >
-                  <span className="font-mono text-xs font-semibold text-amber-700">
-                    Q{item.number}
-                  </span>
-                  <p className="mt-1 text-sm font-medium text-[#14181b]">
-                    {item.question}
-                  </p>
-                  <p className="mt-2 text-xs text-zinc-500">{item.target}</p>
-                </div>
-              ))}
+        <section className="mx-auto max-w-6xl px-4 sm:px-6 py-14 sm:py-16">
+          <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
+            <div>
+              <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#111315]">
+                Core Rental Fleet
+              </h2>
+              <p className="mt-1 text-sm text-zinc-600">
+                Standardized dimensions ready for multi-week or custom site schedules.
+              </p>
             </div>
+            <Link
+              href="/equipment"
+              className="text-sm font-medium text-[#b45309] hover:underline"
+            >
+              View full catalogue →
+            </Link>
           </div>
 
-          <div className="lg:col-span-5 rounded-xl border border-[#dfe3dc] bg-white p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-[#14181b]">
-                Active Rules &amp; Document Prefixes
-              </h2>
-              <Link
-                href="/settings/company"
-                className="text-xs font-medium text-amber-700 hover:underline"
+          <div className="grid sm:grid-cols-3 gap-4">
+            {FEATURED_FLEET.map((item) => (
+              <div
+                key={item.code}
+                className="rounded-lg border border-[#dfddd6] bg-white p-5 flex flex-col justify-between gap-4"
               >
-                {hasPermission('manage_company_settings') ? 'Edit settings' : 'View'}
+                <div>
+                  <span className="font-mono text-xs text-zinc-500">{item.code}</span>
+                  <h3 className="mt-1 text-base font-semibold text-[#111315]">
+                    {item.name}
+                  </h3>
+                  <p className="mt-1.5 text-sm text-zinc-600">{item.spec}</p>
+                </div>
+                <div className="pt-3 border-t border-[#efede6] flex items-center justify-between text-xs">
+                  <span className="text-zinc-500">{item.rate}</span>
+                  <Link
+                    href={`/contact?item=${encodeURIComponent(item.name)}`}
+                    className="font-medium text-[#111315] hover:underline"
+                  >
+                    Inquire
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-4 sm:px-6 pb-16">
+          <div className="rounded-lg border border-[#dfddd6] bg-[#111315] text-white px-6 py-8 sm:px-10 sm:py-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+            <div>
+              <h2 className="text-xl font-semibold tracking-tight">
+                Planning an upcoming slab or facade?
+              </h2>
+              <p className="mt-1 text-sm text-zinc-400">
+                Send your dates and quantities for availability confirmation.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href="/contact"
+                className="rounded-md bg-white px-4 py-2.5 text-sm font-medium text-[#111315] hover:bg-zinc-200 transition-colors"
+              >
+                Request Quote
+              </Link>
+              <Link
+                href="/login"
+                className="rounded-md border border-white/20 px-4 py-2.5 text-sm font-medium text-white hover:bg-white/10 transition-colors"
+              >
+                Staff Portal
               </Link>
             </div>
-
-            {activeSettings && (
-              <>
-                <div className="grid grid-cols-4 gap-2 text-center">
-                  {[
-                    ['Order', activeSettings.order_prefix],
-                    ['Proforma', activeSettings.proforma_prefix],
-                    ['Packlist', activeSettings.packlist_prefix],
-                    ['Delivery', activeSettings.delivery_note_prefix],
-                    ['Return', activeSettings.return_prefix],
-                    ['Invoice', activeSettings.invoice_prefix],
-                    ['Receipt', activeSettings.receipt_prefix],
-                  ].map(([label, prefix]) => (
-                    <div
-                      key={label}
-                      className="rounded-lg border border-[#e8ebe5] bg-[#fafbf9] px-2 py-2"
-                    >
-                      <p className="text-[10px] uppercase text-zinc-500">{label}</p>
-                      <p className="mt-0.5 font-mono text-xs font-semibold text-[#14181b]">
-                        {prefix}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-
-                <dl className="divide-y divide-[#eceee9] text-sm">
-                  <div className="py-2 flex items-center justify-between">
-                    <dt className="text-zinc-500">Reservation trigger</dt>
-                    <dd className="font-mono text-xs font-medium text-zinc-900">
-                      {activeSettings.reservation_trigger}
-                    </dd>
-                  </div>
-                  <div className="py-2 flex items-center justify-between">
-                    <dt className="text-zinc-500">Custom rate mode</dt>
-                    <dd className="font-mono text-xs font-medium text-zinc-900">
-                      {activeSettings.custom_rate_mode}
-                    </dd>
-                  </div>
-                  <div className="py-2 flex items-center justify-between">
-                    <dt className="text-zinc-500">Direct supplier delivery</dt>
-                    <dd className="font-medium text-zinc-900">
-                      {activeSettings.allow_direct_supplier_delivery
-                        ? 'Allowed'
-                        : 'Via NEXUS yard only'}
-                    </dd>
-                  </div>
-                </dl>
-              </>
-            )}
           </div>
         </section>
+      </main>
 
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-6 rounded-xl border border-[#dfe3dc] bg-white p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base font-semibold text-[#14181b]">
-                10-Day Delivery Roadmap
-              </h2>
-              <span className="font-mono text-xs text-zinc-500">1 / 10 Complete</span>
-            </div>
-            <div className="space-y-2">
-              {ROADMAP_STEPS.map((step) => (
-                <div
-                  key={step.day}
-                  className="flex items-center justify-between rounded-lg border border-[#eceee9] px-3 py-2 text-sm"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="font-mono text-xs font-semibold text-zinc-500 w-14">
-                      {step.day}
-                    </span>
-                    <span
-                      className={
-                        step.status === 'done'
-                          ? 'font-medium text-[#14181b]'
-                          : 'text-zinc-600'
-                      }
-                    >
-                      {step.label}
-                    </span>
-                  </div>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                      step.status === 'done'
-                        ? 'bg-emerald-500/15 text-emerald-800'
-                        : step.status === 'next'
-                          ? 'bg-amber-500/15 text-amber-800'
-                          : 'bg-zinc-100 text-zinc-500'
-                    }`}
-                  >
-                    {step.status === 'done'
-                      ? 'Complete'
-                      : step.status === 'next'
-                        ? 'Up Next'
-                        : 'Planned'}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="lg:col-span-6 rounded-xl border border-[#dfe3dc] bg-white p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base font-semibold text-[#14181b]">
-                Recent Audit Activity
-              </h2>
-              {hasPermission('view_audit_logs') && (
-                <Link
-                  href="/settings/audit-logs"
-                  className="text-xs font-medium text-amber-700 hover:underline"
-                >
-                  View full log
-                </Link>
-              )}
-            </div>
-
-            {!hasPermission('view_audit_logs') ? (
-              <div className="rounded-lg border border-dashed border-[#d6dbd2] p-6 text-center text-sm text-zinc-500">
-                Audit logs are visible to Administrator and Manager roles.
-              </div>
-            ) : overview && overview.recent_activity.length > 0 ? (
-              <ul className="divide-y divide-[#eceee9]">
-                {overview.recent_activity.map((entry) => (
-                  <li key={entry.id} className="py-3 flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-[#14181b]">
-                        {entry.summary}
-                      </p>
-                      <p className="mt-0.5 text-xs text-zinc-500">
-                        <span className="font-mono text-amber-800">{entry.action}</span>
-                        {entry.actor ? ` · ${entry.actor.name}` : ''}
-                      </p>
-                    </div>
-                    <time className="shrink-0 font-mono text-[11px] text-zinc-400">
-                      {new Date(entry.created_at).toLocaleString()}
-                    </time>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-zinc-500">No audit events recorded yet.</p>
-            )}
-          </div>
-        </section>
-      </div>
-    </AppShell>
+      <SiteFooter />
+    </div>
   );
 }

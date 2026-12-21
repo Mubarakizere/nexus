@@ -20,7 +20,7 @@ interface NavGroup {
 const NAV_GROUPS: NavGroup[] = [
   {
     title: 'Core Workspace',
-    items: [{ label: 'Dashboard', href: '/', badge: 'Live' }],
+    items: [{ label: 'Dashboard', href: '/dashboard', badge: 'Live' }],
   },
   {
     title: 'Operations Roadmap',
@@ -159,8 +159,8 @@ export function AppShell({
                   }
 
                   const active =
-                    item.href === '/'
-                      ? pathname === '/'
+                    item.href === '/dashboard'
+                      ? pathname === '/dashboard'
                       : pathname.startsWith(item.href);
 
                   return (
@@ -209,13 +209,21 @@ export function AppShell({
             </span>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={handleSignOut}
-          className="w-full rounded-lg border border-white/15 px-3 py-2 text-xs font-medium text-zinc-200 hover:bg-white/10 transition-colors cursor-pointer"
-        >
-          Sign out
-        </button>
+        <div className="flex gap-2">
+          <Link
+            href="/"
+            className="flex-1 text-center rounded-lg border border-white/15 px-3 py-2 text-xs font-medium text-zinc-300 hover:bg-white/10 transition-colors"
+          >
+            Website
+          </Link>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="flex-1 rounded-lg border border-white/15 px-3 py-2 text-xs font-medium text-zinc-200 hover:bg-white/10 transition-colors cursor-pointer"
+          >
+            Sign out
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -1,0 +1,341 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { AppShell, RoleBadge } from '@/components/app-shell';
+import { useAuth } from '@/components/auth-provider';
+import { apiRequest } from '@/lib/api';
+import type { FoundationOverview } from '@/lib/types';
+
+const DAILY_QUESTIONS = [
+  {
+    number: '01',
+    question: 'What materials are available for the dates a customer needs?',
+    target: 'Day 2–3 · Catalogue, Owned Stock & Date Availability',
+  },
+  {
+    number: '02',
+    question: 'Which materials are NEXUS-owned and which are rented from a supplier?',
+    target: 'Day 4 · Mixed-Source Order Allocations',
+  },
+  {
+    number: '03',
+    question: 'What has been sent to each job, and what is due back?',
+    target: 'Day 5–6 · Packlists, Delivery Notes & Returns',
+  },
+  {
+    number: '04',
+    question: 'What has been charged, paid, or remains outstanding?',
+    target: 'Day 7–9 · Final Invoices, Receipts & Ageing Reports',
+  },
+];
+
+const ROADMAP_STEPS = [
+  { day: 'Day 1', label: 'Foundation, Auth, Roles & Settings', status: 'done' },
+  { day: 'Day 2', label: 'Catalogue, Suppliers & Owned Stock', status: 'next' },
+  { day: 'Day 3', label: 'Customers, Rates & Availability', status: 'pending' },
+  { day: 'Day 4', label: 'Rental Orders & Mixed Sourcing', status: 'pending' },
+  { day: 'Day 5', label: 'Proforma, Packlist & Dispatch', status: 'pending' },
+  { day: 'Day 6', label: 'Return Inspections & Closing', status: 'pending' },
+  { day: 'Day 7', label: 'Final Invoices & Payments', status: 'pending' },
+  { day: 'Day 8', label: 'Control Center & Notifications', status: 'pending' },
+  { day: 'Day 9', label: '7 Management Reports', status: 'pending' },
+  { day: 'Day 10', label: 'QA, Pilot Dataset & Rollout', status: 'pending' },
+];
+
+export default function DashboardPage() {
+  const { user, companySettings, hasPermission } = useAuth();
+  const [overview, setOverview] = useState<FoundationOverview | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+
+    apiRequest<FoundationOverview>('/foundation/overview')
+      .then((data) => {
+        if (!cancelled) {
+          setOverview(data);
+        }
+      })
+      .catch((err: Error) => {
+        if (!cancelled) {
+          setLoadError(err.message);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  const activeSettings = overview?.company_settings ?? companySettings;
+
+  return (
+    <AppShell
+      title="Operations Workspace"
+      subtitle="Day 1 Foundation active — role-based shell, company configuration, and audit trail."
+      actions={
+        hasPermission('manage_users') ? (
+          <Link
+            href="/settings/users"
+            className="rounded-lg bg-[#13171a] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#232a30] transition-colors"
+          >
+            Manage Staff
+          </Link>
+        ) : undefined
+      }
+    >
+      <div className="space-y-6">
+        {loadError && (
+          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+            {loadError}
+          </div>
+        )}
+
+        <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div className="rounded-xl border border-[#dfe3dc] bg-white p-5">
+            <p className="text-xs font-mono uppercase tracking-wider text-zinc-500">
+              Active Staff
+            </p>
+            <p className="mt-2 text-3xl font-semibold tracking-tight text-[#14181b]">
+              {overview ? overview.stats.active_users : '—'}
+            </p>
+            <p className="mt-1 text-xs text-zinc-500">
+              {overview
+                ? `${overview.stats.total_users} total accounts across 5 roles`
+                : 'Loading staff metrics...'}
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[#dfe3dc] bg-white p-5">
+            <p className="text-xs font-mono uppercase tracking-wider text-zinc-500">
+              Your Access Role
+            </p>
+            <div className="mt-2 flex items-center gap-2">
+              {user && <RoleBadge role={user.role} label={user.role_label} />}
+            </div>
+            <p className="mt-2 text-xs text-zinc-500">
+              {user ? `${user.permissions.length} active permissions granted` : ''}
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[#dfe3dc] bg-white p-5">
+            <p className="text-xs font-mono uppercase tracking-wider text-zinc-500">
+              Billing &amp; Tax Profile
+            </p>
+            <p className="mt-2 text-3xl font-semibold tracking-tight text-[#14181b]">
+              {activeSettings?.currency ?? 'USD'}
+            </p>
+            <p className="mt-1 text-xs text-zinc-500">
+              Tax rate {activeSettings?.tax_rate ?? 0}% · Terms{' '}
+              {activeSettings?.default_payment_terms_days ?? 14} days
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[#dfe3dc] bg-white p-5">
+            <p className="text-xs font-mono uppercase tracking-wider text-zinc-500">
+              Audit Events Logged
+            </p>
+            <p className="mt-2 text-3xl font-semibold tracking-tight text-[#14181b]">
+              {overview ? overview.stats.audit_events_count : '—'}
+            </p>
+            <p className="mt-1 text-xs text-zinc-500">
+              Auth, staff &amp; company rule changes tracked
+            </p>
+          </div>
+        </section>
+
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-7 rounded-xl border border-[#dfe3dc] bg-white p-6">
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <div>
+                <h2 className="text-base font-semibold text-[#14181b]">
+                  Four Daily Questions NEXUS Answers
+                </h2>
+                <p className="text-xs text-zinc-500">
+                  Core operational requirements from the system analysis
+                </p>
+              </div>
+              <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-medium text-amber-800">
+                10-Day Target
+              </span>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3">
+              {DAILY_QUESTIONS.map((item) => (
+                <div
+                  key={item.number}
+                  className="rounded-lg border border-[#e8ebe5] bg-[#fafbf9] p-4"
+                >
+                  <span className="font-mono text-xs font-semibold text-amber-700">
+                    Q{item.number}
+                  </span>
+                  <p className="mt-1 text-sm font-medium text-[#14181b]">
+                    {item.question}
+                  </p>
+                  <p className="mt-2 text-xs text-zinc-500">{item.target}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 rounded-xl border border-[#dfe3dc] bg-white p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-semibold text-[#14181b]">
+                Active Rules &amp; Document Prefixes
+              </h2>
+              <Link
+                href="/settings/company"
+                className="text-xs font-medium text-amber-700 hover:underline"
+              >
+                {hasPermission('manage_company_settings') ? 'Edit settings' : 'View'}
+              </Link>
+            </div>
+
+            {activeSettings && (
+              <>
+                <div className="grid grid-cols-4 gap-2 text-center">
+                  {[
+                    ['Order', activeSettings.order_prefix],
+                    ['Proforma', activeSettings.proforma_prefix],
+                    ['Packlist', activeSettings.packlist_prefix],
+                    ['Delivery', activeSettings.delivery_note_prefix],
+                    ['Return', activeSettings.return_prefix],
+                    ['Invoice', activeSettings.invoice_prefix],
+                    ['Receipt', activeSettings.receipt_prefix],
+                  ].map(([label, prefix]) => (
+                    <div
+                      key={label}
+                      className="rounded-lg border border-[#e8ebe5] bg-[#fafbf9] px-2 py-2"
+                    >
+                      <p className="text-[10px] uppercase text-zinc-500">{label}</p>
+                      <p className="mt-0.5 font-mono text-xs font-semibold text-[#14181b]">
+                        {prefix}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                <dl className="divide-y divide-[#eceee9] text-sm">
+                  <div className="py-2 flex items-center justify-between">
+                    <dt className="text-zinc-500">Reservation trigger</dt>
+                    <dd className="font-mono text-xs font-medium text-zinc-900">
+                      {activeSettings.reservation_trigger}
+                    </dd>
+                  </div>
+                  <div className="py-2 flex items-center justify-between">
+                    <dt className="text-zinc-500">Custom rate mode</dt>
+                    <dd className="font-mono text-xs font-medium text-zinc-900">
+                      {activeSettings.custom_rate_mode}
+                    </dd>
+                  </div>
+                  <div className="py-2 flex items-center justify-between">
+                    <dt className="text-zinc-500">Direct supplier delivery</dt>
+                    <dd className="font-medium text-zinc-900">
+                      {activeSettings.allow_direct_supplier_delivery
+                        ? 'Allowed'
+                        : 'Via NEXUS yard only'}
+                    </dd>
+                  </div>
+                </dl>
+              </>
+            )}
+          </div>
+        </section>
+
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-6 rounded-xl border border-[#dfe3dc] bg-white p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-base font-semibold text-[#14181b]">
+                10-Day Delivery Roadmap
+              </h2>
+              <span className="font-mono text-xs text-zinc-500">1 / 10 Complete</span>
+            </div>
+            <div className="space-y-2">
+              {ROADMAP_STEPS.map((step) => (
+                <div
+                  key={step.day}
+                  className="flex items-center justify-between rounded-lg border border-[#eceee9] px-3 py-2 text-sm"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono text-xs font-semibold text-zinc-500 w-14">
+                      {step.day}
+                    </span>
+                    <span
+                      className={
+                        step.status === 'done'
+                          ? 'font-medium text-[#14181b]'
+                          : 'text-zinc-600'
+                      }
+                    >
+                      {step.label}
+                    </span>
+                  </div>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                      step.status === 'done'
+                        ? 'bg-emerald-500/15 text-emerald-800'
+                        : step.status === 'next'
+                          ? 'bg-amber-500/15 text-amber-800'
+                          : 'bg-zinc-100 text-zinc-500'
+                    }`}
+                  >
+                    {step.status === 'done'
+                      ? 'Complete'
+                      : step.status === 'next'
+                        ? 'Up Next'
+                        : 'Planned'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="lg:col-span-6 rounded-xl border border-[#dfe3dc] bg-white p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-base font-semibold text-[#14181b]">
+                Recent Audit Activity
+              </h2>
+              {hasPermission('view_audit_logs') && (
+                <Link
+                  href="/settings/audit-logs"
+                  className="text-xs font-medium text-amber-700 hover:underline"
+                >
+                  View full log
+                </Link>
+              )}
+            </div>
+
+            {!hasPermission('view_audit_logs') ? (
+              <div className="rounded-lg border border-dashed border-[#d6dbd2] p-6 text-center text-sm text-zinc-500">
+                Audit logs are visible to Administrator and Manager roles.
+              </div>
+            ) : overview && overview.recent_activity.length > 0 ? (
+              <ul className="divide-y divide-[#eceee9]">
+                {overview.recent_activity.map((entry) => (
+                  <li key={entry.id} className="py-3 flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-[#14181b]">
+                        {entry.summary}
+                      </p>
+                      <p className="mt-0.5 text-xs text-zinc-500">
+                        <span className="font-mono text-amber-800">{entry.action}</span>
+                        {entry.actor ? ` · ${entry.actor.name}` : ''}
+                      </p>
+                    </div>
+                    <time className="shrink-0 font-mono text-[11px] text-zinc-400">
+                      {new Date(entry.created_at).toLocaleString()}
+                    </time>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-zinc-500">No audit events recorded yet.</p>
+            )}
+          </div>
+        </section>
+      </div>
+    </AppShell>
+  );
+}
