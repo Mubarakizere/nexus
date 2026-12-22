@@ -3,6 +3,8 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { AppShell, RoleBadge } from '@/components/app-shell';
 import { useAuth } from '@/components/auth-provider';
+import { ConfirmDeleteModal } from '@/components/confirm-delete-modal';
+import { useToast } from '@/components/toast-provider';
 import { ApiError, apiRequest } from '@/lib/api';
 import type {
   PaginatedResponse,
@@ -30,6 +32,7 @@ const EMPTY_FORM: UserFormState = {
 
 export default function UsersManagementPage() {
   const { user, roles, hasPermission } = useAuth();
+  const toast = useToast();
   const canManage = hasPermission('manage_users');
 
   const [users, setUsers] = useState<UserProfile[]>([]);
@@ -47,6 +50,9 @@ export default function UsersManagementPage() {
   const [form, setForm] = useState<UserFormState>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [deletingUser, setDeletingUser] = useState<UserProfile | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const requestKey = `${page}|${search.trim()}|${roleFilter}|${reloadNonce}`;
   const loading = Boolean(user && canManage && loadedKey !== requestKey);
@@ -141,17 +147,37 @@ export default function UsersManagementPage() {
 
       setModalOpen(false);
       setReloadNonce((n) => n + 1);
+      toast.success(
+        editingUser ? `Updated ${form.name}.` : `Created user ${form.name}.`,
+      );
     } catch (err) {
-      if (err instanceof ApiError) {
-        const firstValidation = err.errors
-          ? Object.values(err.errors)[0]?.[0]
-          : undefined;
-        setFormError(firstValidation ?? err.message);
-      } else {
-        setFormError('Unable to save staff account.');
-      }
+      const msg =
+        err instanceof ApiError
+          ? (err.errors ? Object.values(err.errors)[0]?.[0] : undefined) ?? err.message
+          : 'Unable to save staff account.';
+      setFormError(msg);
+      toast.error(msg);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deletingUser) return;
+    setDeleting(true);
+    setDeleteError(null);
+
+    try {
+      await apiRequest(`/users/${deletingUser.id}`, { method: 'DELETE' });
+      toast.success(`Deleted ${deletingUser.name}.`);
+      setDeletingUser(null);
+      setReloadNonce((n) => n + 1);
+    } catch (err) {
+      const msg = err instanceof ApiError ? err.message : 'Unable to delete user.';
+      setDeleteError(msg);
+      toast.error(msg);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -273,13 +299,27 @@ export default function UsersManagementPage() {
                             : 'Never'}
                         </td>
                         <td className="px-4 py-3 text-right">
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(staff)}
-                            className="rounded-md border border-[#bcd8e7] px-2.5 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] hover:text-[#0f766e] cursor-pointer"
-                          >
-                            Edit
-                          </button>
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(staff)}
+                              className="rounded-md border border-[#bcd8e7] px-2.5 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] hover:text-[#0f766e] cursor-pointer"
+                            >
+                              Edit
+                            </button>
+                            {user && staff.id !== user.id && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setDeleteError(null);
+                                  setDeletingUser(staff);
+                                }}
+                                className="rounded-md border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 cursor-pointer"
+                              >
+                                Delete
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ))
@@ -481,6 +521,16 @@ export default function UsersManagementPage() {
           </div>
         </div>
       )}
+
+      <ConfirmDeleteModal
+        open={Boolean(deletingUser)}
+        title={`Delete ${deletingUser?.name ?? 'user'}?`}
+        description="This permanently removes the staff account. Users with purchase history must be deactivated instead."
+        loading={deleting}
+        error={deleteError}
+        onCancel={() => setDeletingUser(null)}
+        onConfirm={handleConfirmDelete}
+      />
     </AppShell>
   );
 }

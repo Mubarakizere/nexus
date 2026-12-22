@@ -122,4 +122,28 @@ class SupplierController extends Controller
             'supplier' => $supplier->fresh(),
         ]);
     }
+
+    public function destroy(Request $request, Supplier $supplier): JsonResponse
+    {
+        if ($supplier->purchases()->exists()) {
+            return response()->json([
+                'message' => 'Supplier has purchase history and cannot be deleted. Mark it inactive instead.',
+            ], 422);
+        }
+
+        $snapshot = $supplier->only(['name', 'contact_person', 'phone', 'email']);
+        $supplier->delete();
+
+        $this->auditLogger->log(
+            action: 'supplier.deleted',
+            summary: sprintf('Deleted supplier %s.', $snapshot['name']),
+            auditable: $supplier,
+            oldValues: $snapshot,
+            request: $request,
+        );
+
+        return response()->json([
+            'message' => 'Supplier deleted.',
+        ]);
+    }
 }

@@ -3,11 +3,13 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell';
 import { useAuth } from '@/components/auth-provider';
+import { useToast } from '@/components/toast-provider';
 import { ApiError, apiRequest } from '@/lib/api';
 import type { CompanySettings } from '@/lib/types';
 
 export default function CompanySettingsPage() {
   const { user, companySettings, setCompanySettings, hasPermission } = useAuth();
+  const toast = useToast();
   const canEdit = hasPermission('manage_company_settings');
 
   const [form, setForm] = useState<CompanySettings | null>(companySettings);
@@ -66,14 +68,15 @@ export default function CompanySettingsPage() {
 
       setForm(response.company_settings);
       setCompanySettings(response.company_settings);
-      setMessage('Company settings saved and logged to the audit trail.');
+      setMessage('Company settings saved.');
+      toast.success('Company settings updated.');
     } catch (err) {
-      if (err instanceof ApiError) {
-        const firstErr = err.errors ? Object.values(err.errors)[0]?.[0] : undefined;
-        setError(firstErr ?? err.message);
-      } else {
-        setError('Unable to save company settings.');
-      }
+      const msg =
+        err instanceof ApiError
+          ? (err.errors ? Object.values(err.errors)[0]?.[0] : undefined) ?? err.message
+          : 'Unable to save company settings.';
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSaving(false);
     }

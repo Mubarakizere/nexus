@@ -233,4 +233,56 @@ class InventoryDay2Test extends TestCase
         $this->postJson('/api/v1/purchases', [])->assertStatus(403);
         $this->postJson('/api/v1/suppliers', ['name' => 'Blocked'])->assertStatus(403);
     }
+
+    public function test_delete_endpoints_enforce_history_guards_and_remove_unused_records(): void
+    {
+        Storage::fake('public');
+
+        $store = User::factory()->role(UserRole::Store)->create();
+        Sanctum::actingAs($store);
+
+        $unusedYard = Location::query()->create(['code' => 'TMP-Y', 'name' => 'Temp Yard']);
+        $usedYard = Location::query()->create(['code' => 'USE-Y', 'name' => 'Used Yard']);
+        $unusedSupplier = Supplier::query()->create(['name' => 'Temp Supplier']);
+        $usedSupplier = Supplier::query()->create(['name' => 'Used Supplier']);
+        $unusedMaterial = Material::query()->create([
+            'code' => 'TMP-M',
+            'name' => 'Temp Material',
+            'category' => 'Accessories',
+            'unit' => 'Piece',
+        ]);
+        $usedMaterial = Material::query()->create([
+            'code' => 'USE-M',
+            'name' => 'Used Material',
+            'category' => 'Accessories',
+            'unit' => 'Piece',
+        ]);
+
+        // Receive purchase for the "used" entities
+        $this->postJson('/api/v1/purchases', [
+            'supplier_id' => $usedSupplier->id,
+            'location_id' => $usedYard->id,
+            'purchase_date' => '2026-12-22',
+            'items' => [
+                ['material_id' => $usedMaterial->id, 'quantity' => 5, 'unit_cost' => 1000],
+            ],
+        ])->assertCreated();
+
+        // History guards reject deletes with 422
+        $this->deleteJson("/api/v1/materials/{$usedMaterial->id}")->assertStatus(422);
+        $this->deleteJson("/api/v1/suppliers/{$usedSupplier->id}")->assertStatus(422);
+        $this->deleteJson("/api/v1/locations/{$usedYard->id}")->assertStatus(422);
+
+        // Unused records delete cleanly with audit logs
+        $this->deleteJson("/api/v1/materials/{$unusedMaterial->id}")->assertOk();
+        $this->deleteJson("/api/v1/suppliers/{$unusedSupplier->id}")->assertOk();
+        $this->deleteJson("/api/v1/locations/{$unusedYard->id}")->assertOk();
+
+        $this->assertDatabaseMissing('materials', ['id' => $unusedMaterial->id]);
+        $this->assertDatabaseMissing('suppliers', ['id' => $unusedSupplier->id]);
+        $this->assertDatabaseMissing('locations', ['id' => $unusedYard->id]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'material.deleted']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'supplier.deleted']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'location.deleted']);
+    }
 }

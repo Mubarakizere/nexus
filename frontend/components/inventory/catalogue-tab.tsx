@@ -2,6 +2,8 @@
 
 import Image from 'next/image';
 import { FormEvent, useEffect, useState } from 'react';
+import { ConfirmDeleteModal } from '@/components/confirm-delete-modal';
+import { useToast } from '@/components/toast-provider';
 import { ApiError, apiRequest } from '@/lib/api';
 import type { MaterialItem, PaginationMeta } from '@/lib/types';
 
@@ -40,6 +42,7 @@ export function CatalogueTab({
   canManage: boolean;
   onInventoryMutated: () => void;
 }) {
+  const toast = useToast();
   const [materials, setMaterials] = useState<MaterialItem[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [total, setTotal] = useState(0);
@@ -57,6 +60,9 @@ export function CatalogueTab({
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [deletingItem, setDeletingItem] = useState<MaterialItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const requestKey = `${page}|${search.trim()}|${categoryFilter}|${reloadNonce}`;
   const loading = loadedKey !== requestKey;
@@ -164,15 +170,41 @@ export function CatalogueTab({
       setModalOpen(false);
       setReloadNonce((n) => n + 1);
       onInventoryMutated();
+      toast.success(
+        editing
+          ? `Updated ${form.name}.`
+          : `Created ${form.name}.`,
+      );
     } catch (err) {
-      if (err instanceof ApiError) {
-        const firstErr = err.errors ? Object.values(err.errors)[0]?.[0] : undefined;
-        setFormError(firstErr ?? err.message);
-      } else {
-        setFormError('Unable to save material.');
-      }
+      const msg =
+        err instanceof ApiError
+          ? (err.errors ? Object.values(err.errors)[0]?.[0] : undefined) ?? err.message
+          : 'Unable to save material.';
+      setFormError(msg);
+      toast.error(msg);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deletingItem) return;
+    setDeleting(true);
+    setDeleteError(null);
+
+    try {
+      await apiRequest(`/materials/${deletingItem.id}`, { method: 'DELETE' });
+      toast.success(`Deleted ${deletingItem.name}.`);
+      setDeletingItem(null);
+      setReloadNonce((n) => n + 1);
+      onInventoryMutated();
+    } catch (err) {
+      const msg =
+        err instanceof ApiError ? err.message : 'Unable to delete material.';
+      setDeleteError(msg);
+      toast.error(msg);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -320,13 +352,25 @@ export function CatalogueTab({
                     </td>
                     {canManage && (
                       <td className="px-4 py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => openEdit(item)}
-                          className="rounded-md border border-[#bcd8e7] px-2.5 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] hover:text-[#0f766e] cursor-pointer"
-                        >
-                          Edit
-                        </button>
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openEdit(item)}
+                            className="rounded-md border border-[#bcd8e7] px-2.5 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] hover:text-[#0f766e] cursor-pointer"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDeleteError(null);
+                              setDeletingItem(item);
+                            }}
+                            className="rounded-md border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 cursor-pointer"
+                          >
+                            Delete
+                          </button>
+                        </div>
                       </td>
                     )}
                   </tr>
@@ -527,6 +571,16 @@ export function CatalogueTab({
           </div>
         </div>
       )}
+
+      <ConfirmDeleteModal
+        open={Boolean(deletingItem)}
+        title={`Delete ${deletingItem?.name ?? 'material'}?`}
+        description="This permanently removes the material from the catalogue. Materials with stock or purchase history must be deactivated instead."
+        loading={deleting}
+        error={deleteError}
+        onCancel={() => setDeletingItem(null)}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }

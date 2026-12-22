@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FormEvent, useEffect, useState } from 'react';
 import { useAuth } from '@/components/auth-provider';
+import { useToast } from '@/components/toast-provider';
 import { ApiError } from '@/lib/api';
 
 const TEST_ACCOUNTS = [
@@ -146,6 +147,7 @@ function StructuralBlueprintGraphic() {
 
 export default function LoginPage() {
   const { user, isLoading, login } = useAuth();
+  const toast = useToast();
   const router = useRouter();
 
   const [email, setEmail] = useState('');
@@ -167,13 +169,15 @@ export default function LoginPage() {
 
     try {
       await login(email, password);
+      toast.success('Signed in successfully.');
       router.replace('/dashboard');
     } catch (error) {
-      if (error instanceof ApiError) {
-        setErrorMessage(error.message);
-      } else {
-        setErrorMessage('Unable to connect to the API server on port 8000.');
-      }
+      const msg =
+        error instanceof ApiError
+          ? error.message
+          : 'Unable to connect to the API server on port 8000.';
+      setErrorMessage(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }

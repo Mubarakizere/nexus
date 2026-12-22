@@ -200,4 +200,44 @@ class MaterialController extends Controller
             'material' => MaterialResource::make($material)->resolve($request),
         ]);
     }
+
+    public function destroy(Request $request, Material $material): JsonResponse
+    {
+        $hasStockHistory = $material->stockMovements()->exists() || $material->purchaseItems()->exists();
+        $hasStockBalance = $material->stockBalances()
+            ->where(function ($q) {
+                $q->where('available_qty', '>', 0)
+                    ->orWhere('damaged_qty', '>', 0)
+                    ->orWhere('under_repair_qty', '>', 0)
+                    ->orWhere('lost_qty', '>', 0);
+            })
+            ->exists();
+
+        if ($hasStockHistory || $hasStockBalance) {
+            return response()->json([
+                'message' => 'Material has stock or purchase history and cannot be deleted. Mark it inactive instead.',
+            ], 422);
+        }
+
+        $snapshot = $material->only(['code', 'name', 'category', 'unit']);
+        $photoPath = $material->photo_path;
+
+        $material->delete();
+
+        if ($photoPath && Storage::disk('public')->exists($photoPath)) {
+            Storage::disk('public')->delete($photoPath);
+        }
+
+        $this->auditLogger->log(
+            action: 'material.deleted',
+            summary: sprintf('Deleted material %s (%s).', $snapshot['name'], $snapshot['code']),
+            auditable: $material,
+            oldValues: $snapshot,
+            request: $request,
+        );
+
+        return response()->json([
+            'message' => 'Material deleted.',
+        ]);
+    }
 }

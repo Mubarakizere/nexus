@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/components/auth-provider';
+import { useToast } from '@/components/toast-provider';
 
 interface NavItem {
   label: string;
@@ -20,43 +21,42 @@ interface NavGroup {
 
 const NAV_GROUPS: NavGroup[] = [
   {
-    title: 'Workspace',
-    items: [{ label: 'Dashboard', href: '/dashboard', badge: 'Live' }],
+    title: 'Core',
+    items: [{ label: 'Dashboard', href: '/dashboard' }],
   },
   {
     title: 'Operations',
     items: [
       {
-        label: 'Materials & Stock',
+        label: 'Inventory',
         href: '/inventory',
         anyPermissions: ['manage_catalogue', 'view_catalogue', 'manage_stock', 'view_stock', 'manage_invoices'],
-        badge: 'Live',
       },
       {
-        label: 'Suppliers & Yards',
+        label: 'Suppliers',
         href: '/suppliers',
         anyPermissions: ['manage_catalogue', 'view_catalogue', 'manage_stock', 'view_stock'],
       },
-      { label: 'Customers & Rates', badge: 'Day 3' },
-      { label: 'Rental Orders', badge: 'Day 4' },
-      { label: 'Packlists & Dispatch', badge: 'Day 5' },
-      { label: 'Returns & Closing', badge: 'Day 6' },
+      { label: 'Customers', badge: 'Day 3' },
+      { label: 'Orders', badge: 'Day 4' },
+      { label: 'Dispatch', badge: 'Day 5' },
+      { label: 'Returns', badge: 'Day 6' },
     ],
   },
   {
-    title: 'Finance & Control',
+    title: 'Finance',
     items: [
-      { label: 'Invoices & Payments', badge: 'Day 7' },
-      { label: 'Management Control', badge: 'Day 8' },
-      { label: 'Reports Center', badge: 'Day 9' },
+      { label: 'Invoices', badge: 'Day 7' },
+      { label: 'Control', badge: 'Day 8' },
+      { label: 'Reports', badge: 'Day 9' },
     ],
   },
   {
-    title: 'Administration',
+    title: 'Admin',
     items: [
-      { label: 'Users & Roles', href: '/settings/users', permission: 'manage_users' },
-      { label: 'Company Settings', href: '/settings/company' },
-      { label: 'Audit Trail', href: '/settings/audit-logs', permission: 'view_audit_logs' },
+      { label: 'Users', href: '/settings/users', permission: 'manage_users' },
+      { label: 'Settings', href: '/settings/company' },
+      { label: 'Audit Log', href: '/settings/audit-logs', permission: 'view_audit_logs' },
     ],
   },
 ];
@@ -98,6 +98,7 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const { user, companySettings, isLoading, logout, hasPermission } = useAuth();
+  const toast = useToast();
   const router = useRouter();
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -153,6 +154,7 @@ export function AppShell({
   const handleSignOut = async () => {
     setAccountMenuOpen(false);
     await logout();
+    toast.info('Signed out.');
     router.replace('/login');
   };
 
@@ -165,10 +167,10 @@ export function AppShell({
           </div>
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold tracking-tight text-white">
-              {companySettings?.company_name ?? 'NEXUS Frame Management'}
+              NEXUS
             </p>
             <p className="text-[10px] font-mono uppercase tracking-wider text-[#9ec6dc]">
-              Rental &amp; Yard ERP
+              Rental ERP
             </p>
           </div>
         </Link>

@@ -30,6 +30,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/users', [UserController::class, 'index']);
             Route::post('/users', [UserController::class, 'store']);
             Route::put('/users/{user}', [UserController::class, 'update']);
+            Route::delete('/users/{user}', [UserController::class, 'destroy']);
         });
 
         Route::middleware('role:admin,manager')->group(function () {
@@ -52,12 +53,15 @@ Route::prefix('v1')->group(function () {
         Route::middleware('role:admin,manager,store')->group(function () {
             Route::post('/locations', [LocationController::class, 'store']);
             Route::put('/locations/{location}', [LocationController::class, 'update']);
+            Route::delete('/locations/{location}', [LocationController::class, 'destroy']);
 
             Route::post('/suppliers', [SupplierController::class, 'store']);
             Route::put('/suppliers/{supplier}', [SupplierController::class, 'update']);
+            Route::delete('/suppliers/{supplier}', [SupplierController::class, 'destroy']);
 
             Route::post('/materials', [MaterialController::class, 'store']);
             Route::put('/materials/{material}', [MaterialController::class, 'update']);
+            Route::delete('/materials/{material}', [MaterialController::class, 'destroy']);
             Route::post('/materials/{material}/photo', [MaterialController::class, 'uploadPhoto']);
 
             Route::post('/stock/opening', [StockController::class, 'recordOpening']);

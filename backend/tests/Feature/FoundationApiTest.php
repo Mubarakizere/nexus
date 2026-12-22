@@ -165,5 +165,11 @@ class FoundationApiTest extends TestCase
         $this->assertNotNull($settingsLog);
         $this->assertSame('RWF', $settingsLog->old_values['currency']);
         $this->assertSame('USD', $settingsLog->new_values['currency']);
+
+        // Admin cannot delete self, can delete another user without purchase history
+        $this->deleteJson("/api/v1/users/{$admin->id}")->assertStatus(422);
+        $this->deleteJson("/api/v1/users/{$createdId}")->assertOk();
+        $this->assertDatabaseMissing('users', ['id' => $createdId]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'user.deleted']);
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Location;
+use App\Models\StockMovement;
 use App\Services\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -104,6 +105,41 @@ class LocationController extends Controller
         return response()->json([
             'message' => 'Location updated.',
             'location' => $location->fresh(),
+        ]);
+    }
+
+    public function destroy(Request $request, Location $location): JsonResponse
+    {
+        $hasHistory = $location->purchases()->exists()
+            || StockMovement::query()->where('location_id', $location->id)->exists()
+            || $location->stockBalances()
+                ->where(function ($q) {
+                    $q->where('available_qty', '>', 0)
+                        ->orWhere('damaged_qty', '>', 0)
+                        ->orWhere('under_repair_qty', '>', 0)
+                        ->orWhere('lost_qty', '>', 0);
+                })
+                ->exists();
+
+        if ($hasHistory) {
+            return response()->json([
+                'message' => 'Yard has stock or purchase history and cannot be deleted. Mark it inactive instead.',
+            ], 422);
+        }
+
+        $snapshot = $location->only(['code', 'name', 'address']);
+        $location->delete();
+
+        $this->auditLogger->log(
+            action: 'location.deleted',
+            summary: sprintf('Deleted location %s (%s).', $snapshot['name'], $snapshot['code']),
+            auditable: $location,
+            oldValues: $snapshot,
+            request: $request,
+        );
+
+        return response()->json([
+            'message' => 'Yard deleted.',
         ]);
     }
 }

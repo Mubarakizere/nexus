@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { FormEvent, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell';
 import { useAuth } from '@/components/auth-provider';
+import { ConfirmDeleteModal } from '@/components/confirm-delete-modal';
+import { useToast } from '@/components/toast-provider';
 import { ApiError, apiRequest } from '@/lib/api';
 import type { LocationItem, PaginatedResponse, SupplierItem } from '@/lib/types';
 
@@ -11,6 +13,7 @@ type Tab = 'suppliers' | 'locations';
 
 export default function SuppliersAndYardsPage() {
   const { user, hasPermission } = useAuth();
+  const toast = useToast();
   const canManage = hasPermission('manage_catalogue') || hasPermission('manage_stock');
   const canView = canManage || hasPermission('view_catalogue') || hasPermission('view_stock');
 
@@ -48,6 +51,13 @@ export default function SuppliersAndYardsPage() {
 
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{
+    kind: 'supplier' | 'location';
+    id: number;
+    label: string;
+  } | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const requestKey = `${tab}|${search.trim()}|${reloadNonce}`;
   const loading = Boolean(user && canView && loadedKey !== requestKey);
@@ -129,13 +139,18 @@ export default function SuppliersAndYardsPage() {
       }
       setSupplierModalOpen(false);
       setReloadNonce((n) => n + 1);
+      toast.success(
+        editingSupplier
+          ? `Updated ${supplierForm.name}.`
+          : `Added supplier ${supplierForm.name}.`,
+      );
     } catch (err) {
-      if (err instanceof ApiError) {
-        const firstErr = err.errors ? Object.values(err.errors)[0]?.[0] : undefined;
-        setFormError(firstErr ?? err.message);
-      } else {
-        setFormError('Unable to save supplier.');
-      }
+      const msg =
+        err instanceof ApiError
+          ? (err.errors ? Object.values(err.errors)[0]?.[0] : undefined) ?? err.message
+          : 'Unable to save supplier.';
+      setFormError(msg);
+      toast.error(msg);
     } finally {
       setSaving(false);
     }
@@ -160,15 +175,44 @@ export default function SuppliersAndYardsPage() {
       }
       setLocationModalOpen(false);
       setReloadNonce((n) => n + 1);
+      toast.success(
+        editingLocation
+          ? `Updated ${locationForm.name}.`
+          : `Added yard ${locationForm.name}.`,
+      );
     } catch (err) {
-      if (err instanceof ApiError) {
-        const firstErr = err.errors ? Object.values(err.errors)[0]?.[0] : undefined;
-        setFormError(firstErr ?? err.message);
-      } else {
-        setFormError('Unable to save location.');
-      }
+      const msg =
+        err instanceof ApiError
+          ? (err.errors ? Object.values(err.errors)[0]?.[0] : undefined) ?? err.message
+          : 'Unable to save yard.';
+      setFormError(msg);
+      toast.error(msg);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setDeleteError(null);
+
+    try {
+      const endpoint =
+        deleteTarget.kind === 'supplier'
+          ? `/suppliers/${deleteTarget.id}`
+          : `/locations/${deleteTarget.id}`;
+      await apiRequest(endpoint, { method: 'DELETE' });
+      toast.success(`Deleted ${deleteTarget.label}.`);
+      setDeleteTarget(null);
+      setReloadNonce((n) => n + 1);
+    } catch (err) {
+      const msg =
+        err instanceof ApiError ? err.message : 'Unable to delete record.';
+      setDeleteError(msg);
+      toast.error(msg);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -312,13 +356,29 @@ export default function SuppliersAndYardsPage() {
                           </td>
                           {canManage && (
                             <td className="px-4 py-3 text-right">
-                              <button
-                                type="button"
-                                onClick={() => openSupplierModal(s)}
-                                className="rounded-md border border-[#bcd8e7] px-2.5 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
-                              >
-                                Edit
-                              </button>
+                              <div className="inline-flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => openSupplierModal(s)}
+                                  className="rounded-md border border-[#bcd8e7] px-2.5 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setDeleteError(null);
+                                    setDeleteTarget({
+                                      kind: 'supplier',
+                                      id: s.id,
+                                      label: s.name,
+                                    });
+                                  }}
+                                  className="rounded-md border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 cursor-pointer"
+                                >
+                                  Delete
+                                </button>
+                              </div>
                             </td>
                           )}
                         </tr>
@@ -385,13 +445,29 @@ export default function SuppliersAndYardsPage() {
                           </td>
                           {canManage && (
                             <td className="px-4 py-3 text-right">
-                              <button
-                                type="button"
-                                onClick={() => openLocationModal(l)}
-                                className="rounded-md border border-[#bcd8e7] px-2.5 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
-                              >
-                                Edit
-                              </button>
+                              <div className="inline-flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => openLocationModal(l)}
+                                  className="rounded-md border border-[#bcd8e7] px-2.5 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setDeleteError(null);
+                                    setDeleteTarget({
+                                      kind: 'location',
+                                      id: l.id,
+                                      label: l.name,
+                                    });
+                                  }}
+                                  className="rounded-md border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 cursor-pointer"
+                                >
+                                  Delete
+                                </button>
+                              </div>
                             </td>
                           )}
                         </tr>
@@ -635,6 +711,16 @@ export default function SuppliersAndYardsPage() {
           </div>
         </div>
       )}
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteTarget)}
+        title={`Delete ${deleteTarget?.label ?? 'record'}?`}
+        description="Records with existing purchase or stock movement history cannot be deleted and must be deactivated instead."
+        loading={deleting}
+        error={deleteError}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+      />
     </AppShell>
   );
 }

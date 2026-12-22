@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
+use App\Models\Purchase;
 use App\Models\User;
 use App\Services\AuditLogger;
 use Illuminate\Http\JsonResponse;
@@ -186,6 +187,59 @@ class UserController extends Controller
         return response()->json([
             'message' => 'User updated.',
             'user' => UserResource::make($user)->resolve($request),
+        ]);
+    }
+
+    public function destroy(Request $request, User $user): JsonResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+
+        if ($actor->id === $user->id) {
+            return response()->json([
+                'message' => 'You cannot delete your own active account.',
+            ], 422);
+        }
+
+        if ($user->role === UserRole::Admin && $user->is_active) {
+            $otherActiveAdmins = User::query()
+                ->where('id', '!=', $user->id)
+                ->where('role', UserRole::Admin->value)
+                ->where('is_active', true)
+                ->count();
+
+            if ($otherActiveAdmins === 0) {
+                return response()->json([
+                    'message' => 'Cannot delete the sole active Administrator.',
+                ], 422);
+            }
+        }
+
+        if (Purchase::query()->where('received_by', $user->id)->exists()) {
+            return response()->json([
+                'message' => 'User has purchase history and cannot be deleted. Deactivate the account instead.',
+            ], 422);
+        }
+
+        $snapshot = [
+            'name' => $user->name,
+            'email' => $user->email,
+            'role' => $user->role?->value ?? (string) $user->role,
+        ];
+
+        $user->tokens()->delete();
+        $user->delete();
+
+        $this->auditLogger->log(
+            action: 'user.deleted',
+            summary: sprintf('Deleted user %s (%s).', $snapshot['name'], $snapshot['email']),
+            auditable: $user,
+            oldValues: $snapshot,
+            request: $request,
+        );
+
+        return response()->json([
+            'message' => 'User deleted.',
         ]);
     }
 }

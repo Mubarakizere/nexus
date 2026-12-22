@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
+import { useToast } from '@/components/toast-provider';
 import { ApiError, apiRequest } from '@/lib/api';
 import type {
   LocationItem,
@@ -33,6 +34,7 @@ export function PurchasesTab({
   refreshSignal: number;
   onPurchaseCreated: () => void;
 }) {
+  const toast = useToast();
   const [purchases, setPurchases] = useState<PurchaseRecord[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -128,13 +130,14 @@ export function PurchasesTab({
 
       setModalOpen(false);
       onPurchaseCreated();
+      toast.success('Purchase received into owned stock.');
     } catch (err) {
-      if (err instanceof ApiError) {
-        const firstErr = err.errors ? Object.values(err.errors)[0]?.[0] : undefined;
-        setFormError(firstErr ?? err.message);
-      } else {
-        setFormError('Unable to record purchase.');
-      }
+      const msg =
+        err instanceof ApiError
+          ? (err.errors ? Object.values(err.errors)[0]?.[0] : undefined) ?? err.message
+          : 'Unable to record purchase.';
+      setFormError(msg);
+      toast.error(msg);
     } finally {
       setSaving(false);
     }
