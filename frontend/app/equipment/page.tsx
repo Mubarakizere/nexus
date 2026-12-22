@@ -100,24 +100,24 @@ export default function EquipmentPage() {
       : EQUIPMENT_LIST.filter((item) => item.category === selectedCategory);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f6f5f0] text-[#111315]">
+    <div className="min-h-screen flex flex-col bg-[#eef7fc] text-[#082e49]">
       <SiteHeader />
 
       <main className="flex-1 mx-auto w-full max-w-6xl px-4 sm:px-6 py-10 sm:py-14 space-y-10">
         <div className="grid lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-6 space-y-3">
-            <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">
+            <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#082e49]">
               Rental Equipment
             </h1>
-            <p className="text-sm sm:text-base text-zinc-600 leading-relaxed max-w-lg">
+            <p className="text-sm sm:text-base text-[#3d637a] leading-relaxed max-w-lg">
               Standardized scaffolding, adjustable props, and formwork components checked
               for load readiness before dispatch.
             </p>
-            <div className="pt-2 flex flex-wrap gap-2 text-xs text-zinc-600">
-              <span className="rounded border border-[#d6d3cb] bg-white px-2.5 py-1">
+            <div className="pt-2 flex flex-wrap gap-2 text-xs text-[#3d637a]">
+              <span className="rounded border border-[#cbe2ee] bg-white px-2.5 py-1">
                 Daily, weekly &amp; monthly rates
               </span>
-              <span className="rounded border border-[#d6d3cb] bg-white px-2.5 py-1">
+              <span className="rounded border border-[#cbe2ee] bg-white px-2.5 py-1">
                 Yard pickup or site delivery
               </span>
             </div>
@@ -128,7 +128,7 @@ export default function EquipmentPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2 border-b border-[#dfddd6] pb-4">
+        <div className="flex flex-wrap gap-2 border-b border-[#cbe2ee] pb-4">
           {CATEGORIES.map((category) => {
             const active = selectedCategory === category;
             return (
@@ -138,8 +138,8 @@ export default function EquipmentPage() {
                 onClick={() => setSelectedCategory(category)}
                 className={`rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#111315] text-white'
-                    : 'border border-[#d6d3cb] bg-white text-zinc-700 hover:border-[#111315]'
+                    ? 'bg-[#0a3654] text-white'
+                    : 'border border-[#cbe2ee] bg-white text-[#3d637a] hover:border-[#0d9488] hover:text-[#082e49]'
                 }`}
               >
                 {category}
@@ -152,29 +152,29 @@ export default function EquipmentPage() {
           {filtered.map((item) => (
             <div
               key={item.code}
-              className="rounded-lg border border-[#dfddd6] bg-white p-5 flex flex-col justify-between gap-4"
+              className="rounded-lg border border-[#cbe2ee] bg-white p-5 flex flex-col justify-between gap-4"
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs text-zinc-500">{item.code}</span>
-                  <span className="text-[11px] text-[#b45309] font-medium">
+                  <span className="font-mono text-xs text-[#557a90]">{item.code}</span>
+                  <span className="text-[11px] text-[#0f766e] font-medium">
                     {item.category}
                   </span>
                 </div>
-                <h2 className="mt-1.5 text-base font-semibold text-[#111315]">
+                <h2 className="mt-1.5 text-base font-semibold text-[#082e49]">
                   {item.name}
                 </h2>
-                <p className="mt-1 text-sm text-zinc-600">{item.spec}</p>
+                <p className="mt-1 text-sm text-[#3d637a]">{item.spec}</p>
               </div>
 
-              <div className="pt-3 border-t border-[#efede6] flex items-center justify-between text-xs">
-                <span className="text-zinc-500">
-                  Unit: <strong className="text-zinc-800">{item.unit}</strong> ·{' '}
+              <div className="pt-3 border-t border-[#e1f0f8] flex items-center justify-between text-xs">
+                <span className="text-[#557a90]">
+                  Unit: <strong className="text-[#082e49]">{item.unit}</strong> ·{' '}
                   {item.terms}
                 </span>
                 <Link
                   href={`/contact?item=${encodeURIComponent(item.name)}`}
-                  className="font-medium text-[#111315] hover:underline shrink-0 ml-2"
+                  className="font-medium text-[#0f766e] hover:underline shrink-0 ml-2"
                 >
                   Quote →
                 </Link>

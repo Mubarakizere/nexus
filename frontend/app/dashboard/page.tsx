@@ -79,7 +79,7 @@ export default function DashboardPage() {
         hasPermission('manage_users') ? (
           <Link
             href="/settings/users"
-            className="rounded-lg bg-[#13171a] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#232a30] transition-colors"
+            className="rounded-lg bg-[#0a3654] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0e4d73] transition-colors"
           >
             Manage Staff
           </Link>
@@ -94,70 +94,70 @@ export default function DashboardPage() {
         )}
 
         <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <div className="rounded-xl border border-[#dfe3dc] bg-white p-5">
-            <p className="text-xs font-mono uppercase tracking-wider text-zinc-500">
+          <div className="rounded-xl border border-[#cbe2ee] bg-white p-5">
+            <p className="text-xs font-mono uppercase tracking-wider text-[#557a90]">
               Active Staff
             </p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-[#14181b]">
+            <p className="mt-2 text-3xl font-semibold tracking-tight text-[#082e49]">
               {overview ? overview.stats.active_users : '—'}
             </p>
-            <p className="mt-1 text-xs text-zinc-500">
+            <p className="mt-1 text-xs text-[#557a90]">
               {overview
                 ? `${overview.stats.total_users} total accounts across 5 roles`
                 : 'Loading staff metrics...'}
             </p>
           </div>
 
-          <div className="rounded-xl border border-[#dfe3dc] bg-white p-5">
-            <p className="text-xs font-mono uppercase tracking-wider text-zinc-500">
+          <div className="rounded-xl border border-[#cbe2ee] bg-white p-5">
+            <p className="text-xs font-mono uppercase tracking-wider text-[#557a90]">
               Your Access Role
             </p>
             <div className="mt-2 flex items-center gap-2">
               {user && <RoleBadge role={user.role} label={user.role_label} />}
             </div>
-            <p className="mt-2 text-xs text-zinc-500">
+            <p className="mt-2 text-xs text-[#557a90]">
               {user ? `${user.permissions.length} active permissions granted` : ''}
             </p>
           </div>
 
-          <div className="rounded-xl border border-[#dfe3dc] bg-white p-5">
-            <p className="text-xs font-mono uppercase tracking-wider text-zinc-500">
+          <div className="rounded-xl border border-[#cbe2ee] bg-white p-5">
+            <p className="text-xs font-mono uppercase tracking-wider text-[#557a90]">
               Billing &amp; Tax Profile
             </p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-[#14181b]">
+            <p className="mt-2 text-3xl font-semibold tracking-tight text-[#082e49]">
               {activeSettings?.currency ?? 'RWF'}
             </p>
-            <p className="mt-1 text-xs text-zinc-500">
+            <p className="mt-1 text-xs text-[#557a90]">
               Tax rate {activeSettings?.tax_rate ?? 0}% · Terms{' '}
               {activeSettings?.default_payment_terms_days ?? 14} days
             </p>
           </div>
 
-          <div className="rounded-xl border border-[#dfe3dc] bg-white p-5">
-            <p className="text-xs font-mono uppercase tracking-wider text-zinc-500">
+          <div className="rounded-xl border border-[#cbe2ee] bg-white p-5">
+            <p className="text-xs font-mono uppercase tracking-wider text-[#557a90]">
               Audit Events Logged
             </p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-[#14181b]">
+            <p className="mt-2 text-3xl font-semibold tracking-tight text-[#082e49]">
               {overview ? overview.stats.audit_events_count : '—'}
             </p>
-            <p className="mt-1 text-xs text-zinc-500">
+            <p className="mt-1 text-xs text-[#557a90]">
               Auth, staff &amp; company rule changes tracked
             </p>
           </div>
         </section>
 
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7 rounded-xl border border-[#dfe3dc] bg-white p-6">
+          <div className="lg:col-span-7 rounded-xl border border-[#cbe2ee] bg-white p-6">
             <div className="flex items-center justify-between gap-2 mb-4">
               <div>
-                <h2 className="text-base font-semibold text-[#14181b]">
+                <h2 className="text-base font-semibold text-[#082e49]">
                   Four Daily Questions NEXUS Answers
                 </h2>
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-[#557a90]">
                   Core operational requirements from the system analysis
                 </p>
               </div>
-              <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-medium text-amber-800">
+              <span className="rounded-full bg-[#14b8a6]/15 px-2.5 py-1 text-xs font-medium text-[#0f766e]">
                 10-Day Target
               </span>
             </div>
@@ -166,28 +166,28 @@ export default function DashboardPage() {
               {DAILY_QUESTIONS.map((item) => (
                 <div
                   key={item.number}
-                  className="rounded-lg border border-[#e8ebe5] bg-[#fafbf9] p-4"
+                  className="rounded-lg border border-[#d6eaf5] bg-[#f4fafe] p-4"
                 >
-                  <span className="font-mono text-xs font-semibold text-amber-700">
+                  <span className="font-mono text-xs font-semibold text-[#0d9488]">
                     Q{item.number}
                   </span>
-                  <p className="mt-1 text-sm font-medium text-[#14181b]">
+                  <p className="mt-1 text-sm font-medium text-[#082e49]">
                     {item.question}
                   </p>
-                  <p className="mt-2 text-xs text-zinc-500">{item.target}</p>
+                  <p className="mt-2 text-xs text-[#557a90]">{item.target}</p>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="lg:col-span-5 rounded-xl border border-[#dfe3dc] bg-white p-6 space-y-4">
+          <div className="lg:col-span-5 rounded-xl border border-[#cbe2ee] bg-white p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-[#14181b]">
+              <h2 className="text-base font-semibold text-[#082e49]">
                 Active Rules &amp; Document Prefixes
               </h2>
               <Link
                 href="/settings/company"
-                className="text-xs font-medium text-amber-700 hover:underline"
+                className="text-xs font-medium text-[#0f766e] hover:underline"
               >
                 {hasPermission('manage_company_settings') ? 'Edit settings' : 'View'}
               </Link>
@@ -207,32 +207,32 @@ export default function DashboardPage() {
                   ].map(([label, prefix]) => (
                     <div
                       key={label}
-                      className="rounded-lg border border-[#e8ebe5] bg-[#fafbf9] px-2 py-2"
+                      className="rounded-lg border border-[#d6eaf5] bg-[#f4fafe] px-2 py-2"
                     >
-                      <p className="text-[10px] uppercase text-zinc-500">{label}</p>
-                      <p className="mt-0.5 font-mono text-xs font-semibold text-[#14181b]">
+                      <p className="text-[10px] uppercase text-[#557a90]">{label}</p>
+                      <p className="mt-0.5 font-mono text-xs font-semibold text-[#082e49]">
                         {prefix}
                       </p>
                     </div>
                   ))}
                 </div>
 
-                <dl className="divide-y divide-[#eceee9] text-sm">
+                <dl className="divide-y divide-[#e1f0f8] text-sm">
                   <div className="py-2 flex items-center justify-between">
-                    <dt className="text-zinc-500">Reservation trigger</dt>
-                    <dd className="font-mono text-xs font-medium text-zinc-900">
+                    <dt className="text-[#557a90]">Reservation trigger</dt>
+                    <dd className="font-mono text-xs font-medium text-[#082e49]">
                       {activeSettings.reservation_trigger}
                     </dd>
                   </div>
                   <div className="py-2 flex items-center justify-between">
-                    <dt className="text-zinc-500">Custom rate mode</dt>
-                    <dd className="font-mono text-xs font-medium text-zinc-900">
+                    <dt className="text-[#557a90]">Custom rate mode</dt>
+                    <dd className="font-mono text-xs font-medium text-[#082e49]">
                       {activeSettings.custom_rate_mode}
                     </dd>
                   </div>
                   <div className="py-2 flex items-center justify-between">
-                    <dt className="text-zinc-500">Direct supplier delivery</dt>
-                    <dd className="font-medium text-zinc-900">
+                    <dt className="text-[#557a90]">Direct supplier delivery</dt>
+                    <dd className="font-medium text-[#082e49]">
                       {activeSettings.allow_direct_supplier_delivery
                         ? 'Allowed'
                         : 'Via NEXUS yard only'}
@@ -245,28 +245,28 @@ export default function DashboardPage() {
         </section>
 
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-6 rounded-xl border border-[#dfe3dc] bg-white p-6">
+          <div className="lg:col-span-6 rounded-xl border border-[#cbe2ee] bg-white p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base font-semibold text-[#14181b]">
+              <h2 className="text-base font-semibold text-[#082e49]">
                 10-Day Delivery Roadmap
               </h2>
-              <span className="font-mono text-xs text-zinc-500">1 / 10 Complete</span>
+              <span className="font-mono text-xs text-[#557a90]">1 / 10 Complete</span>
             </div>
             <div className="space-y-2">
               {ROADMAP_STEPS.map((step) => (
                 <div
                   key={step.day}
-                  className="flex items-center justify-between rounded-lg border border-[#eceee9] px-3 py-2 text-sm"
+                  className="flex items-center justify-between rounded-lg border border-[#e1f0f8] px-3 py-2 text-sm"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="font-mono text-xs font-semibold text-zinc-500 w-14">
+                    <span className="font-mono text-xs font-semibold text-[#557a90] w-14">
                       {step.day}
                     </span>
                     <span
                       className={
                         step.status === 'done'
-                          ? 'font-medium text-[#14181b]'
-                          : 'text-zinc-600'
+                          ? 'font-medium text-[#082e49]'
+                          : 'text-[#3d637a]'
                       }
                     >
                       {step.label}
@@ -275,10 +275,10 @@ export default function DashboardPage() {
                   <span
                     className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
                       step.status === 'done'
-                        ? 'bg-emerald-500/15 text-emerald-800'
+                        ? 'bg-[#14b8a6]/15 text-[#0f766e]'
                         : step.status === 'next'
-                          ? 'bg-amber-500/15 text-amber-800'
-                          : 'bg-zinc-100 text-zinc-500'
+                          ? 'bg-[#0a3654]/10 text-[#0a3654]'
+                          : 'bg-[#eef7fc] text-[#557a90]'
                     }`}
                   >
                     {step.status === 'done'
@@ -292,15 +292,15 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="lg:col-span-6 rounded-xl border border-[#dfe3dc] bg-white p-6">
+          <div className="lg:col-span-6 rounded-xl border border-[#cbe2ee] bg-white p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base font-semibold text-[#14181b]">
+              <h2 className="text-base font-semibold text-[#082e49]">
                 Recent Audit Activity
               </h2>
               {hasPermission('view_audit_logs') && (
                 <Link
                   href="/settings/audit-logs"
-                  className="text-xs font-medium text-amber-700 hover:underline"
+                  className="text-xs font-medium text-[#0f766e] hover:underline"
                 >
                   View full log
                 </Link>
@@ -308,30 +308,30 @@ export default function DashboardPage() {
             </div>
 
             {!hasPermission('view_audit_logs') ? (
-              <div className="rounded-lg border border-dashed border-[#d6dbd2] p-6 text-center text-sm text-zinc-500">
+              <div className="rounded-lg border border-dashed border-[#bcd8e7] p-6 text-center text-sm text-[#557a90]">
                 Audit logs are visible to Administrator and Manager roles.
               </div>
             ) : overview && overview.recent_activity.length > 0 ? (
-              <ul className="divide-y divide-[#eceee9]">
+              <ul className="divide-y divide-[#e1f0f8]">
                 {overview.recent_activity.map((entry) => (
                   <li key={entry.id} className="py-3 flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-[#14181b]">
+                      <p className="text-sm font-medium text-[#082e49]">
                         {entry.summary}
                       </p>
-                      <p className="mt-0.5 text-xs text-zinc-500">
-                        <span className="font-mono text-amber-800">{entry.action}</span>
+                      <p className="mt-0.5 text-xs text-[#557a90]">
+                        <span className="font-mono text-[#0d9488]">{entry.action}</span>
                         {entry.actor ? ` · ${entry.actor.name}` : ''}
                       </p>
                     </div>
-                    <time className="shrink-0 font-mono text-[11px] text-zinc-400">
+                    <time className="shrink-0 font-mono text-[11px] text-[#557a90]">
                       {new Date(entry.created_at).toLocaleString()}
                     </time>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-zinc-500">No audit events recorded yet.</p>
+              <p className="text-sm text-[#557a90]">No audit events recorded yet.</p>
             )}
           </div>
         </section>

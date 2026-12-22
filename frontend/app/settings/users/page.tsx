@@ -166,7 +166,7 @@ export default function UsersManagementPage() {
           <button
             type="button"
             onClick={openCreateModal}
-            className="rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-semibold text-[#13171a] hover:bg-amber-400 transition-colors cursor-pointer"
+            className="rounded-lg bg-[#14b8a6] px-3.5 py-1.5 text-xs font-semibold text-[#04282b] hover:bg-[#2dd4bf] transition-colors cursor-pointer"
           >
             + Add Staff User
           </button>
@@ -174,13 +174,13 @@ export default function UsersManagementPage() {
       }
     >
       {!canManage ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
+        <div className="rounded-xl border border-[#bcd8e7] bg-[#e1f0f8] p-6 text-sm text-[#082e49]">
           Only users with the <strong>Administrator</strong> role can manage staff
           accounts and permissions.
         </div>
       ) : (
         <div className="space-y-6">
-          <div className="rounded-xl border border-[#dfe3dc] bg-white p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="rounded-xl border border-[#cbe2ee] bg-white p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3 flex-1">
               <input
                 type="search"
@@ -190,7 +190,7 @@ export default function UsersManagementPage() {
                   setPage(1);
                 }}
                 placeholder="Search name, email, or phone..."
-                className="w-full sm:w-72 rounded-lg border border-[#d6dbd2] px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
+                className="w-full sm:w-72 rounded-lg border border-[#bcd8e7] bg-[#f7fbfe] px-3 py-2 text-sm text-[#082e49] focus:border-[#0d9488] focus:bg-white focus:outline-none"
               />
               <select
                 value={roleFilter}
@@ -198,7 +198,7 @@ export default function UsersManagementPage() {
                   setRoleFilter(e.target.value);
                   setPage(1);
                 }}
-                className="rounded-lg border border-[#d6dbd2] bg-white px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
+                className="rounded-lg border border-[#bcd8e7] bg-white px-3 py-2 text-sm text-[#082e49] focus:border-[#0d9488] focus:outline-none"
               >
                 <option value="">All roles</option>
                 {roles.map((role) => (
@@ -208,7 +208,7 @@ export default function UsersManagementPage() {
                 ))}
               </select>
             </div>
-            <p className="text-xs font-mono text-zinc-500">{total} staff accounts</p>
+            <p className="text-xs font-mono text-[#557a90]">{total} staff accounts</p>
           </div>
 
           {error && (
@@ -217,10 +217,10 @@ export default function UsersManagementPage() {
             </div>
           )}
 
-          <div className="rounded-xl border border-[#dfe3dc] bg-white overflow-hidden">
+          <div className="rounded-xl border border-[#cbe2ee] bg-white overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-[#dfe3dc] bg-[#fafbf9] text-xs font-mono uppercase text-zinc-500">
+                <thead className="border-b border-[#cbe2ee] bg-[#f4fafe] text-xs font-mono uppercase text-[#557a90]">
                   <tr>
                     <th className="px-4 py-3">Staff Member</th>
                     <th className="px-4 py-3">Role</th>
@@ -230,44 +230,44 @@ export default function UsersManagementPage() {
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#eceee9]">
+                <tbody className="divide-y divide-[#e1f0f8]">
                   {loading ? (
                     <tr>
-                      <td colSpan={6} className="px-4 py-8 text-center text-zinc-500">
+                      <td colSpan={6} className="px-4 py-8 text-center text-[#557a90]">
                         Loading staff accounts...
                       </td>
                     </tr>
                   ) : users.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="px-4 py-8 text-center text-zinc-500">
+                      <td colSpan={6} className="px-4 py-8 text-center text-[#557a90]">
                         No matching staff accounts found.
                       </td>
                     </tr>
                   ) : (
                     users.map((staff) => (
-                      <tr key={staff.id} className="hover:bg-[#fafbf9]">
+                      <tr key={staff.id} className="hover:bg-[#f4fafe]">
                         <td className="px-4 py-3">
-                          <p className="font-medium text-[#14181b]">{staff.name}</p>
-                          <p className="text-xs text-zinc-500">{staff.email}</p>
+                          <p className="font-medium text-[#082e49]">{staff.name}</p>
+                          <p className="text-xs text-[#557a90]">{staff.email}</p>
                         </td>
                         <td className="px-4 py-3">
                           <RoleBadge role={staff.role} label={staff.role_label} />
                         </td>
-                        <td className="px-4 py-3 text-zinc-600 font-mono text-xs">
+                        <td className="px-4 py-3 text-[#3d637a] font-mono text-xs">
                           {staff.phone || '—'}
                         </td>
                         <td className="px-4 py-3">
                           <span
                             className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
                               staff.is_active
-                                ? 'bg-emerald-500/15 text-emerald-800'
+                                ? 'bg-[#14b8a6]/15 text-[#0f766e]'
                                 : 'bg-rose-500/15 text-rose-800'
                             }`}
                           >
                             {staff.is_active ? 'Active' : 'Inactive'}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-xs text-zinc-500 font-mono">
+                        <td className="px-4 py-3 text-xs text-[#557a90] font-mono">
                           {staff.last_login_at
                             ? new Date(staff.last_login_at).toLocaleString()
                             : 'Never'}
@@ -276,7 +276,7 @@ export default function UsersManagementPage() {
                           <button
                             type="button"
                             onClick={() => openEditModal(staff)}
-                            className="rounded-md border border-[#d6dbd2] px-2.5 py-1 text-xs font-medium text-zinc-700 hover:border-amber-500 hover:text-amber-800 cursor-pointer"
+                            className="rounded-md border border-[#bcd8e7] px-2.5 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] hover:text-[#0f766e] cursor-pointer"
                           >
                             Edit
                           </button>
@@ -289,7 +289,7 @@ export default function UsersManagementPage() {
             </div>
 
             {lastPage > 1 && (
-              <div className="border-t border-[#eceee9] px-4 py-3 flex items-center justify-between text-xs text-zinc-600">
+              <div className="border-t border-[#e1f0f8] px-4 py-3 flex items-center justify-between text-xs text-[#3d637a]">
                 <span>
                   Page {page} of {lastPage}
                 </span>
@@ -298,7 +298,7 @@ export default function UsersManagementPage() {
                     type="button"
                     disabled={page <= 1}
                     onClick={() => setPage((p) => p - 1)}
-                    className="rounded border border-[#d6dbd2] px-2.5 py-1 disabled:opacity-40 cursor-pointer"
+                    className="rounded border border-[#bcd8e7] px-2.5 py-1 disabled:opacity-40 cursor-pointer"
                   >
                     Previous
                   </button>
@@ -306,7 +306,7 @@ export default function UsersManagementPage() {
                     type="button"
                     disabled={page >= lastPage}
                     onClick={() => setPage((p) => p + 1)}
-                    className="rounded border border-[#d6dbd2] px-2.5 py-1 disabled:opacity-40 cursor-pointer"
+                    className="rounded border border-[#bcd8e7] px-2.5 py-1 disabled:opacity-40 cursor-pointer"
                   >
                     Next
                   </button>
@@ -315,25 +315,25 @@ export default function UsersManagementPage() {
             )}
           </div>
 
-          <section className="rounded-xl border border-[#dfe3dc] bg-white p-6">
-            <h2 className="text-base font-semibold text-[#14181b] mb-4">
+          <section className="rounded-xl border border-[#cbe2ee] bg-white p-6">
+            <h2 className="text-base font-semibold text-[#082e49] mb-4">
               NEXUS Role Permissions Reference
             </h2>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {roles.map((role) => (
                 <div
                   key={role.value}
-                  className="rounded-lg border border-[#e8ebe5] bg-[#fafbf9] p-4 space-y-2"
+                  className="rounded-lg border border-[#d6eaf5] bg-[#f4fafe] p-4 space-y-2"
                 >
                   <RoleBadge role={role.value} label={role.label} />
-                  <p className="text-xs text-zinc-600 leading-relaxed">
+                  <p className="text-xs text-[#3d637a] leading-relaxed">
                     {role.description}
                   </p>
                   <div className="flex flex-wrap gap-1 pt-1">
                     {role.permissions.map((perm) => (
                       <span
                         key={perm}
-                        className="rounded bg-white border border-[#e2e5de] px-1.5 py-0.5 font-mono text-[10px] text-zinc-600"
+                        className="rounded bg-white border border-[#cbe2ee] px-1.5 py-0.5 font-mono text-[10px] text-[#3d637a]"
                       >
                         {perm}
                       </span>
@@ -347,16 +347,16 @@ export default function UsersManagementPage() {
       )}
 
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-lg rounded-2xl border border-[#dfe3dc] bg-white p-6 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#041c2c]/60 p-4">
+          <div className="w-full max-w-lg rounded-2xl border border-[#cbe2ee] bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-[#14181b]">
+              <h2 className="text-lg font-semibold text-[#082e49]">
                 {editingUser ? `Edit ${editingUser.name}` : 'Create Staff Account'}
               </h2>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="text-sm text-zinc-500 hover:text-zinc-800 cursor-pointer"
+                className="text-sm text-[#557a90] hover:text-[#082e49] cursor-pointer"
               >
                 Close
               </button>
@@ -371,7 +371,7 @@ export default function UsersManagementPage() {
             <form onSubmit={handleSave} className="space-y-4">
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  <label className="block text-xs font-medium text-[#0a3654] mb-1">
                     Full Name
                   </label>
                   <input
@@ -379,24 +379,24 @@ export default function UsersManagementPage() {
                     required
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    className="w-full rounded-lg border border-[#d6dbd2] px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
+                    className="w-full rounded-lg border border-[#bcd8e7] px-3 py-2 text-sm text-[#082e49] focus:border-[#0d9488] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  <label className="block text-xs font-medium text-[#0a3654] mb-1">
                     Phone
                   </label>
                   <input
                     type="text"
                     value={form.phone}
                     onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                    className="w-full rounded-lg border border-[#d6dbd2] px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
+                    className="w-full rounded-lg border border-[#bcd8e7] px-3 py-2 text-sm text-[#082e49] focus:border-[#0d9488] focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1">
+                <label className="block text-xs font-medium text-[#0a3654] mb-1">
                   Work Email
                 </label>
                 <input
@@ -404,13 +404,13 @@ export default function UsersManagementPage() {
                   required
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  className="w-full rounded-lg border border-[#d6dbd2] px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
+                  className="w-full rounded-lg border border-[#bcd8e7] px-3 py-2 text-sm text-[#082e49] focus:border-[#0d9488] focus:outline-none"
                 />
               </div>
 
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  <label className="block text-xs font-medium text-[#0a3654] mb-1">
                     Role
                   </label>
                   <select
@@ -418,7 +418,7 @@ export default function UsersManagementPage() {
                     onChange={(e) =>
                       setForm({ ...form, role: e.target.value as UserRoleValue })
                     }
-                    className="w-full rounded-lg border border-[#d6dbd2] bg-white px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
+                    className="w-full rounded-lg border border-[#bcd8e7] bg-white px-3 py-2 text-sm text-[#082e49] focus:border-[#0d9488] focus:outline-none"
                   >
                     {roles.map((r) => (
                       <option key={r.value} value={r.value}>
@@ -429,7 +429,7 @@ export default function UsersManagementPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-zinc-700 mb-1">
+                  <label className="block text-xs font-medium text-[#0a3654] mb-1">
                     {editingUser ? 'New Password (optional)' : 'Password (min 8 chars)'}
                   </label>
                   <input
@@ -439,24 +439,24 @@ export default function UsersManagementPage() {
                     value={form.password}
                     onChange={(e) => setForm({ ...form, password: e.target.value })}
                     placeholder={editingUser ? 'Leave blank to keep current' : ''}
-                    className="w-full rounded-lg border border-[#d6dbd2] px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
+                    className="w-full rounded-lg border border-[#bcd8e7] px-3 py-2 text-sm text-[#082e49] focus:border-[#0d9488] focus:outline-none"
                   />
                 </div>
               </div>
 
               {selectedRoleDetails && (
-                <div className="rounded-lg bg-[#f8f9f7] border border-[#e5e8e1] p-3 text-xs text-zinc-600">
-                  <p className="font-medium text-zinc-800">{selectedRoleDetails.label}</p>
+                <div className="rounded-lg bg-[#f4fafe] border border-[#cbe2ee] p-3 text-xs text-[#3d637a]">
+                  <p className="font-medium text-[#082e49]">{selectedRoleDetails.label}</p>
                   <p className="mt-0.5">{selectedRoleDetails.description}</p>
                 </div>
               )}
 
-              <label className="flex items-center gap-2 text-sm text-zinc-800">
+              <label className="flex items-center gap-2 text-sm text-[#082e49]">
                 <input
                   type="checkbox"
                   checked={form.is_active}
                   onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
-                  className="h-4 w-4 rounded border-zinc-300 text-amber-600 focus:ring-amber-500"
+                  className="h-4 w-4 rounded border-[#bcd8e7] accent-[#0d9488]"
                 />
                 <span>Account active (allows sign-in and API access)</span>
               </label>
@@ -465,14 +465,14 @@ export default function UsersManagementPage() {
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-lg border border-[#d6dbd2] px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+                  className="rounded-lg border border-[#bcd8e7] px-4 py-2 text-sm font-medium text-[#3d637a] hover:bg-[#eef7fc] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-lg bg-[#13171a] px-4 py-2 text-sm font-semibold text-white hover:bg-[#232a30] disabled:opacity-60 cursor-pointer"
+                  className="rounded-lg bg-[#0a3654] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0e4d73] disabled:opacity-60 cursor-pointer"
                 >
                   {saving ? 'Saving...' : editingUser ? 'Save Changes' : 'Create User'}
                 </button>

@@ -79,26 +79,29 @@ export default function CompanySettingsPage() {
     }
   };
 
+  const inputClass =
+    'w-full rounded-lg border border-[#bcd8e7] bg-[#f7fbfe] px-3 py-2 text-sm text-[#082e49] focus:border-[#0d9488] focus:bg-white focus:outline-none disabled:bg-[#eef7fc]';
+
   return (
     <AppShell
       title="Company Settings & Operating Rules"
       subtitle="Configure company identity, currency, document prefixes, and rental workflow rules."
     >
       {!form ? (
-        <div className="rounded-xl border border-[#dfe3dc] bg-white p-8 text-sm text-zinc-500">
+        <div className="rounded-xl border border-[#cbe2ee] bg-white p-8 text-sm text-[#557a90]">
           Loading company configuration...
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-6">
           {!canEdit && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <div className="rounded-xl border border-[#bcd8e7] bg-[#e1f0f8] px-4 py-3 text-sm text-[#082e49]">
               Read-only view: only an <strong>Administrator</strong> can modify company
               settings and operating rules.
             </div>
           )}
 
           {message && (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+            <div className="rounded-xl border border-[#14b8a6]/40 bg-[#f0fdfa] px-4 py-3 text-sm text-[#0f766e]">
               {message}
             </div>
           )}
@@ -109,13 +112,13 @@ export default function CompanySettingsPage() {
             </div>
           )}
 
-          <section className="rounded-xl border border-[#dfe3dc] bg-white p-6 space-y-4">
-            <h2 className="text-base font-semibold text-[#14181b]">
+          <section className="rounded-xl border border-[#cbe2ee] bg-white p-6 space-y-4">
+            <h2 className="text-base font-semibold text-[#082e49]">
               Company Identity &amp; Tax Details
             </h2>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1">
+                <label className="block text-xs font-medium text-[#0a3654] mb-1">
                   Display Company Name
                 </label>
                 <input
@@ -124,11 +127,11 @@ export default function CompanySettingsPage() {
                   disabled={!canEdit}
                   value={form.company_name}
                   onChange={(e) => setForm({ ...form, company_name: e.target.value })}
-                  className="w-full rounded-lg border border-[#d6dbd2] px-3 py-2 text-sm disabled:bg-zinc-50"
+                  className={inputClass}
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1">
+                <label className="block text-xs font-medium text-[#0a3654] mb-1">
                   Legal Name
                 </label>
                 <input
@@ -136,11 +139,11 @@ export default function CompanySettingsPage() {
                   disabled={!canEdit}
                   value={form.legal_name ?? ''}
                   onChange={(e) => setForm({ ...form, legal_name: e.target.value })}
-                  className="w-full rounded-lg border border-[#d6dbd2] px-3 py-2 text-sm disabled:bg-zinc-50"
+                  className={inputClass}
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1">
+                <label className="block text-xs font-medium text-[#0a3654] mb-1">
                   Tax / TIN Number
                 </label>
                 <input
@@ -148,11 +151,11 @@ export default function CompanySettingsPage() {
                   disabled={!canEdit}
                   value={form.tax_id ?? ''}
                   onChange={(e) => setForm({ ...form, tax_id: e.target.value })}
-                  className="w-full rounded-lg border border-[#d6dbd2] px-3 py-2 text-sm disabled:bg-zinc-50"
+                  className={inputClass}
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1">
+                <label className="block text-xs font-medium text-[#0a3654] mb-1">
                   Operations Email
                 </label>
                 <input
@@ -160,11 +163,11 @@ export default function CompanySettingsPage() {
                   disabled={!canEdit}
                   value={form.email ?? ''}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  className="w-full rounded-lg border border-[#d6dbd2] px-3 py-2 text-sm disabled:bg-zinc-50"
+                  className={inputClass}
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1">
+                <label className="block text-xs font-medium text-[#0a3654] mb-1">
                   Phone
                 </label>
                 <input
@@ -172,11 +175,11 @@ export default function CompanySettingsPage() {
                   disabled={!canEdit}
                   value={form.phone ?? ''}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  className="w-full rounded-lg border border-[#d6dbd2] px-3 py-2 text-sm disabled:bg-zinc-50"
+                  className={inputClass}
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1">
+                <label className="block text-xs font-medium text-[#0a3654] mb-1">
                   Office / Yard Address
                 </label>
                 <input
@@ -184,19 +187,19 @@ export default function CompanySettingsPage() {
                   disabled={!canEdit}
                   value={form.address ?? ''}
                   onChange={(e) => setForm({ ...form, address: e.target.value })}
-                  className="w-full rounded-lg border border-[#d6dbd2] px-3 py-2 text-sm disabled:bg-zinc-50"
+                  className={inputClass}
                 />
               </div>
             </div>
           </section>
 
-          <section className="rounded-xl border border-[#dfe3dc] bg-white p-6 space-y-4">
-            <h2 className="text-base font-semibold text-[#14181b]">
+          <section className="rounded-xl border border-[#cbe2ee] bg-white p-6 space-y-4">
+            <h2 className="text-base font-semibold text-[#082e49]">
               Financial Defaults &amp; Document Numbering
             </h2>
             <div className="grid sm:grid-cols-3 gap-4">
               <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1">
+                <label className="block text-xs font-medium text-[#0a3654] mb-1">
                   Currency Code (e.g. RWF, USD)
                 </label>
                 <input
@@ -206,11 +209,11 @@ export default function CompanySettingsPage() {
                   disabled={!canEdit}
                   value={form.currency}
                   onChange={(e) => setForm({ ...form, currency: e.target.value })}
-                  className="w-full rounded-lg border border-[#d6dbd2] px-3 py-2 font-mono text-sm uppercase disabled:bg-zinc-50"
+                  className={`${inputClass} font-mono uppercase`}
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1">
+                <label className="block text-xs font-medium text-[#0a3654] mb-1">
                   Default Tax Rate (%)
                 </label>
                 <input
@@ -224,11 +227,11 @@ export default function CompanySettingsPage() {
                   onChange={(e) =>
                     setForm({ ...form, tax_rate: Number(e.target.value) })
                   }
-                  className="w-full rounded-lg border border-[#d6dbd2] px-3 py-2 font-mono text-sm disabled:bg-zinc-50"
+                  className={`${inputClass} font-mono`}
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1">
+                <label className="block text-xs font-medium text-[#0a3654] mb-1">
                   Default Payment Terms (Days)
                 </label>
                 <input
@@ -244,7 +247,7 @@ export default function CompanySettingsPage() {
                       default_payment_terms_days: Number(e.target.value),
                     })
                   }
-                  className="w-full rounded-lg border border-[#d6dbd2] px-3 py-2 font-mono text-sm disabled:bg-zinc-50"
+                  className={`${inputClass} font-mono`}
                 />
               </div>
             </div>
@@ -262,7 +265,7 @@ export default function CompanySettingsPage() {
                 ] as const
               ).map(([field, label]) => (
                 <div key={field}>
-                  <label className="block text-[11px] font-medium text-zinc-600 mb-1">
+                  <label className="block text-[11px] font-medium text-[#3d637a] mb-1">
                     {label}
                   </label>
                   <input
@@ -272,20 +275,20 @@ export default function CompanySettingsPage() {
                     disabled={!canEdit}
                     value={form[field]}
                     onChange={(e) => setForm({ ...form, [field]: e.target.value })}
-                    className="w-full rounded-lg border border-[#d6dbd2] px-2.5 py-1.5 font-mono text-xs disabled:bg-zinc-50"
+                    className="w-full rounded-lg border border-[#bcd8e7] bg-[#f7fbfe] px-2.5 py-1.5 font-mono text-xs text-[#082e49] focus:border-[#0d9488] focus:outline-none disabled:bg-[#eef7fc]"
                   />
                 </div>
               ))}
             </div>
           </section>
 
-          <section className="rounded-xl border border-[#dfe3dc] bg-white p-6 space-y-4">
-            <h2 className="text-base font-semibold text-[#14181b]">
+          <section className="rounded-xl border border-[#cbe2ee] bg-white p-6 space-y-4">
+            <h2 className="text-base font-semibold text-[#082e49]">
               Rental Operating Rules (System Analysis §10)
             </h2>
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1">
+                <label className="block text-xs font-medium text-[#0a3654] mb-1">
                   When Stock Becomes Reserved
                 </label>
                 <select
@@ -298,7 +301,7 @@ export default function CompanySettingsPage() {
                         .value as CompanySettings['reservation_trigger'],
                     })
                   }
-                  className="w-full rounded-lg border border-[#d6dbd2] bg-white px-3 py-2 text-sm disabled:bg-zinc-50"
+                  className={inputClass}
                 >
                   <option value="confirmed">On Customer Confirmation</option>
                   <option value="proforma">On Proforma Issue</option>
@@ -306,7 +309,7 @@ export default function CompanySettingsPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-zinc-700 mb-1">
+                <label className="block text-xs font-medium text-[#0a3654] mb-1">
                   Custom Rate Calculation Mode
                 </label>
                 <select
@@ -319,7 +322,7 @@ export default function CompanySettingsPage() {
                         .value as CompanySettings['custom_rate_mode'],
                     })
                   }
-                  className="w-full rounded-lg border border-[#d6dbd2] bg-white px-3 py-2 text-sm disabled:bg-zinc-50"
+                  className={inputClass}
                 >
                   <option value="both">Both Prorated Days &amp; Fixed Override</option>
                   <option value="prorated_days">Custom Day Count (Prorated)</option>
@@ -328,7 +331,7 @@ export default function CompanySettingsPage() {
               </div>
             </div>
 
-            <label className="flex items-center gap-2.5 text-sm text-zinc-800">
+            <label className="flex items-center gap-2.5 text-sm text-[#082e49]">
               <input
                 type="checkbox"
                 disabled={!canEdit}
@@ -339,7 +342,7 @@ export default function CompanySettingsPage() {
                     allow_direct_supplier_delivery: e.target.checked,
                   })
                 }
-                className="h-4 w-4 rounded border-zinc-300 text-amber-600 focus:ring-amber-500"
+                className="h-4 w-4 rounded border-[#bcd8e7] accent-[#0d9488]"
               />
               <span>
                 Allow supplier-rented quantities to be delivered directly to customer job
@@ -348,7 +351,7 @@ export default function CompanySettingsPage() {
             </label>
 
             <div>
-              <label className="block text-xs font-medium text-zinc-700 mb-1">
+              <label className="block text-xs font-medium text-[#0a3654] mb-1">
                 Default Document Footer Notes
               </label>
               <textarea
@@ -359,13 +362,13 @@ export default function CompanySettingsPage() {
                   setForm({ ...form, document_footer_notes: e.target.value })
                 }
                 placeholder="Payment instructions, return conditions, or site delivery terms..."
-                className="w-full rounded-lg border border-[#d6dbd2] px-3 py-2 text-sm disabled:bg-zinc-50"
+                className={inputClass}
               />
             </div>
 
             {canEdit && (
               <div className="flex items-center justify-between pt-2">
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-[#557a90]">
                   {form.updater
                     ? `Last updated by ${form.updater.name}`
                     : 'Every change is recorded in the audit log.'}
@@ -373,7 +376,7 @@ export default function CompanySettingsPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-lg bg-[#13171a] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#232a30] disabled:opacity-60 transition-colors cursor-pointer"
+                  className="rounded-lg bg-[#0a3654] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0e4d73] disabled:opacity-60 transition-colors cursor-pointer"
                 >
                   {saving ? 'Saving...' : 'Save Company Settings'}
                 </button>

@@ -27,7 +27,7 @@ function StructuralBlueprintGraphic() {
           <path
             d="M 24 0 L 0 0 0 24"
             fill="none"
-            stroke="rgba(255,255,255,0.05)"
+            stroke="rgba(238,247,252,0.07)"
             strokeWidth="1"
           />
         </pattern>
@@ -40,7 +40,7 @@ function StructuralBlueprintGraphic() {
         height="338"
         rx="10"
         fill="url(#loginGrid)"
-        stroke="rgba(255,255,255,0.1)"
+        stroke="rgba(225,240,248,0.14)"
       />
 
       {/* Datum baseline */}
@@ -49,16 +49,16 @@ function StructuralBlueprintGraphic() {
         y1="278"
         x2="436"
         y2="278"
-        stroke="rgba(255,255,255,0.28)"
+        stroke="rgba(225,240,248,0.35)"
         strokeWidth="1.25"
       />
 
       {/* Isometric-inspired multi-bay frame elevation */}
       {[96, 200, 280, 384].map((x) => (
         <g key={x}>
-          <rect x={x - 8} y="272" width="16" height="6" fill="#d97706" rx="1" />
-          <line x1={x} y1="252" x2={x} y2="272" stroke="#d97706" strokeWidth="2.5" />
-          <line x1={x} y1="74" x2={x} y2="252" stroke="#e4e4e7" strokeWidth="2.5" />
+          <rect x={x - 8} y="272" width="16" height="6" fill="#2dd4bf" rx="1" />
+          <line x1={x} y1="252" x2={x} y2="272" stroke="#2dd4bf" strokeWidth="2.5" />
+          <line x1={x} y1="74" x2={x} y2="252" stroke="#eef7fc" strokeWidth="2.5" />
         </g>
       ))}
 
@@ -66,33 +66,33 @@ function StructuralBlueprintGraphic() {
       <path
         d="M96 74 V56 H200 V74 M280 74 V56 H384 V74"
         fill="none"
-        stroke="#71717a"
+        stroke="#9ec6dc"
         strokeWidth="1.75"
       />
 
       {/* Horizontal ledgers + decks */}
       {[94, 174, 252].map((y) => (
         <g key={y}>
-          <line x1="96" y1={y} x2="200" y2={y} stroke="#f4f4f5" strokeWidth="2.5" />
-          <line x1="280" y1={y} x2="384" y2={y} stroke="#f4f4f5" strokeWidth="2.5" />
+          <line x1="96" y1={y} x2="200" y2={y} stroke="#ffffff" strokeWidth="2.5" />
+          <line x1="280" y1={y} x2="384" y2={y} stroke="#ffffff" strokeWidth="2.5" />
           <line
             x1="200"
             y1={y}
             x2="280"
             y2={y}
-            stroke="#52525b"
+            stroke="#6ca2c0"
             strokeWidth="1.5"
             strokeDasharray="4 4"
           />
         </g>
       ))}
 
-      {/* Working platform planks */}
-      <rect x="98" y="88" width="100" height="5" fill="#d97706" rx="1" />
-      <rect x="282" y="88" width="100" height="5" fill="#d97706" rx="1" />
+      {/* Working platform planks (Aqua Green accent) */}
+      <rect x="98" y="88" width="100" height="5" fill="#14b8a6" rx="1" />
+      <rect x="282" y="88" width="100" height="5" fill="#14b8a6" rx="1" />
 
       {/* Diagonal bracing */}
-      <g stroke="#a1a1aa" strokeWidth="1.25" opacity="0.8">
+      <g stroke="#9ec6dc" strokeWidth="1.25" opacity="0.85">
         <line x1="96" y1="94" x2="200" y2="174" />
         <line x1="200" y1="94" x2="96" y2="174" />
         <line x1="96" y1="174" x2="200" y2="252" />
@@ -110,14 +110,14 @@ function StructuralBlueprintGraphic() {
         y1="302"
         x2="200"
         y2="302"
-        stroke="rgba(217,119,6,0.75)"
+        stroke="rgba(45,212,191,0.85)"
         strokeWidth="1"
       />
       <text
         x="148"
         y="316"
         textAnchor="middle"
-        fill="#d97706"
+        fill="#2dd4bf"
         fontSize="10"
         fontFamily="monospace"
       >
@@ -129,17 +129,17 @@ function StructuralBlueprintGraphic() {
         y1="94"
         x2="414"
         y2="252"
-        stroke="rgba(217,119,6,0.75)"
+        stroke="rgba(45,212,191,0.85)"
         strokeWidth="1"
       />
-      <text x="422" y="177" fill="#d97706" fontSize="10" fontFamily="monospace">
+      <text x="422" y="177" fill="#2dd4bf" fontSize="10" fontFamily="monospace">
         3.4 m
       </text>
 
-      <text x="24" y="30" fill="#71717a" fontSize="10" fontFamily="monospace">
+      <text x="24" y="30" fill="#9ec6dc" fontSize="10" fontFamily="monospace">
         SYS-01 · FRAME &amp; SHORING CONTROL
       </text>
-      <circle cx="448" cy="26" r="3" fill="#10b981" />
+      <circle cx="448" cy="26" r="3" fill="#2dd4bf" />
     </svg>
   );
 }
@@ -180,34 +180,32 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-12 bg-[#f6f5f0] text-[#111315]">
-      {/* Left Architectural Panel (Desktop) */}
-      <aside className="hidden lg:flex lg:col-span-6 relative overflow-hidden bg-[#111315] text-white p-10 xl:p-14 flex-col justify-between">
+    <div className="min-h-screen grid lg:grid-cols-12 bg-[#eef7fc] text-[#082e49]">
+      {/* Left Ocean Architectural Panel (30% Secondary) */}
+      <aside className="hidden lg:flex lg:col-span-6 relative overflow-hidden bg-[#0a3654] text-white p-10 xl:p-14 flex-col justify-between">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-40"
+          className="pointer-events-none absolute inset-0 opacity-60"
           style={{
             backgroundImage:
-              'radial-gradient(circle at 18% 15%, rgba(217,119,6,0.18), transparent 45%)',
+              'radial-gradient(circle at 18% 15%, rgba(20,184,166,0.20), transparent 48%)',
           }}
         />
 
         <div className="relative flex items-center justify-between">
           <Link href="/" className="flex items-center gap-3">
-            <span className="h-9 w-9 rounded-md bg-amber-500 text-[#111315] flex items-center justify-center font-mono text-xs font-bold tracking-tight">
+            <span className="h-9 w-9 rounded-md bg-[#14b8a6] text-[#05292c] flex items-center justify-center font-mono text-xs font-bold tracking-tight">
               NX
             </span>
             <div>
-              <p className="text-sm font-semibold tracking-tight text-white">
-                NEXUS
-              </p>
-              <p className="text-[11px] font-mono uppercase tracking-widest text-zinc-400">
+              <p className="text-sm font-semibold tracking-tight text-white">NEXUS</p>
+              <p className="text-[11px] font-mono uppercase tracking-widest text-[#9ec6dc]">
                 Frame Management
               </p>
             </div>
           </Link>
 
-          <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 font-mono text-[11px] text-zinc-300">
+          <span className="rounded-full border border-white/15 bg-white/8 px-3 py-1 font-mono text-[11px] text-[#cbe2ee]">
             Operations Portal
           </span>
         </div>
@@ -218,33 +216,35 @@ export default function LoginPage() {
             <h2 className="text-2xl xl:text-3xl font-semibold tracking-tight leading-snug text-white">
               Precision control from yard to job site.
             </h2>
-            <p className="font-mono text-xs tracking-wide text-zinc-400">
+            <p className="font-mono text-xs tracking-wide text-[#9ec6dc]">
               INVENTORY · ALLOCATIONS · DISPATCH · INVOICING
             </p>
           </div>
         </div>
 
-        <div className="relative flex items-center justify-between border-t border-white/10 pt-5 text-xs text-zinc-400">
+        <div className="relative flex items-center justify-between border-t border-white/15 pt-5 text-xs text-[#b8d7e8]">
           <span>NEXUS Frame Management System</span>
-          <span className="font-mono text-zinc-500">v1.0</span>
+          <span className="font-mono text-[#2dd4bf]">RWF · v1.0</span>
         </div>
       </aside>
 
-      {/* Right Sign-In Column */}
+      {/* Right Ice Blue Sign-In Column (60% Main) */}
       <div className="lg:col-span-6 flex flex-col min-h-screen">
-        <header className="px-5 sm:px-8 h-16 flex items-center justify-between border-b border-[#e4e2da] lg:border-b-0">
+        <header className="px-5 sm:px-8 h-16 flex items-center justify-between border-b border-[#cbe2ee] lg:border-b-0">
           <Link href="/" className="flex lg:hidden items-center gap-2.5">
-            <span className="h-8 w-8 rounded-md bg-[#111315] text-amber-400 flex items-center justify-center font-mono text-xs font-bold">
+            <span className="h-8 w-8 rounded-md bg-[#0a3654] text-[#2dd4bf] flex items-center justify-center font-mono text-xs font-bold">
               NX
             </span>
-            <span className="text-sm font-semibold tracking-tight">NEXUS</span>
+            <span className="text-sm font-semibold tracking-tight text-[#082e49]">
+              NEXUS
+            </span>
           </Link>
 
           <div className="hidden lg:block" />
 
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#dfddd6] bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:border-[#111315] hover:text-[#111315] transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#cbe2ee] bg-white px-3 py-1.5 text-xs font-medium text-[#3d637a] hover:border-[#0a3654] hover:text-[#082e49] transition-colors"
           >
             <svg
               viewBox="0 0 16 16"
@@ -261,18 +261,18 @@ export default function LoginPage() {
 
         <main className="flex-1 flex items-center justify-center px-4 sm:px-8 py-8 sm:py-12">
           <div className="w-full max-w-[420px] space-y-5">
-            <div className="rounded-xl border border-[#dfddd6] bg-white shadow-[0_14px_36px_-16px_rgba(17,19,21,0.12)] overflow-hidden">
-              <div className="h-1 w-full bg-gradient-to-r from-[#111315] via-[#b45309] to-amber-500" />
+            <div className="rounded-xl border border-[#cbe2ee] bg-white shadow-[0_14px_36px_-16px_rgba(10,54,84,0.14)] overflow-hidden">
+              <div className="h-1 w-full bg-gradient-to-r from-[#0a3654] via-[#0e7490] to-[#14b8a6]" />
 
               <div className="p-6 sm:p-8">
                 <div className="mb-6">
-                  <p className="font-mono text-[11px] font-medium uppercase tracking-widest text-[#b45309]">
+                  <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#0d9488]">
                     Staff Portal
                   </p>
-                  <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-[#111315]">
+                  <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-[#082e49]">
                     Sign in to NEXUS
                   </h1>
-                  <p className="mt-1 text-sm text-zinc-500">
+                  <p className="mt-1 text-sm text-[#557a90]">
                     Enter your credentials to continue.
                   </p>
                 </div>
@@ -294,12 +294,12 @@ export default function LoginPage() {
                   <div>
                     <label
                       htmlFor="email"
-                      className="block text-xs font-medium text-zinc-700 mb-1.5"
+                      className="block text-xs font-medium text-[#0a3654] mb-1.5"
                     >
                       Work Email
                     </label>
                     <div className="relative">
-                      <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-zinc-400">
+                      <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[#557a90]">
                         <svg
                           viewBox="0 0 16 16"
                           fill="none"
@@ -319,7 +319,7 @@ export default function LoginPage() {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="name@nexus.local"
-                        className="w-full rounded-lg border border-[#d6d3cb] bg-[#fcfcfa] pl-9 pr-3.5 py-2.5 text-sm text-[#111315] placeholder:text-zinc-400 focus:border-[#b45309] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[#b45309]/15 transition-all"
+                        className="w-full rounded-lg border border-[#bcd8e7] bg-[#f7fbfe] pl-9 pr-3.5 py-2.5 text-sm text-[#082e49] placeholder:text-[#7da1b6] focus:border-[#0d9488] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[#14b8a6]/20 transition-all"
                       />
                     </div>
                   </div>
@@ -327,12 +327,12 @@ export default function LoginPage() {
                   <div>
                     <label
                       htmlFor="password"
-                      className="block text-xs font-medium text-zinc-700 mb-1.5"
+                      className="block text-xs font-medium text-[#0a3654] mb-1.5"
                     >
                       Password
                     </label>
                     <div className="relative">
-                      <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-zinc-400">
+                      <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[#557a90]">
                         <svg
                           viewBox="0 0 16 16"
                           fill="none"
@@ -352,13 +352,13 @@ export default function LoginPage() {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••"
-                        className="w-full rounded-lg border border-[#d6d3cb] bg-[#fcfcfa] pl-9 pr-11 py-2.5 text-sm text-[#111315] placeholder:text-zinc-400 focus:border-[#b45309] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[#b45309]/15 transition-all"
+                        className="w-full rounded-lg border border-[#bcd8e7] bg-[#f7fbfe] pl-9 pr-11 py-2.5 text-sm text-[#082e49] placeholder:text-[#7da1b6] focus:border-[#0d9488] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[#14b8a6]/20 transition-all"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword((v) => !v)}
                         aria-label={showPassword ? 'Hide password' : 'Show password'}
-                        className="absolute inset-y-0 right-2.5 flex items-center px-1 text-zinc-400 hover:text-[#111315] cursor-pointer"
+                        className="absolute inset-y-0 right-2.5 flex items-center px-1 text-[#557a90] hover:text-[#082e49] cursor-pointer"
                       >
                         {showPassword ? (
                           <svg
@@ -393,16 +393,16 @@ export default function LoginPage() {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="mt-2 w-full h-11 rounded-lg bg-[#111315] px-4 text-sm font-medium text-white hover:bg-[#1e2328] disabled:opacity-60 transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+                    className="mt-2 w-full h-11 rounded-lg bg-[#0a3654] px-4 text-sm font-medium text-white hover:bg-[#0e4d73] disabled:opacity-60 transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <span>{submitting ? 'Signing in...' : 'Sign in'}</span>
                     {!submitting && (
                       <svg
                         viewBox="0 0 16 16"
                         fill="none"
-                        className="h-4 w-4"
+                        className="h-4 w-4 text-[#2dd4bf]"
                         stroke="currentColor"
-                        strokeWidth="1.5"
+                        strokeWidth="1.6"
                       >
                         <path
                           d="M3.5 8h9m-3.5-3.5L12.5 8 9 11.5"
@@ -415,14 +415,14 @@ export default function LoginPage() {
                 </form>
               </div>
 
-              <div className="border-t border-[#efede6] bg-[#faf9f5] px-6 sm:px-8 py-3 flex items-center justify-between text-[11px] text-zinc-500">
+              <div className="border-t border-[#e1f0f8] bg-[#f4fafe] px-6 sm:px-8 py-3 flex items-center justify-between text-[11px] text-[#557a90]">
                 <span>Role-based staff access</span>
-                <span className="font-mono text-zinc-400">Sanctum API</span>
+                <span className="font-mono text-[#0f766e]">Sanctum API</span>
               </div>
             </div>
 
-            <details className="text-xs text-zinc-500 px-1">
-              <summary className="cursor-pointer select-none hover:text-zinc-700">
+            <details className="text-xs text-[#557a90] px-1">
+              <summary className="cursor-pointer select-none hover:text-[#082e49]">
                 Test accounts
               </summary>
               <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -435,7 +435,7 @@ export default function LoginPage() {
                       setPassword('Nexus@2026');
                       setErrorMessage(null);
                     }}
-                    className="rounded-md border border-[#d6d3cb] bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:border-[#b45309] hover:text-[#111315] cursor-pointer transition-colors"
+                    className="rounded-md border border-[#bcd8e7] bg-white px-2.5 py-1 text-[11px] font-medium text-[#0a3654] hover:border-[#0d9488] hover:text-[#0f766e] cursor-pointer transition-colors"
                   >
                     {acct.role}
                   </button>

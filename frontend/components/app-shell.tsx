@@ -59,16 +59,16 @@ function getInitials(name: string): string {
 
 export function RoleBadge({ role, label }: { role: string; label?: string }) {
   const styles: Record<string, string> = {
-    admin: 'bg-amber-500/15 text-amber-800 border-amber-500/30',
-    manager: 'bg-sky-500/15 text-sky-800 border-sky-500/30',
-    sales: 'bg-emerald-500/15 text-emerald-800 border-emerald-500/30',
-    store: 'bg-orange-500/15 text-orange-800 border-orange-500/30',
-    finance: 'bg-indigo-500/15 text-indigo-800 border-indigo-500/30',
+    admin: 'bg-[#0a3654]/10 text-[#0a3654] border-[#0a3654]/25',
+    manager: 'bg-sky-500/15 text-sky-900 border-sky-500/30',
+    sales: 'bg-[#14b8a6]/15 text-[#0f766e] border-[#14b8a6]/35',
+    store: 'bg-cyan-500/15 text-cyan-900 border-cyan-500/30',
+    finance: 'bg-indigo-500/15 text-indigo-900 border-indigo-500/30',
   };
 
   return (
     <span
-      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${styles[role] ?? 'bg-zinc-100 text-zinc-700 border-zinc-300'}`}
+      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${styles[role] ?? 'bg-[#e1f0f8] text-[#082e49] border-[#cbe2ee]'}`}
     >
       {label ?? role}
     </span>
@@ -128,12 +128,12 @@ export function AppShell({
 
   if (isLoading || !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#f4f5f2]">
+      <div className="min-h-screen flex items-center justify-center bg-[#eef7fc]">
         <div className="flex flex-col items-center gap-3">
-          <div className="h-9 w-9 rounded-lg bg-[#13171a] text-amber-400 flex items-center justify-center font-mono text-sm font-bold tracking-tight">
+          <div className="h-9 w-9 rounded-lg bg-[#0a3654] text-[#2dd4bf] flex items-center justify-center font-mono text-sm font-bold tracking-tight">
             NX
           </div>
-          <p className="text-sm text-zinc-600">Loading NEXUS workspace...</p>
+          <p className="text-sm text-[#3d637a]">Loading NEXUS workspace...</p>
         </div>
       </div>
     );
@@ -146,17 +146,17 @@ export function AppShell({
   };
 
   const renderSidebar = (scrollable: boolean) => (
-    <div className="flex h-full flex-col bg-[#13171a] text-zinc-200 select-none">
-      <div className="h-16 shrink-0 border-b border-white/10 px-4 flex items-center">
+    <div className="flex h-full flex-col bg-[#0a3654] text-[#d5eaf5] select-none">
+      <div className="h-16 shrink-0 border-b border-white/15 px-4 flex items-center">
         <Link href="/dashboard" className="flex items-center gap-3 min-w-0">
-          <div className="h-8 w-8 shrink-0 rounded-md bg-amber-500 text-[#13171a] flex items-center justify-center font-mono text-xs font-bold">
+          <div className="h-8 w-8 shrink-0 rounded-md bg-[#14b8a6] text-[#05292c] flex items-center justify-center font-mono text-xs font-bold">
             NX
           </div>
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold tracking-tight text-white">
               {companySettings?.company_name ?? 'NEXUS Frame Management'}
             </p>
-            <p className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">
+            <p className="text-[10px] font-mono uppercase tracking-wider text-[#9ec6dc]">
               Rental &amp; Yard ERP
             </p>
           </div>
@@ -179,7 +179,7 @@ export function AppShell({
 
           return (
             <div key={group.title}>
-              <p className="px-2.5 mb-1 text-[10px] font-mono uppercase tracking-wider text-zinc-500">
+              <p className="px-2.5 mb-1 text-[10px] font-mono uppercase tracking-wider text-[#7db0cb]">
                 {group.title}
               </p>
               <ul className="space-y-0.5">
@@ -187,10 +187,10 @@ export function AppShell({
                   if (!item.href) {
                     return (
                       <li key={item.label}>
-                        <div className="flex items-center justify-between rounded-md px-2.5 py-1.5 text-[13px] text-zinc-500 cursor-not-allowed">
+                        <div className="flex items-center justify-between rounded-md px-2.5 py-1.5 text-[13px] text-[#78a6c0] cursor-not-allowed">
                           <span className="truncate">{item.label}</span>
                           {item.badge && (
-                            <span className="rounded bg-white/5 px-1.5 py-0.5 text-[10px] font-mono text-zinc-500">
+                            <span className="rounded bg-white/8 px-1.5 py-0.5 text-[10px] font-mono text-[#9ec6dc]/75">
                               {item.badge}
                             </span>
                           )}
@@ -211,8 +211,8 @@ export function AppShell({
                         onClick={() => setMobileMenuOpen(false)}
                         className={`flex items-center justify-between rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors ${
                           active
-                            ? 'bg-amber-500 text-[#13171a]'
-                            : 'text-zinc-300 hover:bg-white/8 hover:text-white'
+                            ? 'bg-[#14b8a6] text-[#04282b]'
+                            : 'text-[#d5eaf5] hover:bg-white/10 hover:text-white'
                         }`}
                       >
                         <span className="truncate">{item.label}</span>
@@ -220,8 +220,8 @@ export function AppShell({
                           <span
                             className={`rounded px-1.5 py-0.5 text-[10px] font-mono ${
                               active
-                                ? 'bg-[#13171a]/15 text-[#13171a]'
-                                : 'bg-emerald-500/15 text-emerald-300'
+                                ? 'bg-[#04282b]/15 text-[#04282b]'
+                                : 'bg-[#14b8a6]/20 text-[#2dd4bf]'
                             }`}
                           >
                             {item.badge}
@@ -237,12 +237,12 @@ export function AppShell({
         })}
       </nav>
 
-      <div className="shrink-0 border-t border-white/10 px-4 py-3 flex items-center justify-between gap-2 text-xs">
+      <div className="shrink-0 border-t border-white/15 px-4 py-3 flex items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="h-2 w-2 rounded-full bg-emerald-400 shrink-0" />
-          <span className="truncate text-zinc-300 font-medium">{user.role_label}</span>
+          <span className="h-2 w-2 rounded-full bg-[#2dd4bf] shrink-0" />
+          <span className="truncate text-[#e1f0f8] font-medium">{user.role_label}</span>
         </div>
-        <span className="font-mono text-[11px] rounded bg-white/10 px-2 py-0.5 text-amber-300 shrink-0">
+        <span className="font-mono text-[11px] rounded bg-white/10 px-2 py-0.5 text-[#2dd4bf] shrink-0">
           {companySettings?.currency ?? 'RWF'}
         </span>
       </div>
@@ -252,8 +252,8 @@ export function AppShell({
   const initials = getInitials(user.name);
 
   return (
-    <div className="min-h-screen flex bg-[#f4f5f2]">
-      <aside className="hidden lg:block w-64 shrink-0 border-r border-[#dfe3dc]">
+    <div className="min-h-screen flex bg-[#eef7fc]">
+      <aside className="hidden lg:block w-64 shrink-0 border-r border-[#cbe2ee]">
         <div className="sticky top-0 h-screen overflow-hidden">
           {renderSidebar(false)}
         </div>
@@ -262,7 +262,7 @@ export function AppShell({
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-black/50"
+            className="fixed inset-0 bg-[#041c2c]/60"
             onClick={() => setMobileMenuOpen(false)}
           />
           <div className="relative z-10 w-68 max-w-[85vw] h-full">
@@ -272,14 +272,14 @@ export function AppShell({
       )}
 
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-20 border-b border-[#dfe3dc] bg-white/95 backdrop-blur">
+        <header className="sticky top-0 z-20 border-b border-[#cbe2ee] bg-white/95 backdrop-blur">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 min-h-16 py-2.5 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
                 aria-label="Open navigation menu"
-                className="lg:hidden rounded-lg border border-[#dfe3dc] p-2 text-zinc-700 hover:bg-zinc-100 cursor-pointer"
+                className="lg:hidden rounded-lg border border-[#cbe2ee] p-2 text-[#082e49] hover:bg-[#eef7fc] cursor-pointer"
               >
                 <svg
                   viewBox="0 0 20 20"
@@ -292,11 +292,11 @@ export function AppShell({
                 </svg>
               </button>
               <div className="min-w-0">
-                <h1 className="truncate text-base sm:text-lg font-semibold tracking-tight text-[#14181b]">
+                <h1 className="truncate text-base sm:text-lg font-semibold tracking-tight text-[#082e49]">
                   {title}
                 </h1>
                 {subtitle && (
-                  <p className="hidden sm:block truncate text-xs text-zinc-500">
+                  <p className="hidden sm:block truncate text-xs text-[#557a90]">
                     {subtitle}
                   </p>
                 )}
@@ -308,16 +308,16 @@ export function AppShell({
                 <Link
                   href="/settings/company"
                   title="Company billing & document settings"
-                  className="hidden xl:inline-flex items-center gap-2 rounded-lg border border-[#dfe3dc] bg-[#f8f9f7] px-3 py-1.5 text-xs text-zinc-700 hover:border-amber-500/60 transition-colors"
+                  className="hidden xl:inline-flex items-center gap-2 rounded-lg border border-[#cbe2ee] bg-[#eef7fc] px-3 py-1.5 text-xs text-[#3d637a] hover:border-[#0d9488] transition-colors"
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                  <span className="font-mono font-semibold text-zinc-900">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#14b8a6]" />
+                  <span className="font-mono font-semibold text-[#082e49]">
                     {companySettings.currency}
                   </span>
-                  <span className="text-zinc-300">·</span>
+                  <span className="text-[#9ec6dc]">·</span>
                   <span>Tax {companySettings.tax_rate}%</span>
-                  <span className="text-zinc-300">·</span>
-                  <span className="font-mono text-zinc-600">
+                  <span className="text-[#9ec6dc]">·</span>
+                  <span className="font-mono text-[#3d637a]">
                     {companySettings.order_prefix}
                   </span>
                 </Link>
@@ -325,12 +325,12 @@ export function AppShell({
 
               <Link
                 href="/"
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-[#dfe3dc] bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:border-zinc-400 hover:text-zinc-900 transition-colors"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-[#cbe2ee] bg-white px-2.5 py-1.5 text-xs font-medium text-[#3d637a] hover:border-[#0a3654] hover:text-[#082e49] transition-colors"
               >
                 <svg
                   viewBox="0 0 16 16"
                   fill="none"
-                  className="h-3.5 w-3.5 text-zinc-500"
+                  className="h-3.5 w-3.5 text-[#0d9488]"
                   stroke="currentColor"
                   strokeWidth="1.4"
                 >
@@ -342,28 +342,28 @@ export function AppShell({
 
               {actions}
 
-              <div className="hidden sm:block h-5 w-px bg-[#dfe3dc]" />
+              <div className="hidden sm:block h-5 w-px bg-[#cbe2ee]" />
 
               <div className="relative" ref={accountMenuRef}>
                 <button
                   type="button"
                   onClick={() => setAccountMenuOpen((v) => !v)}
                   aria-expanded={accountMenuOpen}
-                  className="flex items-center gap-2.5 rounded-lg border border-[#dfe3dc] bg-white px-2 py-1.5 hover:border-zinc-400 transition-colors cursor-pointer"
+                  className="flex items-center gap-2.5 rounded-lg border border-[#cbe2ee] bg-white px-2 py-1.5 hover:border-[#0a3654] transition-colors cursor-pointer"
                 >
-                  <span className="h-7 w-7 rounded-md bg-[#13171a] text-amber-400 flex items-center justify-center font-mono text-[11px] font-bold">
+                  <span className="h-7 w-7 rounded-md bg-[#0a3654] text-[#2dd4bf] flex items-center justify-center font-mono text-[11px] font-bold">
                     {initials}
                   </span>
                   <div className="hidden md:block text-left leading-tight pr-0.5">
-                    <p className="text-xs font-semibold text-[#14181b] max-w-[140px] truncate">
+                    <p className="text-xs font-semibold text-[#082e49] max-w-[140px] truncate">
                       {user.name}
                     </p>
-                    <p className="text-[11px] text-zinc-500">{user.role_label}</p>
+                    <p className="text-[11px] text-[#557a90]">{user.role_label}</p>
                   </div>
                   <svg
                     viewBox="0 0 16 16"
                     fill="none"
-                    className="h-3.5 w-3.5 text-zinc-500"
+                    className="h-3.5 w-3.5 text-[#557a90]"
                     stroke="currentColor"
                     strokeWidth="1.6"
                   >
@@ -376,18 +376,18 @@ export function AppShell({
                 </button>
 
                 {accountMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-60 rounded-xl border border-[#dfe3dc] bg-white shadow-lg py-1.5 z-40">
-                    <div className="px-3.5 py-2.5 border-b border-[#eceee9]">
-                      <p className="text-xs font-semibold text-[#14181b] truncate">
+                  <div className="absolute right-0 mt-2 w-60 rounded-xl border border-[#cbe2ee] bg-white shadow-lg py-1.5 z-40">
+                    <div className="px-3.5 py-2.5 border-b border-[#e1f0f8]">
+                      <p className="text-xs font-semibold text-[#082e49] truncate">
                         {user.name}
                       </p>
-                      <p className="text-[11px] text-zinc-500 truncate">{user.email}</p>
+                      <p className="text-[11px] text-[#557a90] truncate">{user.email}</p>
                     </div>
                     <div className="py-1">
                       <Link
                         href="/settings/company"
                         onClick={() => setAccountMenuOpen(false)}
-                        className="block px-3.5 py-1.5 text-xs text-zinc-700 hover:bg-[#f4f5f2]"
+                        className="block px-3.5 py-1.5 text-xs text-[#3d637a] hover:bg-[#eef7fc] hover:text-[#082e49]"
                       >
                         Company Settings
                       </Link>
@@ -395,7 +395,7 @@ export function AppShell({
                         <Link
                           href="/settings/users"
                           onClick={() => setAccountMenuOpen(false)}
-                          className="block px-3.5 py-1.5 text-xs text-zinc-700 hover:bg-[#f4f5f2]"
+                          className="block px-3.5 py-1.5 text-xs text-[#3d637a] hover:bg-[#eef7fc] hover:text-[#082e49]"
                         >
                           Users &amp; Roles
                         </Link>
@@ -404,7 +404,7 @@ export function AppShell({
                         <Link
                           href="/settings/audit-logs"
                           onClick={() => setAccountMenuOpen(false)}
-                          className="block px-3.5 py-1.5 text-xs text-zinc-700 hover:bg-[#f4f5f2]"
+                          className="block px-3.5 py-1.5 text-xs text-[#3d637a] hover:bg-[#eef7fc] hover:text-[#082e49]"
                         >
                           Audit Trail
                         </Link>
@@ -412,12 +412,12 @@ export function AppShell({
                       <Link
                         href="/"
                         onClick={() => setAccountMenuOpen(false)}
-                        className="block sm:hidden px-3.5 py-1.5 text-xs text-zinc-700 hover:bg-[#f4f5f2]"
+                        className="block sm:hidden px-3.5 py-1.5 text-xs text-[#3d637a] hover:bg-[#eef7fc]"
                       >
                         Public Website
                       </Link>
                     </div>
-                    <div className="border-t border-[#eceee9] pt-1">
+                    <div className="border-t border-[#e1f0f8] pt-1">
                       <button
                         type="button"
                         onClick={handleSignOut}

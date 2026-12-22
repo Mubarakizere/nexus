@@ -59,13 +59,13 @@ export default function AuditLogsPage() {
       subtitle="Immutable history of authentication, staff changes, and system configuration updates."
     >
       {!canView ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
+        <div className="rounded-xl border border-[#bcd8e7] bg-[#e1f0f8] p-6 text-sm text-[#082e49]">
           Audit logs are restricted to <strong>Administrator</strong> and{' '}
           <strong>Manager</strong> roles.
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="rounded-xl border border-[#dfe3dc] bg-white p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="rounded-xl border border-[#cbe2ee] bg-white p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3 flex-1">
               <input
                 type="search"
@@ -75,7 +75,7 @@ export default function AuditLogsPage() {
                   setPage(1);
                 }}
                 placeholder="Search summary or entity..."
-                className="w-full sm:w-72 rounded-lg border border-[#d6dbd2] px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
+                className="w-full sm:w-72 rounded-lg border border-[#bcd8e7] bg-[#f7fbfe] px-3 py-2 text-sm text-[#082e49] focus:border-[#0d9488] focus:bg-white focus:outline-none"
               />
               <select
                 value={actionFilter}
@@ -83,7 +83,7 @@ export default function AuditLogsPage() {
                   setActionFilter(e.target.value);
                   setPage(1);
                 }}
-                className="rounded-lg border border-[#d6dbd2] bg-white px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
+                className="rounded-lg border border-[#bcd8e7] bg-white px-3 py-2 text-sm text-[#082e49] focus:border-[#0d9488] focus:outline-none"
               >
                 <option value="">All actions</option>
                 <option value="auth.">Authentication (auth.*)</option>
@@ -91,7 +91,7 @@ export default function AuditLogsPage() {
                 <option value="company_settings.">Company Settings</option>
               </select>
             </div>
-            <p className="text-xs font-mono text-zinc-500">{total} events</p>
+            <p className="text-xs font-mono text-[#557a90]">{total} events</p>
           </div>
 
           {error && (
@@ -100,10 +100,10 @@ export default function AuditLogsPage() {
             </div>
           )}
 
-          <div className="rounded-xl border border-[#dfe3dc] bg-white overflow-hidden">
+          <div className="rounded-xl border border-[#cbe2ee] bg-white overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-[#dfe3dc] bg-[#fafbf9] text-xs font-mono uppercase text-zinc-500">
+                <thead className="border-b border-[#cbe2ee] bg-[#f4fafe] text-xs font-mono uppercase text-[#557a90]">
                   <tr>
                     <th className="px-4 py-3">Timestamp</th>
                     <th className="px-4 py-3">Action</th>
@@ -112,16 +112,16 @@ export default function AuditLogsPage() {
                     <th className="px-4 py-3 text-right">Changes</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#eceee9]">
+                <tbody className="divide-y divide-[#e1f0f8]">
                   {loading ? (
                     <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-zinc-500">
+                      <td colSpan={5} className="px-4 py-8 text-center text-[#557a90]">
                         Loading audit events...
                       </td>
                     </tr>
                   ) : logs.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-zinc-500">
+                      <td colSpan={5} className="px-4 py-8 text-center text-[#557a90]">
                         No audit entries matched your filter.
                       </td>
                     </tr>
@@ -132,30 +132,30 @@ export default function AuditLogsPage() {
 
                       return (
                         <Fragment key={entry.id}>
-                          <tr className="hover:bg-[#fafbf9]">
-                            <td className="px-4 py-3 font-mono text-xs text-zinc-500 whitespace-nowrap">
+                          <tr className="hover:bg-[#f4fafe]">
+                            <td className="px-4 py-3 font-mono text-xs text-[#557a90] whitespace-nowrap">
                               {new Date(entry.created_at).toLocaleString()}
                             </td>
                             <td className="px-4 py-3">
-                              <span className="rounded bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 font-mono text-xs text-amber-900">
+                              <span className="rounded bg-[#14b8a6]/12 border border-[#14b8a6]/30 px-2 py-0.5 font-mono text-xs text-[#0f766e]">
                                 {entry.action}
                               </span>
                             </td>
-                            <td className="px-4 py-3 text-[#14181b]">
+                            <td className="px-4 py-3 text-[#082e49]">
                               {entry.summary}
                               {entry.auditable_type && (
-                                <span className="ml-2 font-mono text-xs text-zinc-400">
+                                <span className="ml-2 font-mono text-xs text-[#557a90]">
                                   ({entry.auditable_type} #{entry.auditable_id})
                                 </span>
                               )}
                             </td>
-                            <td className="px-4 py-3 text-xs text-zinc-600">
+                            <td className="px-4 py-3 text-xs text-[#3d637a]">
                               {entry.actor ? (
                                 <div>
-                                  <p className="font-medium text-zinc-900">
+                                  <p className="font-medium text-[#082e49]">
                                     {entry.actor.name}
                                   </p>
-                                  <p className="text-zinc-500">{entry.actor.role_label}</p>
+                                  <p className="text-[#557a90]">{entry.actor.role_label}</p>
                                 </div>
                               ) : (
                                 'System'
@@ -168,32 +168,32 @@ export default function AuditLogsPage() {
                                   onClick={() =>
                                     setExpandedId(isExpanded ? null : entry.id)
                                   }
-                                  className="rounded border border-[#d6dbd2] px-2 py-1 text-xs font-medium text-zinc-700 hover:border-amber-500 cursor-pointer"
+                                  className="rounded border border-[#bcd8e7] px-2 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
                                 >
                                   {isExpanded ? 'Hide diff' : 'View diff'}
                                 </button>
                               ) : (
-                                <span className="text-xs text-zinc-400">—</span>
+                                <span className="text-xs text-[#7da1b6]">—</span>
                               )}
                             </td>
                           </tr>
                           {isExpanded && hasDiff && (
-                            <tr className="bg-[#f8f9f7]">
+                            <tr className="bg-[#f4fafe]">
                               <td colSpan={5} className="px-4 py-4">
                                 <div className="grid sm:grid-cols-2 gap-4 text-xs font-mono">
-                                  <div className="rounded-lg border border-[#dfe3dc] bg-white p-3">
-                                    <p className="mb-1.5 font-semibold text-zinc-500 uppercase">
+                                  <div className="rounded-lg border border-[#cbe2ee] bg-white p-3">
+                                    <p className="mb-1.5 font-semibold text-[#557a90] uppercase">
                                       Previous Values
                                     </p>
-                                    <pre className="overflow-x-auto text-zinc-700">
+                                    <pre className="overflow-x-auto text-[#3d637a]">
                                       {JSON.stringify(entry.old_values ?? {}, null, 2)}
                                     </pre>
                                   </div>
-                                  <div className="rounded-lg border border-[#dfe3dc] bg-white p-3">
-                                    <p className="mb-1.5 font-semibold text-emerald-700 uppercase">
+                                  <div className="rounded-lg border border-[#cbe2ee] bg-white p-3">
+                                    <p className="mb-1.5 font-semibold text-[#0f766e] uppercase">
                                       New Values
                                     </p>
-                                    <pre className="overflow-x-auto text-zinc-800">
+                                    <pre className="overflow-x-auto text-[#082e49]">
                                       {JSON.stringify(entry.new_values ?? {}, null, 2)}
                                     </pre>
                                   </div>
@@ -210,7 +210,7 @@ export default function AuditLogsPage() {
             </div>
 
             {lastPage > 1 && (
-              <div className="border-t border-[#eceee9] px-4 py-3 flex items-center justify-between text-xs text-zinc-600">
+              <div className="border-t border-[#e1f0f8] px-4 py-3 flex items-center justify-between text-xs text-[#3d637a]">
                 <span>
                   Page {page} of {lastPage}
                 </span>
@@ -219,7 +219,7 @@ export default function AuditLogsPage() {
                     type="button"
                     disabled={page <= 1}
                     onClick={() => setPage((p) => p - 1)}
-                    className="rounded border border-[#d6dbd2] px-2.5 py-1 disabled:opacity-40 cursor-pointer"
+                    className="rounded border border-[#bcd8e7] px-2.5 py-1 disabled:opacity-40 cursor-pointer"
                   >
                     Previous
                   </button>
@@ -227,7 +227,7 @@ export default function AuditLogsPage() {
                     type="button"
                     disabled={page >= lastPage}
                     onClick={() => setPage((p) => p + 1)}
-                    className="rounded border border-[#d6dbd2] px-2.5 py-1 disabled:opacity-40 cursor-pointer"
+                    className="rounded border border-[#bcd8e7] px-2.5 py-1 disabled:opacity-40 cursor-pointer"
                   >
                     Next
                   </button>

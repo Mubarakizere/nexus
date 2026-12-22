@@ -43,30 +43,30 @@ const FEATURED_FLEET = [
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen flex flex-col bg-[#f6f5f0] text-[#111315]">
+    <div className="min-h-screen flex flex-col bg-[#eef7fc] text-[#082e49]">
       <SiteHeader />
 
       <main className="flex-1">
         <section className="mx-auto max-w-6xl px-4 sm:px-6 pt-10 pb-14 sm:pt-16 sm:pb-20">
           <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             <div className="lg:col-span-6 space-y-6">
-              <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight leading-[1.1] text-[#111315]">
+              <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight leading-[1.1] text-[#082e49]">
                 Scaffolding and formwork, ready on site.
               </h1>
-              <p className="text-base sm:text-lg text-zinc-600 max-w-md leading-relaxed">
+              <p className="text-base sm:text-lg text-[#3d637a] max-w-md leading-relaxed">
                 Reliable frame, prop, and shoring rentals for contractors and civil
                 works—dispatched from our yard on your schedule.
               </p>
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
                   href="/equipment"
-                  className="rounded-md bg-[#111315] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#262a2e] transition-colors"
+                  className="rounded-md bg-[#0a3654] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#0e4d73] transition-colors"
                 >
                   Browse Equipment
                 </Link>
                 <Link
                   href="/contact"
-                  className="rounded-md border border-[#cfccc3] bg-white px-5 py-2.5 text-sm font-medium text-[#111315] hover:border-[#111315] transition-colors"
+                  className="rounded-md border border-[#14b8a6] bg-white px-5 py-2.5 text-sm font-medium text-[#0f766e] hover:bg-[#f0fdfa] transition-colors"
                 >
                   Request Quote
                 </Link>
@@ -79,15 +79,17 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="border-y border-[#dfddd6] bg-white">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12 grid md:grid-cols-3 gap-8 md:divide-x md:divide-[#e8e6de]">
+        <section className="border-y border-[#cbe2ee] bg-white">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12 grid md:grid-cols-3 gap-8 md:divide-x md:divide-[#e1f0f8]">
             {PILLARS.map((item, idx) => (
               <div key={item.index} className={idx > 0 ? 'md:pl-8' : ''}>
-                <p className="font-mono text-xs text-[#b45309]">{item.index}</p>
-                <h2 className="mt-2 text-base font-semibold text-[#111315]">
+                <p className="font-mono text-xs font-semibold text-[#0d9488]">
+                  {item.index}
+                </p>
+                <h2 className="mt-2 text-base font-semibold text-[#082e49]">
                   {item.title}
                 </h2>
-                <p className="mt-1.5 text-sm text-zinc-600 leading-relaxed">
+                <p className="mt-1.5 text-sm text-[#3d637a] leading-relaxed">
                   {item.detail}
                 </p>
               </div>
@@ -98,16 +100,16 @@ export default function HomePage() {
         <section className="mx-auto max-w-6xl px-4 sm:px-6 py-14 sm:py-16">
           <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
             <div>
-              <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#111315]">
+              <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#082e49]">
                 Core Rental Fleet
               </h2>
-              <p className="mt-1 text-sm text-zinc-600">
+              <p className="mt-1 text-sm text-[#3d637a]">
                 Standardized dimensions ready for multi-week or custom site schedules.
               </p>
             </div>
             <Link
               href="/equipment"
-              className="text-sm font-medium text-[#b45309] hover:underline"
+              className="text-sm font-medium text-[#0f766e] hover:underline"
             >
               View full catalogue →
             </Link>
@@ -117,20 +119,20 @@ export default function HomePage() {
             {FEATURED_FLEET.map((item) => (
               <div
                 key={item.code}
-                className="rounded-lg border border-[#dfddd6] bg-white p-5 flex flex-col justify-between gap-4"
+                className="rounded-lg border border-[#cbe2ee] bg-white p-5 flex flex-col justify-between gap-4"
               >
                 <div>
-                  <span className="font-mono text-xs text-zinc-500">{item.code}</span>
-                  <h3 className="mt-1 text-base font-semibold text-[#111315]">
+                  <span className="font-mono text-xs text-[#0d9488]">{item.code}</span>
+                  <h3 className="mt-1 text-base font-semibold text-[#082e49]">
                     {item.name}
                   </h3>
-                  <p className="mt-1.5 text-sm text-zinc-600">{item.spec}</p>
+                  <p className="mt-1.5 text-sm text-[#3d637a]">{item.spec}</p>
                 </div>
-                <div className="pt-3 border-t border-[#efede6] flex items-center justify-between text-xs">
-                  <span className="text-zinc-500">{item.rate}</span>
+                <div className="pt-3 border-t border-[#e1f0f8] flex items-center justify-between text-xs">
+                  <span className="text-[#557a90]">{item.rate}</span>
                   <Link
                     href={`/contact?item=${encodeURIComponent(item.name)}`}
-                    className="font-medium text-[#111315] hover:underline"
+                    className="font-medium text-[#0a3654] hover:text-[#0d9488]"
                   >
                     Inquire
                   </Link>
@@ -141,25 +143,25 @@ export default function HomePage() {
         </section>
 
         <section className="mx-auto max-w-6xl px-4 sm:px-6 pb-16">
-          <div className="rounded-lg border border-[#dfddd6] bg-[#111315] text-white px-6 py-8 sm:px-10 sm:py-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div className="rounded-lg border border-[#0e4d73] bg-[#0a3654] text-white px-6 py-8 sm:px-10 sm:py-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <div>
               <h2 className="text-xl font-semibold tracking-tight">
                 Planning an upcoming slab or facade?
               </h2>
-              <p className="mt-1 text-sm text-zinc-400">
+              <p className="mt-1 text-sm text-[#b8d7e8]">
                 Send your dates and quantities for availability confirmation.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
               <Link
                 href="/contact"
-                className="rounded-md bg-white px-4 py-2.5 text-sm font-medium text-[#111315] hover:bg-zinc-200 transition-colors"
+                className="rounded-md bg-[#14b8a6] px-4 py-2.5 text-sm font-semibold text-[#05282c] hover:bg-[#2dd4bf] transition-colors"
               >
                 Request Quote
               </Link>
               <Link
                 href="/login"
-                className="rounded-md border border-white/20 px-4 py-2.5 text-sm font-medium text-white hover:bg-white/10 transition-colors"
+                className="rounded-md border border-white/25 px-4 py-2.5 text-sm font-medium text-white hover:bg-white/10 transition-colors"
               >
                 Staff Portal
               </Link>
