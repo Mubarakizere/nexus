@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { AppShell, RoleBadge } from '@/components/app-shell';
 import { useAuth } from '@/components/auth-provider';
 import { ConfirmDeleteModal } from '@/components/confirm-delete-modal';
+import { PaginationBar } from '@/components/pagination-bar';
 import { useToast } from '@/components/toast-provider';
 import { ApiError, apiRequest } from '@/lib/api';
 import type {
@@ -243,117 +244,150 @@ export default function UsersManagementPage() {
             </div>
           )}
 
-          <div className="rounded-xl border border-[#cbe2ee] bg-white overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-[#cbe2ee] bg-[#f4fafe] text-xs font-mono uppercase text-[#557a90]">
-                  <tr>
-                    <th className="px-4 py-3">Staff Member</th>
-                    <th className="px-4 py-3">Role</th>
-                    <th className="px-4 py-3">Phone</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3">Last Sign-In</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#e1f0f8]">
-                  {loading ? (
-                    <tr>
-                      <td colSpan={6} className="px-4 py-8 text-center text-[#557a90]">
-                        Loading staff accounts...
-                      </td>
-                    </tr>
-                  ) : users.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="px-4 py-8 text-center text-[#557a90]">
-                        No matching staff accounts found.
-                      </td>
-                    </tr>
-                  ) : (
-                    users.map((staff) => (
-                      <tr key={staff.id} className="hover:bg-[#f4fafe]">
-                        <td className="px-4 py-3">
-                          <p className="font-medium text-[#082e49]">{staff.name}</p>
-                          <p className="text-xs text-[#557a90]">{staff.email}</p>
-                        </td>
-                        <td className="px-4 py-3">
-                          <RoleBadge role={staff.role} label={staff.role_label} />
-                        </td>
-                        <td className="px-4 py-3 text-[#3d637a] font-mono text-xs">
-                          {staff.phone || '—'}
-                        </td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
-                              staff.is_active
-                                ? 'bg-[#14b8a6]/15 text-[#0f766e]'
-                                : 'bg-rose-500/15 text-rose-800'
-                            }`}
-                          >
-                            {staff.is_active ? 'Active' : 'Inactive'}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-xs text-[#557a90] font-mono">
-                          {staff.last_login_at
-                            ? new Date(staff.last_login_at).toLocaleString()
-                            : 'Never'}
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <div className="inline-flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => openEditModal(staff)}
-                              className="rounded-md border border-[#bcd8e7] px-2.5 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] hover:text-[#0f766e] cursor-pointer"
-                            >
-                              Edit
-                            </button>
-                            {user && staff.id !== user.id && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setDeleteError(null);
-                                  setDeletingUser(staff);
-                                }}
-                                className="rounded-md border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 cursor-pointer"
-                              >
-                                Delete
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            {lastPage > 1 && (
-              <div className="border-t border-[#e1f0f8] px-4 py-3 flex items-center justify-between text-xs text-[#3d637a]">
-                <span>
-                  Page {page} of {lastPage}
-                </span>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    disabled={page <= 1}
-                    onClick={() => setPage((p) => p - 1)}
-                    className="rounded border border-[#bcd8e7] px-2.5 py-1 disabled:opacity-40 cursor-pointer"
-                  >
-                    Previous
-                  </button>
-                  <button
-                    type="button"
-                    disabled={page >= lastPage}
-                    onClick={() => setPage((p) => p + 1)}
-                    className="rounded border border-[#bcd8e7] px-2.5 py-1 disabled:opacity-40 cursor-pointer"
-                  >
-                    Next
-                  </button>
-                </div>
+          {/* Mobile Cards */}
+          <div className="grid gap-3 md:hidden">
+            {loading ? (
+              <div className="rounded-xl border border-[#cbe2ee] bg-white p-6 text-center text-sm text-[#557a90]">
+                Loading staff accounts...
               </div>
+            ) : users.length === 0 ? (
+              <div className="rounded-xl border border-[#cbe2ee] bg-white p-6 text-center text-sm text-[#557a90]">
+                No matching staff accounts found.
+              </div>
+            ) : (
+              users.map((staff) => (
+                <div
+                  key={staff.id}
+                  className="rounded-xl border border-[#cbe2ee] bg-white p-4 space-y-2.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[#082e49] truncate">
+                        {staff.name}
+                      </p>
+                      <p className="text-xs text-[#557a90] truncate">{staff.email}</p>
+                    </div>
+                    <RoleBadge role={staff.role} label={staff.role_label} />
+                  </div>
+                  <div className="flex items-center justify-between border-t border-[#e1f0f8] pt-2.5 text-xs">
+                    <span
+                      className={`rounded-full px-2 py-0.5 font-medium ${
+                        staff.is_active
+                          ? 'bg-[#14b8a6]/15 text-[#0f766e]'
+                          : 'bg-rose-500/15 text-rose-800'
+                      }`}
+                    >
+                      {staff.is_active ? 'Active' : 'Inactive'}
+                    </span>
+                    <div className="flex gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(staff)}
+                        className="rounded-md border border-[#bcd8e7] px-2.5 py-1 font-medium text-[#0a3654]"
+                      >
+                        Edit
+                      </button>
+                      {user && staff.id !== user.id && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDeleteError(null);
+                            setDeletingUser(staff);
+                          }}
+                          className="rounded-md border border-rose-200 px-2.5 py-1 font-medium text-rose-700"
+                        >
+                          Delete
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))
             )}
           </div>
+
+          {/* Desktop Compact Table */}
+          <div className="hidden md:block rounded-xl border border-[#cbe2ee] bg-white overflow-hidden">
+            <table className="w-full table-fixed text-left text-sm">
+              <thead className="border-b border-[#cbe2ee] bg-[#f4fafe] text-xs font-mono uppercase text-[#557a90]">
+                <tr>
+                  <th className="w-[32%] px-4 py-3">Staff Member</th>
+                  <th className="w-[18%] px-4 py-3">Role</th>
+                  <th className="w-[20%] px-4 py-3">Phone</th>
+                  <th className="w-[12%] px-4 py-3">Status</th>
+                  <th className="w-[18%] px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#e1f0f8]">
+                {loading ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-8 text-center text-[#557a90]">
+                      Loading staff accounts...
+                    </td>
+                  </tr>
+                ) : users.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-8 text-center text-[#557a90]">
+                      No matching staff accounts found.
+                    </td>
+                  </tr>
+                ) : (
+                  users.map((staff) => (
+                    <tr key={staff.id} className="hover:bg-[#f4fafe]">
+                      <td className="px-4 py-3">
+                        <p className="font-medium text-[#082e49] truncate">
+                          {staff.name}
+                        </p>
+                        <p className="text-xs text-[#557a90] truncate">{staff.email}</p>
+                      </td>
+                      <td className="px-4 py-3">
+                        <RoleBadge role={staff.role} label={staff.role_label} />
+                      </td>
+                      <td className="px-4 py-3 text-[#3d637a] font-mono text-xs truncate">
+                        {staff.phone || '—'}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
+                            staff.is_active
+                              ? 'bg-[#14b8a6]/15 text-[#0f766e]'
+                              : 'bg-rose-500/15 text-rose-800'
+                          }`}
+                        >
+                          {staff.is_active ? 'Active' : 'Inactive'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(staff)}
+                            className="rounded-md border border-[#bcd8e7] px-2 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] hover:text-[#0f766e] cursor-pointer"
+                          >
+                            Edit
+                          </button>
+                          {user && staff.id !== user.id && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDeleteError(null);
+                                setDeletingUser(staff);
+                              }}
+                              className="rounded-md border border-rose-200 px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 cursor-pointer"
+                            >
+                              Delete
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <PaginationBar page={page} lastPage={lastPage} onPageChange={setPage} />
 
           <section className="rounded-xl border border-[#cbe2ee] bg-white p-6">
             <h2 className="text-base font-semibold text-[#082e49] mb-4">

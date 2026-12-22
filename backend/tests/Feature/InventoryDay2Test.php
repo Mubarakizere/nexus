@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\UserRole;
 use App\Models\Location;
 use App\Models\Material;
+use App\Models\MaterialCategory;
 use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -284,5 +285,46 @@ class InventoryDay2Test extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'material.deleted']);
         $this->assertDatabaseHas('audit_logs', ['action' => 'supplier.deleted']);
         $this->assertDatabaseHas('audit_logs', ['action' => 'location.deleted']);
+    }
+
+    public function test_material_categories_drive_materials_and_block_used_delete(): void
+    {
+        $store = User::factory()->role(UserRole::Store)->create();
+        Sanctum::actingAs($store);
+
+        $catRes = $this->postJson('/api/v1/material-categories', [
+            'name' => 'Tower Cranes',
+            'description' => 'Lifting frames',
+        ])->assertCreated();
+
+        $catId = $catRes->json('category.id');
+
+        $matRes = $this->postJson('/api/v1/materials', [
+            'code' => 'CRN-01',
+            'name' => 'Mast Section',
+            'category_id' => $catId,
+            'unit' => 'Piece',
+        ])->assertCreated()
+            ->assertJsonPath('material.category_id', $catId)
+            ->assertJsonPath('material.category', 'Tower Cranes');
+
+        // Cannot delete category assigned to a material
+        $this->deleteJson("/api/v1/material-categories/{$catId}")->assertStatus(422);
+
+        // Renaming category syncs assigned materials
+        $this->putJson("/api/v1/material-categories/{$catId}", [
+            'name' => 'Crane & Hoist',
+            'description' => 'Updated',
+            'is_active' => true,
+        ])->assertOk();
+
+        $this->assertDatabaseHas('materials', [
+            'id' => $matRes->json('material.id'),
+            'category' => 'Crane & Hoist',
+        ]);
+
+        // Unused category can be deleted
+        $unused = MaterialCategory::query()->create(['name' => 'Temp Cat']);
+        $this->deleteJson("/api/v1/material-categories/{$unused->id}")->assertOk();
     }
 }

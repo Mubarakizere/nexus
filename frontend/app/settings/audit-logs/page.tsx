@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell';
+import { PaginationBar } from '@/components/pagination-bar';
 import { useAuth } from '@/components/auth-provider';
 import { apiRequest } from '@/lib/api';
 import type { AuditLogEntry, PaginatedResponse } from '@/lib/types';
@@ -100,141 +101,137 @@ export default function AuditLogsPage() {
             </div>
           )}
 
-          <div className="rounded-xl border border-[#cbe2ee] bg-white overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-[#cbe2ee] bg-[#f4fafe] text-xs font-mono uppercase text-[#557a90]">
-                  <tr>
-                    <th className="px-4 py-3">Timestamp</th>
-                    <th className="px-4 py-3">Action</th>
-                    <th className="px-4 py-3">Summary</th>
-                    <th className="px-4 py-3">Actor</th>
-                    <th className="px-4 py-3 text-right">Changes</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#e1f0f8]">
-                  {loading ? (
-                    <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-[#557a90]">
-                        Loading audit events...
-                      </td>
-                    </tr>
-                  ) : logs.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-[#557a90]">
-                        No audit entries matched your filter.
-                      </td>
-                    </tr>
-                  ) : (
-                    logs.map((entry) => {
-                      const hasDiff = Boolean(entry.old_values || entry.new_values);
-                      const isExpanded = expandedId === entry.id;
-
-                      return (
-                        <Fragment key={entry.id}>
-                          <tr className="hover:bg-[#f4fafe]">
-                            <td className="px-4 py-3 font-mono text-xs text-[#557a90] whitespace-nowrap">
-                              {new Date(entry.created_at).toLocaleString()}
-                            </td>
-                            <td className="px-4 py-3">
-                              <span className="rounded bg-[#14b8a6]/12 border border-[#14b8a6]/30 px-2 py-0.5 font-mono text-xs text-[#0f766e]">
-                                {entry.action}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3 text-[#082e49]">
-                              {entry.summary}
-                              {entry.auditable_type && (
-                                <span className="ml-2 font-mono text-xs text-[#557a90]">
-                                  ({entry.auditable_type} #{entry.auditable_id})
-                                </span>
-                              )}
-                            </td>
-                            <td className="px-4 py-3 text-xs text-[#3d637a]">
-                              {entry.actor ? (
-                                <div>
-                                  <p className="font-medium text-[#082e49]">
-                                    {entry.actor.name}
-                                  </p>
-                                  <p className="text-[#557a90]">{entry.actor.role_label}</p>
-                                </div>
-                              ) : (
-                                'System'
-                              )}
-                            </td>
-                            <td className="px-4 py-3 text-right">
-                              {hasDiff ? (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setExpandedId(isExpanded ? null : entry.id)
-                                  }
-                                  className="rounded border border-[#bcd8e7] px-2 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
-                                >
-                                  {isExpanded ? 'Hide diff' : 'View diff'}
-                                </button>
-                              ) : (
-                                <span className="text-xs text-[#7da1b6]">—</span>
-                              )}
-                            </td>
-                          </tr>
-                          {isExpanded && hasDiff && (
-                            <tr className="bg-[#f4fafe]">
-                              <td colSpan={5} className="px-4 py-4">
-                                <div className="grid sm:grid-cols-2 gap-4 text-xs font-mono">
-                                  <div className="rounded-lg border border-[#cbe2ee] bg-white p-3">
-                                    <p className="mb-1.5 font-semibold text-[#557a90] uppercase">
-                                      Previous Values
-                                    </p>
-                                    <pre className="overflow-x-auto text-[#3d637a]">
-                                      {JSON.stringify(entry.old_values ?? {}, null, 2)}
-                                    </pre>
-                                  </div>
-                                  <div className="rounded-lg border border-[#cbe2ee] bg-white p-3">
-                                    <p className="mb-1.5 font-semibold text-[#0f766e] uppercase">
-                                      New Values
-                                    </p>
-                                    <pre className="overflow-x-auto text-[#082e49]">
-                                      {JSON.stringify(entry.new_values ?? {}, null, 2)}
-                                    </pre>
-                                  </div>
-                                </div>
-                              </td>
-                            </tr>
-                          )}
-                        </Fragment>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            {lastPage > 1 && (
-              <div className="border-t border-[#e1f0f8] px-4 py-3 flex items-center justify-between text-xs text-[#3d637a]">
-                <span>
-                  Page {page} of {lastPage}
-                </span>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    disabled={page <= 1}
-                    onClick={() => setPage((p) => p - 1)}
-                    className="rounded border border-[#bcd8e7] px-2.5 py-1 disabled:opacity-40 cursor-pointer"
-                  >
-                    Previous
-                  </button>
-                  <button
-                    type="button"
-                    disabled={page >= lastPage}
-                    onClick={() => setPage((p) => p + 1)}
-                    className="rounded border border-[#bcd8e7] px-2.5 py-1 disabled:opacity-40 cursor-pointer"
-                  >
-                    Next
-                  </button>
-                </div>
+          {/* Mobile Cards */}
+          <div className="grid gap-3 md:hidden">
+            {loading ? (
+              <div className="rounded-xl border border-[#cbe2ee] bg-white p-6 text-center text-sm text-[#557a90]">
+                Loading audit events...
               </div>
+            ) : logs.length === 0 ? (
+              <div className="rounded-xl border border-[#cbe2ee] bg-white p-6 text-center text-sm text-[#557a90]">
+                No audit entries matched your filter.
+              </div>
+            ) : (
+              logs.map((entry) => (
+                <div
+                  key={entry.id}
+                  className="rounded-xl border border-[#cbe2ee] bg-white p-4 space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded bg-[#14b8a6]/12 border border-[#14b8a6]/30 px-2 py-0.5 font-mono text-[11px] text-[#0f766e]">
+                      {entry.action}
+                    </span>
+                    <time className="font-mono text-[11px] text-[#557a90]">
+                      {new Date(entry.created_at).toLocaleDateString()}
+                    </time>
+                  </div>
+                  <p className="text-sm font-medium text-[#082e49]">{entry.summary}</p>
+                  {entry.actor && (
+                    <p className="text-xs text-[#557a90]">
+                      {entry.actor.name} · {entry.actor.role_label}
+                    </p>
+                  )}
+                </div>
+              ))
             )}
           </div>
+
+          {/* Desktop Compact Table */}
+          <div className="hidden md:block rounded-xl border border-[#cbe2ee] bg-white overflow-hidden">
+            <table className="w-full table-fixed text-left text-sm">
+              <thead className="border-b border-[#cbe2ee] bg-[#f4fafe] text-xs font-mono uppercase text-[#557a90]">
+                <tr>
+                  <th className="w-[15%] px-4 py-3">Date</th>
+                  <th className="w-[21%] px-4 py-3">Action</th>
+                  <th className="w-[34%] px-4 py-3">Summary</th>
+                  <th className="w-[18%] px-4 py-3">Actor</th>
+                  <th className="w-[12%] px-4 py-3 text-right">Changes</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#e1f0f8]">
+                {loading ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-8 text-center text-[#557a90]">
+                      Loading audit events...
+                    </td>
+                  </tr>
+                ) : logs.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-8 text-center text-[#557a90]">
+                      No audit entries matched your filter.
+                    </td>
+                  </tr>
+                ) : (
+                  logs.map((entry) => {
+                    const hasDiff = Boolean(entry.old_values || entry.new_values);
+                    const isExpanded = expandedId === entry.id;
+
+                    return (
+                      <Fragment key={entry.id}>
+                        <tr className="hover:bg-[#f4fafe]">
+                          <td className="px-4 py-3 font-mono text-xs text-[#557a90] truncate">
+                            {new Date(entry.created_at).toLocaleDateString()}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className="inline-block max-w-full truncate rounded bg-[#14b8a6]/12 border border-[#14b8a6]/30 px-2 py-0.5 font-mono text-xs text-[#0f766e]">
+                              {entry.action}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-[#082e49] truncate">
+                            {entry.summary}
+                          </td>
+                          <td className="px-4 py-3 text-xs text-[#3d637a] truncate">
+                            {entry.actor ? entry.actor.name : 'System'}
+                          </td>
+                          <td className="px-4 py-3 text-right whitespace-nowrap">
+                            {hasDiff ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedId(isExpanded ? null : entry.id)
+                                }
+                                className="rounded border border-[#bcd8e7] px-2 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
+                              >
+                                {isExpanded ? 'Hide' : 'Diff'}
+                              </button>
+                            ) : (
+                              <span className="text-xs text-[#7da1b6]">—</span>
+                            )}
+                          </td>
+                        </tr>
+                        {isExpanded && hasDiff && (
+                          <tr className="bg-[#f4fafe]">
+                            <td colSpan={5} className="px-4 py-4">
+                              <div className="grid sm:grid-cols-2 gap-4 text-xs font-mono">
+                                <div className="rounded-lg border border-[#cbe2ee] bg-white p-3">
+                                  <p className="mb-1.5 font-semibold text-[#557a90] uppercase">
+                                    Previous Values
+                                  </p>
+                                  <pre className="overflow-x-auto text-[#3d637a]">
+                                    {JSON.stringify(entry.old_values ?? {}, null, 2)}
+                                  </pre>
+                                </div>
+                                <div className="rounded-lg border border-[#cbe2ee] bg-white p-3">
+                                  <p className="mb-1.5 font-semibold text-[#0f766e] uppercase">
+                                    New Values
+                                  </p>
+                                  <pre className="overflow-x-auto text-[#082e49]">
+                                    {JSON.stringify(entry.new_values ?? {}, null, 2)}
+                                  </pre>
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <PaginationBar page={page} lastPage={lastPage} onPageChange={setPage} />
         </div>
       )}
     </AppShell>

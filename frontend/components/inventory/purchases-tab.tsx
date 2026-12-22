@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
+import { PaginationBar } from '@/components/pagination-bar';
 import { useToast } from '@/components/toast-provider';
 import { ApiError, apiRequest } from '@/lib/api';
 import type {
@@ -177,87 +178,109 @@ export function PurchasesTab({
         </div>
       )}
 
-      <div className="rounded-xl border border-[#cbe2ee] bg-white overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-[#cbe2ee] bg-[#f4fafe] text-xs font-mono uppercase text-[#557a90]">
-              <tr>
-                <th className="px-4 py-3">Reference</th>
-                <th className="px-4 py-3">Date</th>
-                <th className="px-4 py-3">Supplier</th>
-                <th className="px-4 py-3">Receiving Yard</th>
-                <th className="px-4 py-3">Items</th>
-                <th className="px-4 py-3 text-right">Total Cost</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#e1f0f8]">
-              {loading ? (
-                <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-[#557a90]">
-                    Loading received purchases...
-                  </td>
-                </tr>
-              ) : purchases.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-[#557a90]">
-                    No purchases recorded yet.
-                  </td>
-                </tr>
-              ) : (
-                purchases.map((p) => (
-                  <tr key={p.id} className="hover:bg-[#f4fafe]">
-                    <td className="px-4 py-3 font-mono text-xs font-semibold text-[#082e49]">
-                      {p.reference_no}
-                    </td>
-                    <td className="px-4 py-3 font-mono text-xs text-[#557a90]">
-                      {p.purchase_date}
-                    </td>
-                    <td className="px-4 py-3 text-[#082e49]">{p.supplier.name}</td>
-                    <td className="px-4 py-3 text-[#3d637a]">{p.location.name}</td>
-                    <td className="px-4 py-3 text-xs text-[#3d637a]">
-                      {p.items
-                        .map(
-                          (item) =>
-                            `${item.quantity} × ${item.material?.code ?? 'Item'}`,
-                        )
-                        .join(', ')}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono font-semibold text-[#082e49]">
-                      {p.total_cost.toLocaleString()} {p.currency}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {lastPage > 1 && (
-          <div className="border-t border-[#e1f0f8] px-4 py-3 flex items-center justify-between text-xs text-[#3d637a]">
-            <span>
-              Page {page} of {lastPage}
-            </span>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
-                className="rounded border border-[#bcd8e7] px-2.5 py-1 disabled:opacity-40 cursor-pointer"
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                disabled={page >= lastPage}
-                onClick={() => setPage((p) => p + 1)}
-                className="rounded border border-[#bcd8e7] px-2.5 py-1 disabled:opacity-40 cursor-pointer"
-              >
-                Next
-              </button>
-            </div>
+      {/* Mobile Cards */}
+      <div className="grid gap-3 md:hidden">
+        {loading ? (
+          <div className="rounded-xl border border-[#cbe2ee] bg-white p-6 text-center text-sm text-[#557a90]">
+            Loading purchases...
           </div>
+        ) : purchases.length === 0 ? (
+          <div className="rounded-xl border border-[#cbe2ee] bg-white p-6 text-center text-sm text-[#557a90]">
+            No purchases recorded yet.
+          </div>
+        ) : (
+          purchases.map((p) => (
+            <div
+              key={p.id}
+              className="rounded-xl border border-[#cbe2ee] bg-white p-4 space-y-2.5"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="font-mono text-xs font-semibold text-[#082e49]">
+                    {p.reference_no}
+                  </p>
+                  <p className="text-sm font-medium text-[#082e49]">
+                    {p.supplier.name}
+                  </p>
+                </div>
+                <span className="font-mono text-xs text-[#557a90]">
+                  {p.purchase_date}
+                </span>
+              </div>
+              <p className="text-xs text-[#3d637a]">
+                {p.location.name} ·{' '}
+                {p.items
+                  .map((item) => `${item.quantity} × ${item.material?.code ?? 'Item'}`)
+                  .join(', ')}
+              </p>
+              <div className="border-t border-[#e1f0f8] pt-2 text-right font-mono text-sm font-semibold text-[#0f766e]">
+                {p.total_cost.toLocaleString()} {p.currency}
+              </div>
+            </div>
+          ))
         )}
       </div>
+
+      {/* Desktop Compact Table */}
+      <div className="hidden md:block rounded-xl border border-[#cbe2ee] bg-white overflow-hidden">
+        <table className="w-full table-fixed text-left text-sm">
+          <thead className="border-b border-[#cbe2ee] bg-[#f4fafe] text-xs font-mono uppercase text-[#557a90]">
+            <tr>
+              <th className="w-[18%] px-4 py-3">Reference</th>
+              <th className="w-[13%] px-4 py-3">Date</th>
+              <th className="w-[22%] px-4 py-3">Supplier</th>
+              <th className="w-[17%] px-4 py-3">Yard</th>
+              <th className="w-[14%] px-4 py-3">Items</th>
+              <th className="w-[16%] px-4 py-3 text-right">Total</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#e1f0f8]">
+            {loading ? (
+              <tr>
+                <td colSpan={6} className="px-4 py-8 text-center text-[#557a90]">
+                  Loading received purchases...
+                </td>
+              </tr>
+            ) : purchases.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="px-4 py-8 text-center text-[#557a90]">
+                  No purchases recorded yet.
+                </td>
+              </tr>
+            ) : (
+              purchases.map((p) => (
+                <tr key={p.id} className="hover:bg-[#f4fafe]">
+                  <td className="px-4 py-3 font-mono text-xs font-semibold text-[#082e49] truncate">
+                    {p.reference_no}
+                  </td>
+                  <td className="px-4 py-3 font-mono text-xs text-[#557a90]">
+                    {p.purchase_date}
+                  </td>
+                  <td className="px-4 py-3 text-[#082e49] truncate">
+                    {p.supplier.name}
+                  </td>
+                  <td className="px-4 py-3 text-xs text-[#3d637a] truncate">
+                    {p.location.name}
+                  </td>
+                  <td className="px-4 py-3 text-xs text-[#3d637a] truncate">
+                    {p.items
+                      .map(
+                        (item) =>
+                          `${item.quantity} × ${item.material?.code ?? 'Item'}`,
+                      )
+                      .join(', ')}
+                  </td>
+                  <td className="px-4 py-3 text-right font-mono font-semibold text-[#082e49] whitespace-nowrap">
+                    {p.total_cost.toLocaleString()} {p.currency}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <PaginationBar page={page} lastPage={lastPage} onPageChange={setPage} />
 
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#041c2c]/60 p-4">

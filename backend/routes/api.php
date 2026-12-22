@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CompanySettingController;
 use App\Http\Controllers\Api\V1\FoundationController;
 use App\Http\Controllers\Api\V1\LocationController;
+use App\Http\Controllers\Api\V1\MaterialCategoryController;
 use App\Http\Controllers\Api\V1\MaterialController;
 use App\Http\Controllers\Api\V1\PurchaseController;
 use App\Http\Controllers\Api\V1\StockController;
@@ -40,6 +41,7 @@ Route::prefix('v1')->group(function () {
         Route::middleware('role:admin,manager,store,sales')->group(function () {
             Route::get('/locations', [LocationController::class, 'index']);
             Route::get('/suppliers', [SupplierController::class, 'index']);
+            Route::get('/material-categories', [MaterialCategoryController::class, 'index']);
             Route::get('/materials', [MaterialController::class, 'index']);
             Route::get('/materials/{material}', [MaterialController::class, 'show']);
             Route::get('/stock', [StockController::class, 'index']);
@@ -58,6 +60,10 @@ Route::prefix('v1')->group(function () {
             Route::post('/suppliers', [SupplierController::class, 'store']);
             Route::put('/suppliers/{supplier}', [SupplierController::class, 'update']);
             Route::delete('/suppliers/{supplier}', [SupplierController::class, 'destroy']);
+
+            Route::post('/material-categories', [MaterialCategoryController::class, 'store']);
+            Route::put('/material-categories/{materialCategory}', [MaterialCategoryController::class, 'update']);
+            Route::delete('/material-categories/{materialCategory}', [MaterialCategoryController::class, 'destroy']);
 
             Route::post('/materials', [MaterialController::class, 'store']);
             Route::put('/materials/{material}', [MaterialController::class, 'update']);

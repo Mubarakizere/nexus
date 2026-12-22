@@ -292,16 +292,81 @@ export default function SuppliersAndYardsPage() {
           )}
 
           {tab === 'suppliers' ? (
-            <div className="rounded-xl border border-[#cbe2ee] bg-white overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
+            <>
+              <div className="grid gap-3 md:hidden">
+                {loading ? (
+                  <div className="rounded-xl border border-[#cbe2ee] bg-white p-6 text-center text-sm text-[#557a90]">
+                    Loading suppliers...
+                  </div>
+                ) : suppliers.length === 0 ? (
+                  <div className="rounded-xl border border-[#cbe2ee] bg-white p-6 text-center text-sm text-[#557a90]">
+                    No suppliers found.
+                  </div>
+                ) : (
+                  suppliers.map((s) => (
+                    <div
+                      key={s.id}
+                      className="rounded-xl border border-[#cbe2ee] bg-white p-4 space-y-2.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-[#082e49] truncate">{s.name}</p>
+                          <p className="text-xs text-[#557a90]">
+                            {s.contact_person ?? s.phone ?? '—'}
+                          </p>
+                        </div>
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                            s.is_active
+                              ? 'bg-[#14b8a6]/15 text-[#0f766e]'
+                              : 'bg-[#eef7fc] text-[#557a90]'
+                          }`}
+                        >
+                          {s.is_active ? 'Active' : 'Inactive'}
+                        </span>
+                      </div>
+                      {s.default_terms && (
+                        <p className="text-xs text-[#3d637a]">{s.default_terms}</p>
+                      )}
+                      {canManage && (
+                        <div className="flex justify-end gap-1.5 border-t border-[#e1f0f8] pt-2.5 text-xs">
+                          <button
+                            type="button"
+                            onClick={() => openSupplierModal(s)}
+                            className="rounded-md border border-[#bcd8e7] px-2.5 py-1 font-medium text-[#0a3654]"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDeleteError(null);
+                              setDeleteTarget({
+                                kind: 'supplier',
+                                id: s.id,
+                                label: s.name,
+                              });
+                            }}
+                            className="rounded-md border border-rose-200 px-2.5 py-1 font-medium text-rose-700"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="hidden md:block rounded-xl border border-[#cbe2ee] bg-white overflow-hidden">
+                <table className="w-full table-fixed text-left text-sm">
                   <thead className="border-b border-[#cbe2ee] bg-[#f4fafe] text-xs font-mono uppercase text-[#557a90]">
                     <tr>
-                      <th className="px-4 py-3">Supplier</th>
-                      <th className="px-4 py-3">Contact</th>
-                      <th className="px-4 py-3">Default Terms</th>
-                      <th className="px-4 py-3">Status</th>
-                      {canManage && <th className="px-4 py-3 text-right">Actions</th>}
+                      <th className="w-[28%] px-4 py-3">Supplier</th>
+                      <th className="w-[26%] px-4 py-3">Contact</th>
+                      <th className="w-[20%] px-4 py-3">Terms</th>
+                      <th className="w-[11%] px-4 py-3">Status</th>
+                      {canManage && <th className="w-[15%] px-4 py-3 text-right">Actions</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#e1f0f8]">
@@ -327,20 +392,20 @@ export default function SuppliersAndYardsPage() {
                       suppliers.map((s) => (
                         <tr key={s.id} className="hover:bg-[#f4fafe]">
                           <td className="px-4 py-3">
-                            <p className="font-medium text-[#082e49]">{s.name}</p>
+                            <p className="font-medium text-[#082e49] truncate">{s.name}</p>
                             {s.address && (
-                              <p className="text-xs text-[#557a90]">{s.address}</p>
+                              <p className="text-xs text-[#557a90] truncate">{s.address}</p>
                             )}
                           </td>
                           <td className="px-4 py-3 text-xs text-[#3d637a]">
-                            <p className="font-medium text-[#082e49]">
+                            <p className="font-medium text-[#082e49] truncate">
                               {s.contact_person ?? '—'}
                             </p>
-                            <p className="font-mono text-[#557a90]">
+                            <p className="font-mono text-[#557a90] truncate">
                               {[s.phone, s.email].filter(Boolean).join(' · ') || '—'}
                             </p>
                           </td>
-                          <td className="px-4 py-3 text-xs text-[#3d637a]">
+                          <td className="px-4 py-3 text-xs text-[#3d637a] truncate">
                             {s.default_terms ?? '—'}
                           </td>
                           <td className="px-4 py-3">
@@ -355,12 +420,12 @@ export default function SuppliersAndYardsPage() {
                             </span>
                           </td>
                           {canManage && (
-                            <td className="px-4 py-3 text-right">
+                            <td className="px-4 py-3 text-right whitespace-nowrap">
                               <div className="inline-flex items-center gap-1.5">
                                 <button
                                   type="button"
                                   onClick={() => openSupplierModal(s)}
-                                  className="rounded-md border border-[#bcd8e7] px-2.5 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
+                                  className="rounded-md border border-[#bcd8e7] px-2 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
                                 >
                                   Edit
                                 </button>
@@ -374,7 +439,7 @@ export default function SuppliersAndYardsPage() {
                                       label: s.name,
                                     });
                                   }}
-                                  className="rounded-md border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 cursor-pointer"
+                                  className="rounded-md border border-rose-200 px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 cursor-pointer"
                                 >
                                   Delete
                                 </button>
@@ -387,18 +452,83 @@ export default function SuppliersAndYardsPage() {
                   </tbody>
                 </table>
               </div>
-            </div>
+            </>
           ) : (
-            <div className="rounded-xl border border-[#cbe2ee] bg-white overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
+            <>
+              <div className="grid gap-3 md:hidden">
+                {loading ? (
+                  <div className="rounded-xl border border-[#cbe2ee] bg-white p-6 text-center text-sm text-[#557a90]">
+                    Loading yards...
+                  </div>
+                ) : locations.length === 0 ? (
+                  <div className="rounded-xl border border-[#cbe2ee] bg-white p-6 text-center text-sm text-[#557a90]">
+                    No yards found.
+                  </div>
+                ) : (
+                  locations.map((l) => (
+                    <div
+                      key={l.id}
+                      className="rounded-xl border border-[#cbe2ee] bg-white p-4 space-y-2.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-mono text-xs font-semibold text-[#0f766e]">
+                            {l.code}
+                          </p>
+                          <p className="font-semibold text-[#082e49] truncate">{l.name}</p>
+                          {l.address && (
+                            <p className="text-xs text-[#557a90] truncate">{l.address}</p>
+                          )}
+                        </div>
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                            l.is_active
+                              ? 'bg-[#14b8a6]/15 text-[#0f766e]'
+                              : 'bg-[#eef7fc] text-[#557a90]'
+                          }`}
+                        >
+                          {l.is_active ? 'Active' : 'Inactive'}
+                        </span>
+                      </div>
+                      {canManage && (
+                        <div className="flex justify-end gap-1.5 border-t border-[#e1f0f8] pt-2.5 text-xs">
+                          <button
+                            type="button"
+                            onClick={() => openLocationModal(l)}
+                            className="rounded-md border border-[#bcd8e7] px-2.5 py-1 font-medium text-[#0a3654]"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDeleteError(null);
+                              setDeleteTarget({
+                                kind: 'location',
+                                id: l.id,
+                                label: l.name,
+                              });
+                            }}
+                            className="rounded-md border border-rose-200 px-2.5 py-1 font-medium text-rose-700"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="hidden md:block rounded-xl border border-[#cbe2ee] bg-white overflow-hidden">
+                <table className="w-full table-fixed text-left text-sm">
                   <thead className="border-b border-[#cbe2ee] bg-[#f4fafe] text-xs font-mono uppercase text-[#557a90]">
                     <tr>
-                      <th className="px-4 py-3">Code</th>
-                      <th className="px-4 py-3">Yard / Store Name</th>
-                      <th className="px-4 py-3">Address</th>
-                      <th className="px-4 py-3">Status</th>
-                      {canManage && <th className="px-4 py-3 text-right">Actions</th>}
+                      <th className="w-[15%] px-4 py-3">Code</th>
+                      <th className="w-[28%] px-4 py-3">Yard / Store</th>
+                      <th className="w-[31%] px-4 py-3">Address</th>
+                      <th className="w-[11%] px-4 py-3">Status</th>
+                      {canManage && <th className="w-[15%] px-4 py-3 text-right">Actions</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#e1f0f8]">
@@ -423,13 +553,13 @@ export default function SuppliersAndYardsPage() {
                     ) : (
                       locations.map((l) => (
                         <tr key={l.id} className="hover:bg-[#f4fafe]">
-                          <td className="px-4 py-3 font-mono text-xs font-semibold text-[#0f766e]">
+                          <td className="px-4 py-3 font-mono text-xs font-semibold text-[#0f766e] truncate">
                             {l.code}
                           </td>
-                          <td className="px-4 py-3 font-medium text-[#082e49]">
+                          <td className="px-4 py-3 font-medium text-[#082e49] truncate">
                             {l.name}
                           </td>
-                          <td className="px-4 py-3 text-xs text-[#3d637a]">
+                          <td className="px-4 py-3 text-xs text-[#3d637a] truncate">
                             {l.address ?? '—'}
                           </td>
                           <td className="px-4 py-3">
@@ -444,12 +574,12 @@ export default function SuppliersAndYardsPage() {
                             </span>
                           </td>
                           {canManage && (
-                            <td className="px-4 py-3 text-right">
+                            <td className="px-4 py-3 text-right whitespace-nowrap">
                               <div className="inline-flex items-center gap-1.5">
                                 <button
                                   type="button"
                                   onClick={() => openLocationModal(l)}
-                                  className="rounded-md border border-[#bcd8e7] px-2.5 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
+                                  className="rounded-md border border-[#bcd8e7] px-2 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
                                 >
                                   Edit
                                 </button>
@@ -463,7 +593,7 @@ export default function SuppliersAndYardsPage() {
                                       label: l.name,
                                     });
                                   }}
-                                  className="rounded-md border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 cursor-pointer"
+                                  className="rounded-md border border-rose-200 px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 cursor-pointer"
                                 >
                                   Delete
                                 </button>
@@ -476,7 +606,7 @@ export default function SuppliersAndYardsPage() {
                   </tbody>
                 </table>
               </div>
-            </div>
+            </>
           )}
         </div>
       )}

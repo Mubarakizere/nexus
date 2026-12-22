@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell';
 import { useAuth } from '@/components/auth-provider';
 import { CatalogueTab } from '@/components/inventory/catalogue-tab';
+import { CategoriesTab } from '@/components/inventory/categories-tab';
 import { MovementsTab } from '@/components/inventory/movements-tab';
 import { PurchasesTab } from '@/components/inventory/purchases-tab';
 import { StockTab } from '@/components/inventory/stock-tab';
@@ -16,7 +17,7 @@ import type {
   SupplierItem,
 } from '@/lib/types';
 
-type InventoryTab = 'catalogue' | 'stock' | 'purchases' | 'movements';
+type InventoryTab = 'catalogue' | 'categories' | 'stock' | 'purchases' | 'movements';
 
 export default function InventoryPage() {
   const { user, companySettings, hasPermission } = useAuth();
@@ -57,7 +58,7 @@ export default function InventoryPage() {
         setMaterials(matRes.data);
       })
       .catch(() => {
-        // Individual tabs surface specific fetch errors.
+        // Individual tabs handle specific error alerts.
       });
 
     return () => {
@@ -70,10 +71,11 @@ export default function InventoryPage() {
   };
 
   const tabs: Array<{ id: InventoryTab; label: string; visible: boolean }> = [
-    { id: 'catalogue', label: 'Material Catalogue', visible: canViewCatalogue },
-    { id: 'stock', label: 'Owned Stock', visible: canViewStock },
+    { id: 'catalogue', label: 'Catalogue', visible: canViewCatalogue },
+    { id: 'categories', label: 'Categories', visible: canViewCatalogue },
+    { id: 'stock', label: 'Stock', visible: canViewStock },
     { id: 'purchases', label: 'Purchases', visible: canViewPurchases },
-    { id: 'movements', label: 'Movement History', visible: canViewStock },
+    { id: 'movements', label: 'Movements', visible: canViewStock },
   ];
 
   const visibleTabs = tabs.filter((t) => t.visible);
@@ -83,15 +85,14 @@ export default function InventoryPage() {
 
   return (
     <AppShell
-      title="Materials & Owned Stock"
-      subtitle="Manage NEXUS material catalogue, yard stock conditions, purchases, and movement ledger."
+      title="Inventory"
       actions={
         canViewStock ? (
           <Link
             href="/suppliers"
             className="rounded-lg border border-[#cbe2ee] bg-white px-3 py-1.5 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] transition-colors"
           >
-            Suppliers &amp; Yards
+            Suppliers
           </Link>
         ) : undefined
       }
@@ -125,7 +126,15 @@ export default function InventoryPage() {
           {currentTab === 'catalogue' && (
             <CatalogueTab
               canManage={canManageCatalogue}
+              refreshSignal={refreshSignal}
               onInventoryMutated={handleMutated}
+            />
+          )}
+
+          {currentTab === 'categories' && (
+            <CategoriesTab
+              canManage={canManageCatalogue}
+              onCategoriesMutated={handleMutated}
             />
           )}
 

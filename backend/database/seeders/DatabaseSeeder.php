@@ -7,6 +7,7 @@ use App\Enums\UserRole;
 use App\Models\CompanySetting;
 use App\Models\Location;
 use App\Models\Material;
+use App\Models\MaterialCategory;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Services\StockService;
@@ -123,6 +124,22 @@ class DatabaseSeeder extends Seeder
             ],
         );
 
+        $starterCategories = [
+            ['name' => 'Scaffolding', 'description' => 'H-frames, cuplock standards, ledgers, and braces'],
+            ['name' => 'Props & Shoring', 'description' => 'Adjustable steel props and heavy-duty shoring'],
+            ['name' => 'Formwork', 'description' => 'H20 timber beams and film-faced plywood panels'],
+            ['name' => 'Accessories', 'description' => 'Couplers, clamps, U-heads, and base jacks'],
+        ];
+
+        $categoryMap = [];
+        foreach ($starterCategories as $cat) {
+            $record = MaterialCategory::query()->firstOrCreate(
+                ['name' => $cat['name']],
+                ['description' => $cat['description'], 'is_active' => true],
+            );
+            $categoryMap[$record->name] = $record->id;
+        }
+
         if (Material::query()->count() === 0 && $admin) {
             $stockService = app(StockService::class);
 
@@ -192,6 +209,7 @@ class DatabaseSeeder extends Seeder
             foreach ($starterMaterials as $item) {
                 $openingQty = $item['opening_qty'];
                 unset($item['opening_qty']);
+                $item['category_id'] = $categoryMap[$item['category']] ?? null;
 
                 $material = Material::query()->create($item);
 

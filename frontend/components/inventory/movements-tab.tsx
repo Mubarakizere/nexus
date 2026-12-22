@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { PaginationBar } from '@/components/pagination-bar';
 import { apiRequest } from '@/lib/api';
 import type {
   LocationItem,
@@ -112,100 +113,113 @@ export function MovementsTab({
         </div>
       )}
 
-      <div className="rounded-xl border border-[#cbe2ee] bg-white overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-[#cbe2ee] bg-[#f4fafe] text-xs font-mono uppercase text-[#557a90]">
-              <tr>
-                <th className="px-4 py-3">Date</th>
-                <th className="px-4 py-3">Material</th>
-                <th className="px-4 py-3">Yard</th>
-                <th className="px-4 py-3">Movement</th>
-                <th className="px-4 py-3 text-right">Qty</th>
-                <th className="px-4 py-3">Condition</th>
-                <th className="px-4 py-3">Reason / Staff</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#e1f0f8]">
-              {loading ? (
-                <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-[#557a90]">
-                    Loading movement ledger...
-                  </td>
-                </tr>
-              ) : movements.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-[#557a90]">
-                    No stock movements recorded yet.
-                  </td>
-                </tr>
-              ) : (
-                movements.map((m) => (
-                  <tr key={m.id} className="hover:bg-[#f4fafe]">
-                    <td className="px-4 py-3 font-mono text-xs text-[#557a90] whitespace-nowrap">
-                      {new Date(m.moved_at).toLocaleString()}
-                    </td>
-                    <td className="px-4 py-3">
-                      <p className="font-medium text-[#082e49]">{m.material.name}</p>
-                      <p className="text-xs font-mono text-[#0f766e]">
-                        {m.material.code}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-[#3d637a]">
-                      {m.location.name}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className="rounded bg-[#14b8a6]/12 border border-[#14b8a6]/30 px-2 py-0.5 text-xs font-medium text-[#0f766e]">
-                        {m.movement_label}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono font-semibold text-[#082e49]">
-                      {m.quantity}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-[#3d637a]">
-                      {m.from_condition_label && m.to_condition_label
-                        ? `${m.from_condition_label} → ${m.to_condition_label}`
-                        : m.to_condition_label ?? m.from_condition_label ?? '—'}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-[#3d637a]">
-                      <p className="text-[#082e49]">{m.reason ?? '—'}</p>
-                      {m.actor && (
-                        <p className="text-[#557a90]">{m.actor.name}</p>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {lastPage > 1 && (
-          <div className="border-t border-[#e1f0f8] px-4 py-3 flex items-center justify-between text-xs text-[#3d637a]">
-            <span>
-              Page {page} of {lastPage}
-            </span>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
-                className="rounded border border-[#bcd8e7] px-2.5 py-1 disabled:opacity-40 cursor-pointer"
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                disabled={page >= lastPage}
-                onClick={() => setPage((p) => p + 1)}
-                className="rounded border border-[#bcd8e7] px-2.5 py-1 disabled:opacity-40 cursor-pointer"
-              >
-                Next
-              </button>
-            </div>
+      {/* Mobile Cards */}
+      <div className="grid gap-3 md:hidden">
+        {loading ? (
+          <div className="rounded-xl border border-[#cbe2ee] bg-white p-6 text-center text-sm text-[#557a90]">
+            Loading movements...
           </div>
+        ) : movements.length === 0 ? (
+          <div className="rounded-xl border border-[#cbe2ee] bg-white p-6 text-center text-sm text-[#557a90]">
+            No movements recorded yet.
+          </div>
+        ) : (
+          movements.map((m) => (
+            <div
+              key={m.id}
+              className="rounded-xl border border-[#cbe2ee] bg-white p-4 space-y-2"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-semibold text-[#082e49] truncate">
+                    {m.material.name}
+                  </p>
+                  <p className="text-xs font-mono text-[#0f766e]">
+                    {m.material.code} · {m.location.name}
+                  </p>
+                </div>
+                <span className="font-mono text-sm font-semibold text-[#082e49] shrink-0">
+                  {m.quantity}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="rounded bg-[#14b8a6]/12 border border-[#14b8a6]/30 px-2 py-0.5 font-medium text-[#0f766e]">
+                  {m.movement_label}
+                </span>
+                <span className="font-mono text-[#557a90]">
+                  {new Date(m.moved_at).toLocaleDateString()}
+                </span>
+              </div>
+              {m.reason && <p className="text-xs text-[#3d637a]">{m.reason}</p>}
+            </div>
+          ))
         )}
       </div>
+
+      {/* Desktop Compact Table */}
+      <div className="hidden md:block rounded-xl border border-[#cbe2ee] bg-white overflow-hidden">
+        <table className="w-full table-fixed text-left text-sm">
+          <thead className="border-b border-[#cbe2ee] bg-[#f4fafe] text-xs font-mono uppercase text-[#557a90]">
+            <tr>
+              <th className="w-[16%] px-4 py-3">Date</th>
+              <th className="w-[24%] px-4 py-3">Material</th>
+              <th className="w-[15%] px-4 py-3">Yard</th>
+              <th className="w-[16%] px-4 py-3">Movement</th>
+              <th className="w-[9%] px-4 py-3 text-right">Qty</th>
+              <th className="w-[20%] px-4 py-3">Details</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#e1f0f8]">
+            {loading ? (
+              <tr>
+                <td colSpan={6} className="px-4 py-8 text-center text-[#557a90]">
+                  Loading movement ledger...
+                </td>
+              </tr>
+            ) : movements.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="px-4 py-8 text-center text-[#557a90]">
+                  No stock movements recorded yet.
+                </td>
+              </tr>
+            ) : (
+              movements.map((m) => (
+                <tr key={m.id} className="hover:bg-[#f4fafe]">
+                  <td className="px-4 py-3 font-mono text-xs text-[#557a90] truncate">
+                    {new Date(m.moved_at).toLocaleDateString()}
+                  </td>
+                  <td className="px-4 py-3">
+                    <p className="font-medium text-[#082e49] truncate">
+                      {m.material.name}
+                    </p>
+                    <p className="text-xs font-mono text-[#0f766e]">
+                      {m.material.code}
+                    </p>
+                  </td>
+                  <td className="px-4 py-3 text-xs text-[#3d637a] truncate">
+                    {m.location.name}
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className="inline-block truncate max-w-full rounded bg-[#14b8a6]/12 border border-[#14b8a6]/30 px-2 py-0.5 text-[11px] font-medium text-[#0f766e]">
+                      {m.movement_label}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-right font-mono font-semibold text-[#082e49]">
+                    {m.quantity}
+                  </td>
+                  <td className="px-4 py-3 text-xs text-[#3d637a] truncate">
+                    {m.from_condition_label && m.to_condition_label
+                      ? `${m.from_condition_label} → ${m.to_condition_label}`
+                      : m.reason ?? m.to_condition_label ?? '—'}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <PaginationBar page={page} lastPage={lastPage} onPageChange={setPage} />
     </div>
   );
 }

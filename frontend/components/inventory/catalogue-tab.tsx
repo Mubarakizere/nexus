@@ -3,14 +3,19 @@
 import Image from 'next/image';
 import { FormEvent, useEffect, useState } from 'react';
 import { ConfirmDeleteModal } from '@/components/confirm-delete-modal';
+import { PaginationBar } from '@/components/pagination-bar';
 import { useToast } from '@/components/toast-provider';
 import { ApiError, apiRequest } from '@/lib/api';
-import type { MaterialItem, PaginationMeta } from '@/lib/types';
+import type {
+  MaterialCategoryItem,
+  MaterialItem,
+  PaginationMeta,
+} from '@/lib/types';
 
 interface MaterialFormState {
   code: string;
   name: string;
-  category: string;
+  category_id: string;
   unit: string;
   weight_kg: string;
   low_stock_threshold: string;
@@ -21,7 +26,7 @@ interface MaterialFormState {
 const EMPTY_FORM: MaterialFormState = {
   code: '',
   name: '',
-  category: 'Scaffolding',
+  category_id: '',
   unit: 'Piece',
   weight_kg: '',
   low_stock_threshold: '10',
@@ -31,20 +36,22 @@ const EMPTY_FORM: MaterialFormState = {
 
 interface MaterialsResponse {
   data: MaterialItem[];
-  categories: string[];
+  categories: Array<{ id: number; name: string }>;
   meta: PaginationMeta;
 }
 
 export function CatalogueTab({
   canManage,
+  refreshSignal,
   onInventoryMutated,
 }: {
   canManage: boolean;
+  refreshSignal: number;
   onInventoryMutated: () => void;
 }) {
   const toast = useToast();
   const [materials, setMaterials] = useState<MaterialItem[]>([]);
-  const [categories, setCategories] = useState<string[]>([]);
+  const [categories, setCategories] = useState<Array<{ id: number; name: string }>>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
@@ -60,18 +67,23 @@ export function CatalogueTab({
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  const [quickAddCategory, setQuickAddCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [creatingCategory, setCreatingCategory] = useState(false);
+
   const [deletingItem, setDeletingItem] = useState<MaterialItem | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  const requestKey = `${page}|${search.trim()}|${categoryFilter}|${reloadNonce}`;
+  const requestKey = `${page}|${search.trim()}|${categoryFilter}|${reloadNonce}|${refreshSignal}`;
   const loading = loadedKey !== requestKey;
 
   useEffect(() => {
     let cancelled = false;
     const params = new URLSearchParams({ page: String(page), per_page: '20' });
     if (search.trim()) params.set('search', search.trim());
-    if (categoryFilter) params.set('category', categoryFilter);
+    if (categoryFilter) params.set('category_id', categoryFilter);
 
     apiRequest<MaterialsResponse>(`/materials?${params.toString()}`)
       .then((res) => {
@@ -96,18 +108,28 @@ export function CatalogueTab({
 
   const openCreate = () => {
     setEditing(null);
-    setForm(EMPTY_FORM);
+    setForm({
+      ...EMPTY_FORM,
+      category_id: categories[0] ? String(categories[0].id) : '',
+    });
     setPhotoFile(null);
+    setQuickAddCategory(false);
+    setNewCategoryName('');
     setFormError(null);
     setModalOpen(true);
   };
 
   const openEdit = (item: MaterialItem) => {
+    const matchedCat =
+      item.category_id ??
+      categories.find((c) => c.name === item.category)?.id ??
+      categories[0]?.id;
+
     setEditing(item);
     setForm({
       code: item.code,
       name: item.name,
-      category: item.category,
+      category_id: matchedCat ? String(matchedCat) : '',
       unit: item.unit,
       weight_kg: item.weight_kg !== null ? String(item.weight_kg) : '',
       low_stock_threshold: String(item.low_stock_threshold),
@@ -115,8 +137,44 @@ export function CatalogueTab({
       is_active: item.is_active,
     });
     setPhotoFile(null);
+    setQuickAddCategory(false);
+    setNewCategoryName('');
     setFormError(null);
     setModalOpen(true);
+  };
+
+  const handleQuickCreateCategory = async () => {
+    const trimmed = newCategoryName.trim();
+    if (!trimmed) return;
+    setCreatingCategory(true);
+
+    try {
+      const res = await apiRequest<{ category: MaterialCategoryItem }>(
+        '/material-categories',
+        {
+          method: 'POST',
+          body: { name: trimmed },
+        },
+      );
+
+      setCategories((prev) =>
+        [...prev, { id: res.category.id, name: res.category.name }].sort((a, b) =>
+          a.name.localeCompare(b.name),
+        ),
+      );
+      setForm((prev) => ({ ...prev, category_id: String(res.category.id) }));
+      setNewCategoryName('');
+      setQuickAddCategory(false);
+      toast.success(`Added category "${res.category.name}".`);
+    } catch (err) {
+      const msg =
+        err instanceof ApiError
+          ? (err.errors ? Object.values(err.errors)[0]?.[0] : undefined) ?? err.message
+          : 'Unable to create category.';
+      toast.error(msg);
+    } finally {
+      setCreatingCategory(false);
+    }
   };
 
   const handleSave = async (event: FormEvent) => {
@@ -127,33 +185,26 @@ export function CatalogueTab({
     try {
       let savedId = editing?.id;
 
+      const bodyPayload = {
+        code: form.code,
+        name: form.name,
+        category_id: Number(form.category_id),
+        unit: form.unit,
+        weight_kg: form.weight_kg.trim() ? Number(form.weight_kg) : null,
+        low_stock_threshold: Number(form.low_stock_threshold || 0),
+        specifications: form.specifications || null,
+        is_active: form.is_active,
+      };
+
       if (editing) {
         await apiRequest(`/materials/${editing.id}`, {
           method: 'PUT',
-          body: {
-            code: form.code,
-            name: form.name,
-            category: form.category,
-            unit: form.unit,
-            weight_kg: form.weight_kg.trim() ? Number(form.weight_kg) : null,
-            low_stock_threshold: Number(form.low_stock_threshold || 0),
-            specifications: form.specifications || null,
-            is_active: form.is_active,
-          },
+          body: bodyPayload,
         });
       } else {
         const res = await apiRequest<{ material: MaterialItem }>('/materials', {
           method: 'POST',
-          body: {
-            code: form.code,
-            name: form.name,
-            category: form.category,
-            unit: form.unit,
-            weight_kg: form.weight_kg.trim() ? Number(form.weight_kg) : null,
-            low_stock_threshold: Number(form.low_stock_threshold || 0),
-            specifications: form.specifications || null,
-            is_active: form.is_active,
-          },
+          body: bodyPayload,
         });
         savedId = res.material.id;
       }
@@ -170,11 +221,7 @@ export function CatalogueTab({
       setModalOpen(false);
       setReloadNonce((n) => n + 1);
       onInventoryMutated();
-      toast.success(
-        editing
-          ? `Updated ${form.name}.`
-          : `Created ${form.name}.`,
-      );
+      toast.success(editing ? `Updated ${form.name}.` : `Created ${form.name}.`);
     } catch (err) {
       const msg =
         err instanceof ApiError
@@ -219,8 +266,8 @@ export function CatalogueTab({
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Search SKU, name, or specs..."
-            className="w-full sm:w-72 rounded-lg border border-[#bcd8e7] bg-[#f7fbfe] px-3 py-2 text-sm text-[#082e49] focus:border-[#0d9488] focus:bg-white focus:outline-none"
+            placeholder="Search SKU or name..."
+            className="w-full sm:w-64 rounded-lg border border-[#bcd8e7] bg-[#f7fbfe] px-3 py-2 text-sm text-[#082e49] focus:border-[#0d9488] focus:bg-white focus:outline-none"
           />
           <select
             value={categoryFilter}
@@ -232,15 +279,15 @@ export function CatalogueTab({
           >
             <option value="">All categories</option>
             {categories.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
+              <option key={cat.id} value={cat.id}>
+                {cat.name}
               </option>
             ))}
           </select>
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="text-xs font-mono text-[#557a90]">{total} materials</span>
+          <span className="text-xs font-mono text-[#557a90]">{total} items</span>
           {canManage && (
             <button
               type="button"
@@ -259,153 +306,218 @@ export function CatalogueTab({
         </div>
       )}
 
-      <div className="rounded-xl border border-[#cbe2ee] bg-white overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-[#cbe2ee] bg-[#f4fafe] text-xs font-mono uppercase text-[#557a90]">
+      {/* Mobile Card List */}
+      <div className="grid gap-3 md:hidden">
+        {loading ? (
+          <div className="rounded-xl border border-[#cbe2ee] bg-white p-6 text-center text-sm text-[#557a90]">
+            Loading materials...
+          </div>
+        ) : materials.length === 0 ? (
+          <div className="rounded-xl border border-[#cbe2ee] bg-white p-6 text-center text-sm text-[#557a90]">
+            No materials found.
+          </div>
+        ) : (
+          materials.map((item) => (
+            <div
+              key={item.id}
+              className="rounded-xl border border-[#cbe2ee] bg-white p-4 space-y-3"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  {item.photo_url ? (
+                    <Image
+                      src={item.photo_url}
+                      alt={item.name}
+                      width={40}
+                      height={40}
+                      unoptimized
+                      className="h-10 w-10 rounded-lg border border-[#cbe2ee] object-cover shrink-0 bg-[#eef7fc]"
+                    />
+                  ) : (
+                    <div className="h-10 w-10 rounded-lg border border-[#cbe2ee] bg-[#eef7fc] flex items-center justify-center font-mono text-[10px] font-semibold text-[#0a3654] shrink-0">
+                      {item.code.slice(0, 4)}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="font-semibold text-[#082e49] truncate">{item.name}</p>
+                    <p className="text-xs text-[#557a90]">
+                      <span className="font-mono text-[#0f766e]">{item.code}</span> ·{' '}
+                      {item.category}
+                    </p>
+                  </div>
+                </div>
+                <span
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                    item.is_active
+                      ? 'bg-[#14b8a6]/15 text-[#0f766e]'
+                      : 'bg-[#eef7fc] text-[#557a90]'
+                  }`}
+                >
+                  {item.is_active ? 'Active' : 'Inactive'}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-[#e1f0f8] pt-2.5 text-xs">
+                <div className="space-x-2">
+                  <span className="font-mono font-semibold text-[#082e49]">
+                    {item.stock_summary.available_qty} {item.unit}
+                  </span>
+                  {item.stock_summary.is_low_stock && (
+                    <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-medium text-rose-700">
+                      Low
+                    </span>
+                  )}
+                </div>
+                {canManage && (
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => openEdit(item)}
+                      className="rounded-md border border-[#bcd8e7] px-2.5 py-1 font-medium text-[#0a3654]"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDeleteError(null);
+                        setDeletingItem(item);
+                      }}
+                      className="rounded-md border border-rose-200 px-2.5 py-1 font-medium text-rose-700"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Compact Table (Zero Horizontal Scroll) */}
+      <div className="hidden md:block rounded-xl border border-[#cbe2ee] bg-white overflow-hidden">
+        <table className="w-full table-fixed text-left text-sm">
+          <thead className="border-b border-[#cbe2ee] bg-[#f4fafe] text-xs font-mono uppercase text-[#557a90]">
+            <tr>
+              <th className="w-[38%] px-4 py-3">Material</th>
+              <th className="w-[18%] px-4 py-3">Category</th>
+              <th className="w-[18%] px-4 py-3 text-right">Stock</th>
+              <th className="w-[11%] px-4 py-3">Status</th>
+              {canManage && <th className="w-[15%] px-4 py-3 text-right">Actions</th>}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#e1f0f8]">
+            {loading ? (
               <tr>
-                <th className="px-4 py-3">Material</th>
-                <th className="px-4 py-3">Category</th>
-                <th className="px-4 py-3">Unit / Weight</th>
-                <th className="px-4 py-3 text-right">Available</th>
-                <th className="px-4 py-3 text-right">Damaged / Repair</th>
-                <th className="px-4 py-3">Status</th>
-                {canManage && <th className="px-4 py-3 text-right">Actions</th>}
+                <td
+                  colSpan={canManage ? 5 : 4}
+                  className="px-4 py-8 text-center text-[#557a90]"
+                >
+                  Loading material catalogue...
+                </td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-[#e1f0f8]">
-              {loading ? (
-                <tr>
-                  <td
-                    colSpan={canManage ? 7 : 6}
-                    className="px-4 py-8 text-center text-[#557a90]"
-                  >
-                    Loading material catalogue...
-                  </td>
-                </tr>
-              ) : materials.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={canManage ? 7 : 6}
-                    className="px-4 py-8 text-center text-[#557a90]"
-                  >
-                    No materials match your filter.
-                  </td>
-                </tr>
-              ) : (
-                materials.map((item) => (
-                  <tr key={item.id} className="hover:bg-[#f4fafe]">
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        {item.photo_url ? (
-                          <Image
-                            src={item.photo_url}
-                            alt={item.name}
-                            width={40}
-                            height={40}
-                            unoptimized
-                            className="h-10 w-10 rounded-lg border border-[#cbe2ee] object-cover shrink-0 bg-[#eef7fc]"
-                          />
-                        ) : (
-                          <div className="h-10 w-10 rounded-lg border border-[#cbe2ee] bg-[#eef7fc] flex items-center justify-center font-mono text-[10px] font-semibold text-[#0a3654] shrink-0">
-                            {item.code.slice(0, 4)}
-                          </div>
-                        )}
-                        <div className="min-w-0">
-                          <p className="font-medium text-[#082e49]">{item.name}</p>
-                          <p className="text-xs text-[#557a90] truncate max-w-xs">
-                            <span className="font-mono text-[#0f766e]">{item.code}</span>
-                            {item.specifications ? ` · ${item.specifications}` : ''}
-                          </p>
+            ) : materials.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={canManage ? 5 : 4}
+                  className="px-4 py-8 text-center text-[#557a90]"
+                >
+                  No materials match your filter.
+                </td>
+              </tr>
+            ) : (
+              materials.map((item) => (
+                <tr key={item.id} className="hover:bg-[#f4fafe]">
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {item.photo_url ? (
+                        <Image
+                          src={item.photo_url}
+                          alt={item.name}
+                          width={36}
+                          height={36}
+                          unoptimized
+                          className="h-9 w-9 rounded-lg border border-[#cbe2ee] object-cover shrink-0 bg-[#eef7fc]"
+                        />
+                      ) : (
+                        <div className="h-9 w-9 rounded-lg border border-[#cbe2ee] bg-[#eef7fc] flex items-center justify-center font-mono text-[10px] font-semibold text-[#0a3654] shrink-0">
+                          {item.code.slice(0, 4)}
                         </div>
+                      )}
+                      <div className="min-w-0">
+                        <p className="font-medium text-[#082e49] truncate">
+                          {item.name}
+                        </p>
+                        <p className="text-xs text-[#557a90] truncate">
+                          <span className="font-mono text-[#0f766e]">{item.code}</span>
+                          {' · '}
+                          {item.unit}
+                          {item.weight_kg !== null ? ` · ${item.weight_kg}kg` : ''}
+                        </p>
                       </div>
-                    </td>
-                    <td className="px-4 py-3 text-[#3d637a]">{item.category}</td>
-                    <td className="px-4 py-3 font-mono text-xs text-[#3d637a]">
-                      {item.unit}
-                      {item.weight_kg !== null ? ` · ${item.weight_kg} kg` : ''}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <span className="font-mono font-semibold text-[#082e49]">
-                        {item.stock_summary.available_qty}
-                      </span>
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 text-xs text-[#3d637a] truncate">
+                    {item.category}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <p className="font-mono text-sm font-semibold text-[#082e49]">
+                      {item.stock_summary.available_qty}
                       {item.stock_summary.is_low_stock && (
-                        <span className="ml-2 rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-medium text-rose-700">
+                        <span className="ml-1.5 rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-medium text-rose-700">
                           Low
                         </span>
                       )}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono text-xs text-[#557a90]">
+                    </p>
+                    <p className="font-mono text-[11px] text-[#557a90]">
                       {item.stock_summary.damaged_qty +
-                        item.stock_summary.under_repair_qty}
+                        item.stock_summary.under_repair_qty}{' '}
+                      dmg/rep
+                    </p>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span
+                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
+                        item.is_active
+                          ? 'bg-[#14b8a6]/15 text-[#0f766e]'
+                          : 'bg-[#eef7fc] text-[#557a90]'
+                      }`}
+                    >
+                      {item.is_active ? 'Active' : 'Inactive'}
+                    </span>
+                  </td>
+                  {canManage && (
+                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openEdit(item)}
+                          className="rounded-md border border-[#bcd8e7] px-2 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] hover:text-[#0f766e] cursor-pointer"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDeleteError(null);
+                            setDeletingItem(item);
+                          }}
+                          className="rounded-md border border-rose-200 px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 cursor-pointer"
+                        >
+                          Delete
+                        </button>
+                      </div>
                     </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
-                          item.is_active
-                            ? 'bg-[#14b8a6]/15 text-[#0f766e]'
-                            : 'bg-[#eef7fc] text-[#557a90]'
-                        }`}
-                      >
-                        {item.is_active ? 'Active' : 'Inactive'}
-                      </span>
-                    </td>
-                    {canManage && (
-                      <td className="px-4 py-3 text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => openEdit(item)}
-                            className="rounded-md border border-[#bcd8e7] px-2.5 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] hover:text-[#0f766e] cursor-pointer"
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setDeleteError(null);
-                              setDeletingItem(item);
-                            }}
-                            className="rounded-md border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 cursor-pointer"
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </td>
-                    )}
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {lastPage > 1 && (
-          <div className="border-t border-[#e1f0f8] px-4 py-3 flex items-center justify-between text-xs text-[#3d637a]">
-            <span>
-              Page {page} of {lastPage}
-            </span>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
-                className="rounded border border-[#bcd8e7] px-2.5 py-1 disabled:opacity-40 cursor-pointer"
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                disabled={page >= lastPage}
-                onClick={() => setPage((p) => p + 1)}
-                className="rounded border border-[#bcd8e7] px-2.5 py-1 disabled:opacity-40 cursor-pointer"
-              >
-                Next
-              </button>
-            </div>
-          </div>
-        )}
+                  )}
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
       </div>
+
+      <PaginationBar page={page} lastPage={lastPage} onPageChange={setPage} />
 
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#041c2c]/60 p-4">
@@ -445,17 +557,56 @@ export function CatalogueTab({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#0a3654] mb-1">
-                    Category
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={form.category}
-                    onChange={(e) => setForm({ ...form, category: e.target.value })}
-                    placeholder="Scaffolding, Props & Shoring..."
-                    className="w-full rounded-lg border border-[#bcd8e7] px-3 py-2 text-sm text-[#082e49] focus:border-[#0d9488] focus:outline-none"
-                  />
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-medium text-[#0a3654]">
+                      Category
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setQuickAddCategory((v) => !v)}
+                      className="text-[11px] font-medium text-[#0f766e] hover:underline cursor-pointer"
+                    >
+                      {quickAddCategory ? 'Cancel' : '+ New'}
+                    </button>
+                  </div>
+
+                  {quickAddCategory ? (
+                    <div className="flex gap-1.5">
+                      <input
+                        type="text"
+                        value={newCategoryName}
+                        onChange={(e) => setNewCategoryName(e.target.value)}
+                        placeholder="Category name"
+                        className="flex-1 min-w-0 rounded-lg border border-[#bcd8e7] px-2.5 py-2 text-sm text-[#082e49] focus:border-[#0d9488] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={creatingCategory || !newCategoryName.trim()}
+                        onClick={handleQuickCreateCategory}
+                        className="rounded-lg bg-[#14b8a6] px-2.5 py-2 text-xs font-semibold text-[#04282b] disabled:opacity-50 cursor-pointer"
+                      >
+                        Add
+                      </button>
+                    </div>
+                  ) : (
+                    <select
+                      required
+                      value={form.category_id}
+                      onChange={(e) =>
+                        setForm({ ...form, category_id: e.target.value })
+                      }
+                      className="w-full rounded-lg border border-[#bcd8e7] bg-white px-3 py-2 text-sm text-[#082e49] focus:border-[#0d9488] focus:outline-none"
+                    >
+                      <option value="" disabled>
+                        Select category
+                      </option>
+                      {categories.map((cat) => (
+                        <option key={cat.id} value={cat.id}>
+                          {cat.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
               </div>
 

@@ -25,7 +25,10 @@ class MaterialResource extends JsonResource
             'id' => $this->id,
             'code' => $this->code,
             'name' => $this->name,
-            'category' => $this->category,
+            'category_id' => $this->category_id,
+            'category' => $this->relationLoaded('materialCategory') && $this->materialCategory
+                ? $this->materialCategory->name
+                : $this->category,
             'specifications' => $this->specifications,
             'unit' => $this->unit,
             'weight_kg' => $this->weight_kg,

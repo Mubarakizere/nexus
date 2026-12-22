@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
+import { PaginationBar } from '@/components/pagination-bar';
 import { useToast } from '@/components/toast-provider';
 import { ApiError, apiRequest } from '@/lib/api';
 import type {
@@ -253,123 +254,162 @@ export function StockTab({
         </div>
       )}
 
-      <div className="rounded-xl border border-[#cbe2ee] bg-white overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-[#cbe2ee] bg-[#f4fafe] text-xs font-mono uppercase text-[#557a90]">
-              <tr>
-                <th className="px-4 py-3">Material</th>
-                <th className="px-4 py-3">Yard / Location</th>
-                <th className="px-4 py-3 text-right">Available</th>
-                <th className="px-4 py-3 text-right">Damaged</th>
-                <th className="px-4 py-3 text-right">Under Repair</th>
-                <th className="px-4 py-3 text-right">Lost</th>
-                <th className="px-4 py-3 text-right">Total</th>
-                {canManage && <th className="px-4 py-3 text-right">Actions</th>}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#e1f0f8]">
-              {loading ? (
-                <tr>
-                  <td
-                    colSpan={canManage ? 8 : 7}
-                    className="px-4 py-8 text-center text-[#557a90]"
-                  >
-                    Loading owned stock...
-                  </td>
-                </tr>
-              ) : rows.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={canManage ? 8 : 7}
-                    className="px-4 py-8 text-center text-[#557a90]"
-                  >
-                    No stock balances found yet. Receive a purchase or record opening stock.
-                  </td>
-                </tr>
-              ) : (
-                rows.map((row) => (
-                  <tr key={row.id} className="hover:bg-[#f4fafe]">
-                    <td className="px-4 py-3">
-                      <p className="font-medium text-[#082e49]">{row.material.name}</p>
-                      <p className="text-xs font-mono text-[#0f766e]">
-                        {row.material.code} · {row.material.unit}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3 text-[#3d637a]">
-                      <span className="font-medium text-[#082e49]">
-                        {row.location.name}
-                      </span>
-                      <span className="ml-1.5 font-mono text-xs text-[#557a90]">
-                        ({row.location.code})
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <span className="font-mono font-semibold text-[#082e49]">
-                        {row.available_qty}
-                      </span>
-                      {row.is_low_stock && (
-                        <span className="ml-1.5 rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-medium text-rose-700">
-                          Low
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono text-xs text-amber-800">
-                      {row.damaged_qty}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono text-xs text-[#3d637a]">
-                      {row.under_repair_qty}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono text-xs text-rose-700">
-                      {row.lost_qty}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono font-medium text-[#082e49]">
-                      {row.total_qty}
-                    </td>
-                    {canManage && (
-                      <td className="px-4 py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => openModal('adjust', row)}
-                          className="rounded-md border border-[#bcd8e7] px-2.5 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
-                        >
-                          Adjust
-                        </button>
-                      </td>
-                    )}
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {lastPage > 1 && (
-          <div className="border-t border-[#e1f0f8] px-4 py-3 flex items-center justify-between text-xs text-[#3d637a]">
-            <span>
-              Page {page} of {lastPage}
-            </span>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
-                className="rounded border border-[#bcd8e7] px-2.5 py-1 disabled:opacity-40 cursor-pointer"
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                disabled={page >= lastPage}
-                onClick={() => setPage((p) => p + 1)}
-                className="rounded border border-[#bcd8e7] px-2.5 py-1 disabled:opacity-40 cursor-pointer"
-              >
-                Next
-              </button>
-            </div>
+      {/* Mobile Cards */}
+      <div className="grid gap-3 md:hidden">
+        {loading ? (
+          <div className="rounded-xl border border-[#cbe2ee] bg-white p-6 text-center text-sm text-[#557a90]">
+            Loading owned stock...
           </div>
+        ) : rows.length === 0 ? (
+          <div className="rounded-xl border border-[#cbe2ee] bg-white p-6 text-center text-sm text-[#557a90]">
+            No stock balances found yet.
+          </div>
+        ) : (
+          rows.map((row) => (
+            <div
+              key={row.id}
+              className="rounded-xl border border-[#cbe2ee] bg-white p-4 space-y-3"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-semibold text-[#082e49] truncate">
+                    {row.material.name}
+                  </p>
+                  <p className="text-xs text-[#557a90]">
+                    <span className="font-mono text-[#0f766e]">{row.material.code}</span>
+                    {' · '}
+                    {row.location.name}
+                  </p>
+                </div>
+                {row.is_low_stock && (
+                  <span className="shrink-0 rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-medium text-rose-700">
+                    Low
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-4 gap-2 text-center border-t border-[#e1f0f8] pt-2.5 text-xs">
+                <div>
+                  <p className="text-[10px] text-[#557a90]">Avail</p>
+                  <p className="font-mono font-semibold text-[#082e49]">
+                    {row.available_qty}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-[#557a90]">Damaged</p>
+                  <p className="font-mono text-[#3d637a]">{row.damaged_qty}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-[#557a90]">Repair</p>
+                  <p className="font-mono text-[#3d637a]">{row.under_repair_qty}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-[#557a90]">Total</p>
+                  <p className="font-mono font-medium text-[#082e49]">{row.total_qty}</p>
+                </div>
+              </div>
+              {canManage && (
+                <div className="flex justify-end border-t border-[#e1f0f8] pt-2.5">
+                  <button
+                    type="button"
+                    onClick={() => openModal('adjust', row)}
+                    className="rounded-md border border-[#bcd8e7] px-3 py-1 text-xs font-medium text-[#0a3654]"
+                  >
+                    Adjust Condition
+                  </button>
+                </div>
+              )}
+            </div>
+          ))
         )}
       </div>
+
+      {/* Desktop Compact Table */}
+      <div className="hidden md:block rounded-xl border border-[#cbe2ee] bg-white overflow-hidden">
+        <table className="w-full table-fixed text-left text-sm">
+          <thead className="border-b border-[#cbe2ee] bg-[#f4fafe] text-xs font-mono uppercase text-[#557a90]">
+            <tr>
+              <th className="w-[30%] px-4 py-3">Material</th>
+              <th className="w-[20%] px-4 py-3">Yard</th>
+              <th className="w-[14%] px-4 py-3 text-right">Available</th>
+              <th className="w-[14%] px-4 py-3 text-right">Dmg / Rep</th>
+              <th className="w-[10%] px-4 py-3 text-right">Total</th>
+              {canManage && <th className="w-[12%] px-4 py-3 text-right">Action</th>}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#e1f0f8]">
+            {loading ? (
+              <tr>
+                <td
+                  colSpan={canManage ? 6 : 5}
+                  className="px-4 py-8 text-center text-[#557a90]"
+                >
+                  Loading owned stock...
+                </td>
+              </tr>
+            ) : rows.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={canManage ? 6 : 5}
+                  className="px-4 py-8 text-center text-[#557a90]"
+                >
+                  No stock balances found yet. Receive a purchase or record opening stock.
+                </td>
+              </tr>
+            ) : (
+              rows.map((row) => (
+                <tr key={row.id} className="hover:bg-[#f4fafe]">
+                  <td className="px-4 py-3">
+                    <p className="font-medium text-[#082e49] truncate">
+                      {row.material.name}
+                    </p>
+                    <p className="text-xs font-mono text-[#0f766e] truncate">
+                      {row.material.code} · {row.material.unit}
+                    </p>
+                  </td>
+                  <td className="px-4 py-3 text-xs text-[#3d637a] truncate">
+                    <span className="font-medium text-[#082e49]">
+                      {row.location.name}
+                    </span>{' '}
+                    <span className="font-mono text-[#557a90]">
+                      ({row.location.code})
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-right whitespace-nowrap">
+                    <span className="font-mono font-semibold text-[#082e49]">
+                      {row.available_qty}
+                    </span>
+                    {row.is_low_stock && (
+                      <span className="ml-1.5 rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-medium text-rose-700">
+                        Low
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-right font-mono text-xs text-[#3d637a] whitespace-nowrap">
+                    {row.damaged_qty + row.under_repair_qty}
+                    {row.lost_qty > 0 ? ` · ${row.lost_qty} lost` : ''}
+                  </td>
+                  <td className="px-4 py-3 text-right font-mono font-medium text-[#082e49]">
+                    {row.total_qty}
+                  </td>
+                  {canManage && (
+                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => openModal('adjust', row)}
+                        className="rounded-md border border-[#bcd8e7] px-2.5 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
+                      >
+                        Adjust
+                      </button>
+                    </td>
+                  )}
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <PaginationBar page={page} lastPage={lastPage} onPageChange={setPage} />
 
       {modalMode && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#041c2c]/60 p-4">

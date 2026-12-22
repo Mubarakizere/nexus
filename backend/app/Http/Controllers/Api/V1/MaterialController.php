@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\MaterialResource;
 use App\Models\Material;
+use App\Models\MaterialCategory;
 use App\Services\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ class MaterialController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = Material::query()
-            ->with('stockBalances')
+            ->with(['stockBalances', 'materialCategory'])
             ->orderBy('name');
 
         if ($search = trim((string) $request->string('search'))) {
@@ -32,7 +33,9 @@ class MaterialController extends Controller
             });
         }
 
-        if ($category = trim((string) $request->string('category'))) {
+        if ($categoryId = $request->integer('category_id')) {
+            $query->where('category_id', $categoryId);
+        } elseif ($category = trim((string) $request->string('category'))) {
             $query->where('category', $category);
         }
 
@@ -43,11 +46,10 @@ class MaterialController extends Controller
         $perPage = min(max((int) $request->integer('per_page', 30), 1), 100);
         $paginator = $query->paginate($perPage);
 
-        $categories = Material::query()
-            ->select('category')
-            ->distinct()
-            ->orderBy('category')
-            ->pluck('category');
+        $categories = MaterialCategory::query()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name']);
 
         return response()->json([
             'data' => MaterialResource::collection($paginator->items())->resolve($request),
@@ -79,7 +81,8 @@ class MaterialController extends Controller
         $validated = $request->validate([
             'code' => ['required', 'string', 'max:50', 'unique:materials,code'],
             'name' => ['required', 'string', 'max:255'],
-            'category' => ['required', 'string', 'max:80'],
+            'category_id' => ['required_without:category', 'nullable', 'integer', 'exists:material_categories,id'],
+            'category' => ['required_without:category_id', 'nullable', 'string', 'max:80'],
             'specifications' => ['nullable', 'string', 'max:2000'],
             'unit' => ['required', 'string', 'max:40'],
             'weight_kg' => ['nullable', 'numeric', 'min:0', 'max:999999'],
@@ -88,6 +91,8 @@ class MaterialController extends Controller
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
 
+        $categoryRecord = $this->resolveCategory($validated);
+
         $photoPath = $request->hasFile('photo')
             ? $request->file('photo')->store('materials', 'public')
             : null;
@@ -95,7 +100,8 @@ class MaterialController extends Controller
         $material = Material::query()->create([
             'code' => strtoupper(trim($validated['code'])),
             'name' => trim($validated['name']),
-            'category' => trim($validated['category']),
+            'category_id' => $categoryRecord->id,
+            'category' => $categoryRecord->name,
             'specifications' => $validated['specifications'] ?? null,
             'unit' => trim($validated['unit']),
             'weight_kg' => $validated['weight_kg'] ?? null,
@@ -104,14 +110,14 @@ class MaterialController extends Controller
             'is_active' => $validated['is_active'] ?? true,
         ]);
 
-        $material->load('stockBalances');
+        $material->load(['stockBalances', 'materialCategory']);
 
         $this->auditLogger->log(
             action: 'material.created',
             summary: sprintf('Created material %s (%s).', $material->name, $material->code),
             auditable: $material,
             newValues: $material->only([
-                'code', 'name', 'category', 'unit', 'weight_kg', 'low_stock_threshold', 'is_active',
+                'code', 'name', 'category_id', 'category', 'unit', 'weight_kg', 'low_stock_threshold', 'is_active',
             ]),
             request: $request,
         );
@@ -127,7 +133,8 @@ class MaterialController extends Controller
         $validated = $request->validate([
             'code' => ['required', 'string', 'max:50', Rule::unique('materials', 'code')->ignore($material->id)],
             'name' => ['required', 'string', 'max:255'],
-            'category' => ['required', 'string', 'max:80'],
+            'category_id' => ['required_without:category', 'nullable', 'integer', 'exists:material_categories,id'],
+            'category' => ['required_without:category_id', 'nullable', 'string', 'max:80'],
             'specifications' => ['nullable', 'string', 'max:2000'],
             'unit' => ['required', 'string', 'max:40'],
             'weight_kg' => ['nullable', 'numeric', 'min:0', 'max:999999'],
@@ -135,14 +142,17 @@ class MaterialController extends Controller
             'is_active' => ['required', 'boolean'],
         ]);
 
+        $categoryRecord = $this->resolveCategory($validated);
+
         $oldValues = $material->only([
-            'code', 'name', 'category', 'specifications', 'unit', 'weight_kg', 'low_stock_threshold', 'is_active',
+            'code', 'name', 'category_id', 'category', 'specifications', 'unit', 'weight_kg', 'low_stock_threshold', 'is_active',
         ]);
 
         $material->update([
             'code' => strtoupper(trim($validated['code'])),
             'name' => trim($validated['name']),
-            'category' => trim($validated['category']),
+            'category_id' => $categoryRecord->id,
+            'category' => $categoryRecord->name,
             'specifications' => $validated['specifications'] ?? null,
             'unit' => trim($validated['unit']),
             'weight_kg' => $validated['weight_kg'] ?? null,
@@ -150,7 +160,7 @@ class MaterialController extends Controller
             'is_active' => $validated['is_active'],
         ]);
 
-        $material->load('stockBalances');
+        $material->load(['stockBalances', 'materialCategory']);
 
         $this->auditLogger->log(
             action: 'material.updated',
@@ -158,7 +168,7 @@ class MaterialController extends Controller
             auditable: $material,
             oldValues: $oldValues,
             newValues: $material->only([
-                'code', 'name', 'category', 'specifications', 'unit', 'weight_kg', 'low_stock_threshold', 'is_active',
+                'code', 'name', 'category_id', 'category', 'specifications', 'unit', 'weight_kg', 'low_stock_threshold', 'is_active',
             ]),
             request: $request,
         );
@@ -167,6 +177,23 @@ class MaterialController extends Controller
             'message' => 'Material updated.',
             'material' => MaterialResource::make($material)->resolve($request),
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     */
+    private function resolveCategory(array $validated): MaterialCategory
+    {
+        if (! empty($validated['category_id'])) {
+            return MaterialCategory::query()->findOrFail((int) $validated['category_id']);
+        }
+
+        $name = trim((string) $validated['category']);
+
+        return MaterialCategory::query()->firstOrCreate(
+            ['name' => $name],
+            ['is_active' => true],
+        );
     }
 
     public function uploadPhoto(Request $request, Material $material): JsonResponse

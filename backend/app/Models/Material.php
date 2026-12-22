@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Material extends Model
@@ -10,6 +11,7 @@ class Material extends Model
     protected $fillable = [
         'code',
         'name',
+        'category_id',
         'category',
         'specifications',
         'unit',
@@ -26,6 +28,11 @@ class Material extends Model
             'low_stock_threshold' => 'integer',
             'is_active' => 'boolean',
         ];
+    }
+
+    public function materialCategory(): BelongsTo
+    {
+        return $this->belongsTo(MaterialCategory::class, 'category_id');
     }
 
     public function stockBalances(): HasMany

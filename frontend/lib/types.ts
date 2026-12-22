@@ -94,10 +94,19 @@ export interface SupplierItem {
   created_at?: string;
 }
 
+export interface MaterialCategoryItem {
+  id: number;
+  name: string;
+  description: string | null;
+  is_active: boolean;
+  materials_count?: number;
+}
+
 export interface MaterialItem {
   id: number;
   code: string;
   name: string;
+  category_id: number | null;
   category: string;
   specifications: string | null;
   unit: string;
