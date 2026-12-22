@@ -19,6 +19,7 @@ cd backend
 composer install
 Copy-Item .env.example .env   # if .env does not exist yet
 php artisan key:generate
+php artisan storage:link
 php artisan migrate --seed
 php artisan serve
 ```

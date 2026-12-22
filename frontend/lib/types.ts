@@ -1,5 +1,7 @@
 export type UserRoleValue = 'admin' | 'manager' | 'sales' | 'store' | 'finance';
 
+export type StockConditionValue = 'available' | 'damaged' | 'under_repair' | 'lost';
+
 export interface RoleOption {
   value: UserRoleValue;
   label: string;
@@ -69,6 +71,147 @@ export interface AuditLogEntry {
   } | null;
 }
 
+export interface LocationItem {
+  id: number;
+  code: string;
+  name: string;
+  address: string | null;
+  notes: string | null;
+  is_active: boolean;
+  created_at?: string;
+}
+
+export interface SupplierItem {
+  id: number;
+  name: string;
+  contact_person: string | null;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  default_terms: string | null;
+  notes: string | null;
+  is_active: boolean;
+  created_at?: string;
+}
+
+export interface MaterialItem {
+  id: number;
+  code: string;
+  name: string;
+  category: string;
+  specifications: string | null;
+  unit: string;
+  weight_kg: number | null;
+  photo_path: string | null;
+  photo_url: string | null;
+  low_stock_threshold: number;
+  is_active: boolean;
+  stock_summary: {
+    available_qty: number;
+    damaged_qty: number;
+    under_repair_qty: number;
+    lost_qty: number;
+    is_low_stock: boolean;
+  };
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface StockBalanceRow {
+  id: number;
+  material: {
+    id: number;
+    code: string;
+    name: string;
+    category: string;
+    unit: string;
+    low_stock_threshold: number;
+    is_active: boolean;
+  };
+  location: {
+    id: number;
+    code: string;
+    name: string;
+  };
+  available_qty: number;
+  damaged_qty: number;
+  under_repair_qty: number;
+  lost_qty: number;
+  total_qty: number;
+  is_low_stock: boolean;
+  updated_at: string | null;
+}
+
+export interface StockMovementItem {
+  id: number;
+  material: {
+    id: number;
+    code: string;
+    name: string;
+    unit: string;
+  };
+  location: {
+    id: number;
+    code: string;
+    name: string;
+  };
+  source_type: 'owned' | 'supplier';
+  movement_type: string;
+  movement_label: string;
+  quantity: number;
+  from_condition: StockConditionValue | null;
+  from_condition_label: string | null;
+  to_condition: StockConditionValue | null;
+  to_condition_label: string | null;
+  reference_type: string | null;
+  reference_id: number | null;
+  reason: string | null;
+  moved_at: string;
+  actor: {
+    id: number;
+    name: string;
+    email: string;
+  } | null;
+}
+
+export interface PurchaseRecord {
+  id: number;
+  reference_no: string;
+  purchase_date: string;
+  currency: string;
+  total_cost: number;
+  notes: string | null;
+  supplier: {
+    id: number;
+    name: string;
+    phone: string | null;
+  };
+  location: {
+    id: number;
+    code: string;
+    name: string;
+  };
+  receiver: {
+    id: number;
+    name: string;
+    email: string;
+  };
+  items: Array<{
+    id: number;
+    material_id: number;
+    material: {
+      id: number;
+      code: string;
+      name: string;
+      unit: string;
+    } | null;
+    quantity: number;
+    unit_cost: number;
+    line_total: number;
+  }>;
+  created_at: string;
+}
+
 export interface PaginationMeta {
   current_page: number;
   last_page: number;
@@ -87,6 +230,13 @@ export interface FoundationOverview {
     active_users: number;
     audit_events_count: number;
     role_breakdown: Record<string, number>;
+    materials_count: number;
+    active_materials_count: number;
+    total_available_units: number;
+    total_damaged_units: number;
+    low_stock_materials_count: number;
+    suppliers_count: number;
+    locations_count: number;
   };
   company_settings: CompanySettings;
   recent_activity: AuditLogEntry[];

@@ -9,6 +9,7 @@ interface NavItem {
   label: string;
   href?: string;
   permission?: string;
+  anyPermissions?: string[];
   badge?: string;
 }
 
@@ -25,7 +26,17 @@ const NAV_GROUPS: NavGroup[] = [
   {
     title: 'Operations',
     items: [
-      { label: 'Materials & Stock', badge: 'Day 2' },
+      {
+        label: 'Materials & Stock',
+        href: '/inventory',
+        anyPermissions: ['manage_catalogue', 'view_catalogue', 'manage_stock', 'view_stock', 'manage_invoices'],
+        badge: 'Live',
+      },
+      {
+        label: 'Suppliers & Yards',
+        href: '/suppliers',
+        anyPermissions: ['manage_catalogue', 'view_catalogue', 'manage_stock', 'view_stock'],
+      },
       { label: 'Customers & Rates', badge: 'Day 3' },
       { label: 'Rental Orders', badge: 'Day 4' },
       { label: 'Packlists & Dispatch', badge: 'Day 5' },
@@ -169,9 +180,18 @@ export function AppShell({
         }`}
       >
         {NAV_GROUPS.map((group) => {
-          const visibleItems = group.items.filter(
-            (item) => !item.permission || hasPermission(item.permission),
-          );
+          const visibleItems = group.items.filter((item) => {
+            if (item.permission && !hasPermission(item.permission)) {
+              return false;
+            }
+            if (
+              item.anyPermissions &&
+              !item.anyPermissions.some((perm) => hasPermission(perm))
+            ) {
+              return false;
+            }
+            return true;
+          });
 
           if (visibleItems.length === 0) {
             return null;

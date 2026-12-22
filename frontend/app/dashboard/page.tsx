@@ -32,8 +32,8 @@ const DAILY_QUESTIONS = [
 
 const ROADMAP_STEPS = [
   { day: 'Day 1', label: 'Foundation, Auth, Roles & Settings', status: 'done' },
-  { day: 'Day 2', label: 'Catalogue, Suppliers & Owned Stock', status: 'next' },
-  { day: 'Day 3', label: 'Customers, Rates & Availability', status: 'pending' },
+  { day: 'Day 2', label: 'Catalogue, Suppliers & Owned Stock', status: 'done' },
+  { day: 'Day 3', label: 'Customers, Rates & Availability', status: 'next' },
   { day: 'Day 4', label: 'Rental Orders & Mixed Sourcing', status: 'pending' },
   { day: 'Day 5', label: 'Proforma, Packlist & Dispatch', status: 'pending' },
   { day: 'Day 6', label: 'Return Inspections & Closing', status: 'pending' },
@@ -74,16 +74,24 @@ export default function DashboardPage() {
   return (
     <AppShell
       title="Operations Workspace"
-      subtitle="Live overview of staff access, billing rules, and system activity."
+      subtitle="Live overview of inventory readiness, staff access, and billing rules."
       actions={
-        hasPermission('manage_users') ? (
+        <div className="flex items-center gap-2">
           <Link
-            href="/settings/users"
-            className="rounded-lg bg-[#0a3654] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0e4d73] transition-colors"
+            href="/inventory"
+            className="rounded-lg bg-[#14b8a6] px-3 py-1.5 text-xs font-semibold text-[#04282b] hover:bg-[#2dd4bf] transition-colors"
           >
-            Manage Staff
+            Open Inventory
           </Link>
-        ) : undefined
+          {hasPermission('manage_users') && (
+            <Link
+              href="/settings/users"
+              className="rounded-lg bg-[#0a3654] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0e4d73] transition-colors"
+            >
+              Manage Staff
+            </Link>
+          )}
+        </div>
       }
     >
       <div className="space-y-6">
@@ -96,27 +104,29 @@ export default function DashboardPage() {
         <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <div className="rounded-xl border border-[#cbe2ee] bg-white p-5">
             <p className="text-xs font-mono uppercase tracking-wider text-[#557a90]">
-              Active Staff
+              Available Yard Units
             </p>
             <p className="mt-2 text-3xl font-semibold tracking-tight text-[#082e49]">
-              {overview ? overview.stats.active_users : '—'}
+              {overview ? overview.stats.total_available_units.toLocaleString() : '—'}
             </p>
             <p className="mt-1 text-xs text-[#557a90]">
               {overview
-                ? `${overview.stats.total_users} total accounts across 5 roles`
-                : 'Loading staff metrics...'}
+                ? `${overview.stats.active_materials_count} active materials across ${overview.stats.locations_count} yards`
+                : 'Loading inventory totals...'}
             </p>
           </div>
 
           <div className="rounded-xl border border-[#cbe2ee] bg-white p-5">
             <p className="text-xs font-mono uppercase tracking-wider text-[#557a90]">
-              Your Access Role
+              Low Stock &amp; Repairs
             </p>
-            <div className="mt-2 flex items-center gap-2">
-              {user && <RoleBadge role={user.role} label={user.role_label} />}
-            </div>
-            <p className="mt-2 text-xs text-[#557a90]">
-              {user ? `${user.permissions.length} active permissions granted` : ''}
+            <p className="mt-2 text-3xl font-semibold tracking-tight text-[#082e49]">
+              {overview ? overview.stats.low_stock_materials_count : '—'}
+            </p>
+            <p className="mt-1 text-xs text-[#557a90]">
+              {overview
+                ? `${overview.stats.total_damaged_units} units damaged / under repair · ${overview.stats.suppliers_count} suppliers`
+                : 'Checking thresholds...'}
             </p>
           </div>
 
@@ -135,13 +145,18 @@ export default function DashboardPage() {
 
           <div className="rounded-xl border border-[#cbe2ee] bg-white p-5">
             <p className="text-xs font-mono uppercase tracking-wider text-[#557a90]">
-              Audit Events Logged
+              Staff &amp; Audit Events
             </p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-[#082e49]">
-              {overview ? overview.stats.audit_events_count : '—'}
-            </p>
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <span className="text-3xl font-semibold tracking-tight text-[#082e49]">
+                {overview ? overview.stats.active_users : '—'}
+              </span>
+              {user && <RoleBadge role={user.role} label={user.role_label} />}
+            </div>
             <p className="mt-1 text-xs text-[#557a90]">
-              Auth, staff &amp; company rule changes tracked
+              {overview
+                ? `${overview.stats.audit_events_count} audit events logged`
+                : 'Loading staff metrics...'}
             </p>
           </div>
         </section>
@@ -250,7 +265,7 @@ export default function DashboardPage() {
               <h2 className="text-base font-semibold text-[#082e49]">
                 10-Day Delivery Roadmap
               </h2>
-              <span className="font-mono text-xs text-[#557a90]">1 / 10 Complete</span>
+              <span className="font-mono text-xs text-[#557a90]">2 / 10 Complete</span>
             </div>
             <div className="space-y-2">
               {ROADMAP_STEPS.map((step) => (

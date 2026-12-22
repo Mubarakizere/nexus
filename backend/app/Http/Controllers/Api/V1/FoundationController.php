@@ -7,6 +7,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\AuditLogResource;
 use App\Models\AuditLog;
 use App\Models\CompanySetting;
+use App\Models\Location;
+use App\Models\Material;
+use App\Models\StockBalance;
+use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -43,12 +47,27 @@ class FoundationController extends Controller
             )->resolve($request)
             : [];
 
+        $lowStockMaterialsCount = Material::query()
+            ->where('is_active', true)
+            ->withSum('stockBalances as available_total', 'available_qty')
+            ->get()
+            ->filter(fn (Material $m) => (int) ($m->available_total ?? 0) <= $m->low_stock_threshold)
+            ->count();
+
         return response()->json([
             'stats' => [
                 'total_users' => User::query()->count(),
                 'active_users' => User::query()->where('is_active', true)->count(),
                 'audit_events_count' => AuditLog::query()->count(),
                 'role_breakdown' => $roleCounts,
+                'materials_count' => Material::query()->count(),
+                'active_materials_count' => Material::query()->where('is_active', true)->count(),
+                'total_available_units' => (int) StockBalance::query()->sum('available_qty'),
+                'total_damaged_units' => (int) StockBalance::query()->sum('damaged_qty')
+                    + (int) StockBalance::query()->sum('under_repair_qty'),
+                'low_stock_materials_count' => $lowStockMaterialsCount,
+                'suppliers_count' => Supplier::query()->where('is_active', true)->count(),
+                'locations_count' => Location::query()->where('is_active', true)->count(),
             ],
             'company_settings' => CompanySetting::current(),
             'recent_activity' => $recentActivity,

@@ -4,6 +4,11 @@ use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CompanySettingController;
 use App\Http\Controllers\Api\V1\FoundationController;
+use App\Http\Controllers\Api\V1\LocationController;
+use App\Http\Controllers\Api\V1\MaterialController;
+use App\Http\Controllers\Api\V1\PurchaseController;
+use App\Http\Controllers\Api\V1\StockController;
+use App\Http\Controllers\Api\V1\SupplierController;
 use App\Http\Controllers\Api\V1\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -29,6 +34,37 @@ Route::prefix('v1')->group(function () {
 
         Route::middleware('role:admin,manager')->group(function () {
             Route::get('/audit-logs', [AuditLogController::class, 'index']);
+        });
+
+        Route::middleware('role:admin,manager,store,sales')->group(function () {
+            Route::get('/locations', [LocationController::class, 'index']);
+            Route::get('/suppliers', [SupplierController::class, 'index']);
+            Route::get('/materials', [MaterialController::class, 'index']);
+            Route::get('/materials/{material}', [MaterialController::class, 'show']);
+            Route::get('/stock', [StockController::class, 'index']);
+            Route::get('/stock/movements', [StockController::class, 'movements']);
+        });
+
+        Route::middleware('role:admin,manager,store,finance')->group(function () {
+            Route::get('/purchases', [PurchaseController::class, 'index']);
+        });
+
+        Route::middleware('role:admin,manager,store')->group(function () {
+            Route::post('/locations', [LocationController::class, 'store']);
+            Route::put('/locations/{location}', [LocationController::class, 'update']);
+
+            Route::post('/suppliers', [SupplierController::class, 'store']);
+            Route::put('/suppliers/{supplier}', [SupplierController::class, 'update']);
+
+            Route::post('/materials', [MaterialController::class, 'store']);
+            Route::put('/materials/{material}', [MaterialController::class, 'update']);
+            Route::post('/materials/{material}/photo', [MaterialController::class, 'uploadPhoto']);
+
+            Route::post('/stock/opening', [StockController::class, 'recordOpening']);
+            Route::post('/stock/adjust', [StockController::class, 'adjust']);
+            Route::post('/stock/transfer', [StockController::class, 'transfer']);
+
+            Route::post('/purchases', [PurchaseController::class, 'store']);
         });
     });
 });

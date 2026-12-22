@@ -1,0 +1,109 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Models\Location;
+use App\Services\AuditLogger;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class LocationController extends Controller
+{
+    public function __construct(private readonly AuditLogger $auditLogger)
+    {
+    }
+
+    public function index(Request $request): JsonResponse
+    {
+        $query = Location::query()->orderBy('name');
+
+        if ($search = trim((string) $request->string('search'))) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('code', 'like', "%{$search}%")
+                    ->orWhere('address', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('is_active')) {
+            $query->where('is_active', $request->boolean('is_active'));
+        }
+
+        $perPage = min(max((int) $request->integer('per_page', 50), 1), 100);
+        $paginator = $query->paginate($perPage);
+
+        return response()->json([
+            'data' => $paginator->items(),
+            'meta' => $this->paginationMeta($paginator),
+        ]);
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'code' => ['required', 'string', 'max:30', 'unique:locations,code'],
+            'name' => ['required', 'string', 'max:255'],
+            'address' => ['nullable', 'string', 'max:1000'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+            'is_active' => ['sometimes', 'boolean'],
+        ]);
+
+        $location = Location::query()->create([
+            'code' => strtoupper(trim($validated['code'])),
+            'name' => trim($validated['name']),
+            'address' => $validated['address'] ?? null,
+            'notes' => $validated['notes'] ?? null,
+            'is_active' => $validated['is_active'] ?? true,
+        ]);
+
+        $this->auditLogger->log(
+            action: 'location.created',
+            summary: sprintf('Created location %s (%s).', $location->name, $location->code),
+            auditable: $location,
+            newValues: $location->only(['code', 'name', 'address', 'is_active']),
+            request: $request,
+        );
+
+        return response()->json([
+            'message' => 'Location created.',
+            'location' => $location,
+        ], 201);
+    }
+
+    public function update(Request $request, Location $location): JsonResponse
+    {
+        $validated = $request->validate([
+            'code' => ['required', 'string', 'max:30', Rule::unique('locations', 'code')->ignore($location->id)],
+            'name' => ['required', 'string', 'max:255'],
+            'address' => ['nullable', 'string', 'max:1000'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        $oldValues = $location->only(['code', 'name', 'address', 'notes', 'is_active']);
+
+        $location->update([
+            'code' => strtoupper(trim($validated['code'])),
+            'name' => trim($validated['name']),
+            'address' => $validated['address'] ?? null,
+            'notes' => $validated['notes'] ?? null,
+            'is_active' => $validated['is_active'],
+        ]);
+
+        $this->auditLogger->log(
+            action: 'location.updated',
+            summary: sprintf('Updated location %s (%s).', $location->name, $location->code),
+            auditable: $location,
+            oldValues: $oldValues,
+            newValues: $location->only(['code', 'name', 'address', 'notes', 'is_active']),
+            request: $request,
+        );
+
+        return response()->json([
+            'message' => 'Location updated.',
+            'location' => $location->fresh(),
+        ]);
+    }
+}
