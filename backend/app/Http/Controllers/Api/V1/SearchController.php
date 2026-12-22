@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\Customer;
+use App\Models\JobSite;
 use App\Models\Location;
 use App\Models\Material;
 use App\Models\MaterialCategory;
 use App\Models\Purchase;
+use App\Models\RatePlan;
 use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\User;
@@ -180,6 +183,82 @@ class SearchController extends Controller
 
             if ($purchases !== []) {
                 $groups[] = ['key' => 'purchases', 'label' => 'Purchases', 'items' => $purchases];
+            }
+        }
+
+        if ($user->hasPermission('manage_customers') || $user->hasPermission('manage_orders') || $user->hasPermission('view_orders')) {
+            $customers = Customer::query()
+                ->withCount('jobSites')
+                ->where(function ($q) use ($query) {
+                    $q->where('name', 'like', "%{$query}%")
+                        ->orWhere('contact_person', 'like', "%{$query}%")
+                        ->orWhere('phone', 'like', "%{$query}%")
+                        ->orWhere('email', 'like', "%{$query}%");
+                })
+                ->orderBy('name')
+                ->limit(self::PER_GROUP_LIMIT)
+                ->get()
+                ->map(fn (Customer $c) => [
+                    'id' => $c->id,
+                    'title' => $c->name,
+                    'subtitle' => collect([$c->contact_person, $c->phone])->filter()->implode(' · ') ?: 'Customer',
+                    'meta' => sprintf('%d sites', $c->job_sites_count),
+                    'href' => '/customers',
+                ])
+                ->all();
+
+            if ($customers !== []) {
+                $groups[] = ['key' => 'customers', 'label' => 'Customers', 'items' => $customers];
+            }
+
+            $jobSites = JobSite::query()
+                ->with('customer:id,name')
+                ->where(function ($q) use ($query) {
+                    $q->where('site_name', 'like', "%{$query}%")
+                        ->orWhere('address', 'like', "%{$query}%")
+                        ->orWhere('site_contact', 'like', "%{$query}%");
+                })
+                ->orderBy('site_name')
+                ->limit(self::PER_GROUP_LIMIT)
+                ->get()
+                ->map(fn (JobSite $js) => [
+                    'id' => $js->id,
+                    'title' => $js->site_name,
+                    'subtitle' => $js->customer?->name ?: 'Job site',
+                    'meta' => $js->is_active ? 'Active' : 'Inactive',
+                    'href' => '/customers',
+                ])
+                ->all();
+
+            if ($jobSites !== []) {
+                $groups[] = ['key' => 'job_sites', 'label' => 'Job Sites', 'items' => $jobSites];
+            }
+        }
+
+        if ($canViewCatalogueOrStock || $user->hasPermission('manage_orders') || $user->hasPermission('view_orders')) {
+            $ratePlans = RatePlan::query()
+                ->with('material:id,code,name,unit')
+                ->where(function ($q) use ($query) {
+                    $q->where('name', 'like', "%{$query}%")
+                        ->orWhere('period_type', 'like', "%{$query}%")
+                        ->orWhereHas('material', fn ($m) => $m
+                            ->where('name', 'like', "%{$query}%")
+                            ->orWhere('code', 'like', "%{$query}%"));
+                })
+                ->orderBy('id')
+                ->limit(self::PER_GROUP_LIMIT)
+                ->get()
+                ->map(fn (RatePlan $rp) => [
+                    'id' => $rp->id,
+                    'title' => $rp->material?->name ?? 'Rate plan',
+                    'subtitle' => sprintf('%s · %s', $rp->period_type->label(), $rp->name ?: ($rp->applicable_unit ?: ($rp->material?->unit ?? 'Unit'))),
+                    'meta' => sprintf('%s %s', number_format($rp->rate_amount), $rp->currency),
+                    'href' => '/rates',
+                ])
+                ->all();
+
+            if ($ratePlans !== []) {
+                $groups[] = ['key' => 'rate_plans', 'label' => 'Rate Plans', 'items' => $ratePlans];
             }
         }
 

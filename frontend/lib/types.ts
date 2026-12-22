@@ -246,6 +246,9 @@ export interface FoundationOverview {
     low_stock_materials_count: number;
     suppliers_count: number;
     locations_count: number;
+    customers_count: number;
+    job_sites_count: number;
+    rate_plans_count: number;
   };
   company_settings: CompanySettings;
   recent_activity: AuditLogEntry[];
@@ -258,6 +261,9 @@ export type GlobalSearchGroupKey =
   | 'locations'
   | 'movements'
   | 'purchases'
+  | 'customers'
+  | 'job_sites'
+  | 'rate_plans'
   | 'users'
   | 'audit_logs';
 
@@ -279,4 +285,142 @@ export interface GlobalSearchResponse {
   query: string;
   total: number;
   groups: GlobalSearchGroup[];
+}
+
+export type RatePeriodTypeValue = 'daily' | 'weekly' | 'monthly' | 'custom';
+
+export interface CustomerItem {
+  id: number;
+  name: string;
+  contact_person: string | null;
+  phone: string | null;
+  email: string | null;
+  billing_address: string | null;
+  tax_id: string | null;
+  notes: string | null;
+  is_active: boolean;
+  job_sites_count?: number;
+  stock_reservations_count?: number;
+  job_sites?: JobSiteItem[];
+  stock_reservations?: StockReservationItem[];
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface JobSiteItem {
+  id: number;
+  customer_id: number;
+  customer?: { id: number; name: string } | null;
+  site_name: string;
+  address: string | null;
+  site_contact: string | null;
+  phone: string | null;
+  delivery_notes: string | null;
+  is_active: boolean;
+  created_at?: string;
+}
+
+export interface RatePlanItem {
+  id: number;
+  material_id: number;
+  material: {
+    id: number;
+    code: string;
+    name: string;
+    unit: string;
+    category: string;
+    is_active: boolean;
+  } | null;
+  name: string | null;
+  period_type: RatePeriodTypeValue;
+  period_label: string;
+  custom_days: number | null;
+  rate_amount: number;
+  currency: string;
+  effective_from: string | null;
+  effective_to: string | null;
+  applicable_unit: string | null;
+  is_active: boolean;
+  notes: string | null;
+}
+
+export interface AvailabilityLocationRow {
+  location_id: number;
+  location_code: string;
+  location_name: string;
+  available_qty: number;
+}
+
+export interface AvailabilityReservationRow {
+  id: number;
+  rental_order_id: number | null;
+  reference_code: string;
+  customer_name: string | null;
+  job_site_name: string | null;
+  location_code: string | null;
+  start_date: string;
+  end_date: string;
+  allocated_qty: number;
+  returned_qty: number;
+  unreturned_qty: number;
+  status: string;
+}
+
+export interface AvailabilityRateSummary {
+  id: number;
+  name: string | null;
+  period_type: RatePeriodTypeValue;
+  period_label: string;
+  custom_days: number | null;
+  rate_amount: number;
+  currency: string;
+  applicable_unit: string;
+}
+
+export interface AvailabilityMaterialRow {
+  material: {
+    id: number;
+    code: string;
+    name: string;
+    category: string;
+    unit: string;
+    is_active: boolean;
+    low_stock_threshold: number;
+  };
+  start_date: string;
+  end_date: string;
+  owned_total_rentable: number;
+  reserved_or_out: number;
+  available_for_dates: number;
+  requested_qty?: number;
+  shortfall_qty?: number;
+  unavailable_breakdown: {
+    damaged_qty: number;
+    under_repair_qty: number;
+    lost_qty: number;
+  };
+  locations: AvailabilityLocationRow[];
+  overlapping_reservations: AvailabilityReservationRow[];
+  rate_plans: AvailabilityRateSummary[];
+}
+
+export interface StockReservationItem {
+  id: number;
+  material_id: number;
+  material?: { id: number; code: string; name: string; unit: string } | null;
+  location_id: number | null;
+  location?: { id: number; code: string; name: string } | null;
+  customer_id: number | null;
+  customer?: { id: number; name: string } | null;
+  job_site_id: number | null;
+  job_site?: { id: number; site_name: string } | null;
+  rental_order_id: number | null;
+  reference_code: string;
+  start_date: string;
+  end_date: string;
+  allocated_qty: number;
+  returned_qty: number;
+  unreturned_qty: number;
+  status: string;
+  notes: string | null;
 }

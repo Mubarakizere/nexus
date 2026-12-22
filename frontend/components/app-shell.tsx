@@ -38,7 +38,23 @@ const NAV_GROUPS: NavGroup[] = [
         href: '/suppliers',
         anyPermissions: ['manage_catalogue', 'view_catalogue', 'manage_stock', 'view_stock'],
       },
-      { label: 'Customers', badge: 'Day 3' },
+      {
+        label: 'Customers',
+        href: '/customers',
+        anyPermissions: ['manage_customers', 'manage_orders', 'view_orders', 'view_reports'],
+      },
+      {
+        label: 'Rates & Dates',
+        href: '/rates',
+        anyPermissions: [
+          'manage_catalogue',
+          'view_catalogue',
+          'manage_stock',
+          'view_stock',
+          'manage_orders',
+          'view_orders',
+        ],
+      },
       { label: 'Orders', badge: 'Day 4' },
       { label: 'Dispatch', badge: 'Day 5' },
       { label: 'Returns', badge: 'Day 6' },
@@ -191,7 +207,7 @@ export function AppShell({
       </div>
 
       <nav
-        className={`flex-1 px-3 py-3 space-y-3 ${
+        className={`flex-1 px-3 py-2.5 space-y-2.5 ${
           scrollable ? 'overflow-y-auto' : 'overflow-hidden'
         }`}
       >

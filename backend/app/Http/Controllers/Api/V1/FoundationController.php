@@ -7,8 +7,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\AuditLogResource;
 use App\Models\AuditLog;
 use App\Models\CompanySetting;
+use App\Models\Customer;
+use App\Models\JobSite;
 use App\Models\Location;
 use App\Models\Material;
+use App\Models\RatePlan;
 use App\Models\StockBalance;
 use App\Models\Supplier;
 use App\Models\User;
@@ -68,6 +71,9 @@ class FoundationController extends Controller
                 'low_stock_materials_count' => $lowStockMaterialsCount,
                 'suppliers_count' => Supplier::query()->where('is_active', true)->count(),
                 'locations_count' => Location::query()->where('is_active', true)->count(),
+                'customers_count' => Customer::query()->where('is_active', true)->count(),
+                'job_sites_count' => JobSite::query()->where('is_active', true)->count(),
+                'rate_plans_count' => RatePlan::query()->where('is_active', true)->count(),
             ],
             'company_settings' => CompanySetting::current(),
             'recent_activity' => $recentActivity,

@@ -49,4 +49,14 @@ class Material extends Model
     {
         return $this->hasMany(PurchaseItem::class);
     }
+
+    public function ratePlans(): HasMany
+    {
+        return $this->hasMany(RatePlan::class);
+    }
+
+    public function stockReservations(): HasMany
+    {
+        return $this->hasMany(StockReservation::class);
+    }
 }

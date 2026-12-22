@@ -149,6 +149,18 @@ export default function DashboardPage() {
               >
                 Suppliers &amp; Yards →
               </Link>
+              <Link
+                href="/customers"
+                className="rounded-lg border border-[#d6eaf5] bg-[#f4fafe] px-3.5 py-3 text-xs font-semibold text-[#082e49] hover:border-[#0d9488] transition-colors"
+              >
+                Customers &amp; Sites →
+              </Link>
+              <Link
+                href="/rates?tab=availability"
+                className="rounded-lg border border-[#d6eaf5] bg-[#f4fafe] px-3.5 py-3 text-xs font-semibold text-[#082e49] hover:border-[#0d9488] transition-colors"
+              >
+                Rates &amp; Availability →
+              </Link>
               {hasPermission('manage_users') && (
                 <Link
                   href="/settings/users"

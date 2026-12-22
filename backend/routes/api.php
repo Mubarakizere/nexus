@@ -2,14 +2,19 @@
 
 use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\AvailabilityController;
 use App\Http\Controllers\Api\V1\CompanySettingController;
+use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\FoundationController;
+use App\Http\Controllers\Api\V1\JobSiteController;
 use App\Http\Controllers\Api\V1\LocationController;
 use App\Http\Controllers\Api\V1\MaterialCategoryController;
 use App\Http\Controllers\Api\V1\MaterialController;
 use App\Http\Controllers\Api\V1\PurchaseController;
+use App\Http\Controllers\Api\V1\RatePlanController;
 use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\StockController;
+use App\Http\Controllers\Api\V1\StockReservationController;
 use App\Http\Controllers\Api\V1\SupplierController;
 use App\Http\Controllers\Api\V1\UserController;
 use Illuminate\Support\Facades\Route;
@@ -77,6 +82,38 @@ Route::prefix('v1')->group(function () {
             Route::post('/stock/transfer', [StockController::class, 'transfer']);
 
             Route::post('/purchases', [PurchaseController::class, 'store']);
+        });
+
+        Route::middleware('role:admin,manager,sales,store,finance')->group(function () {
+            Route::get('/customers', [CustomerController::class, 'index']);
+            Route::get('/customers/{customer}', [CustomerController::class, 'show']);
+            Route::get('/job-sites', [JobSiteController::class, 'index']);
+            Route::get('/rate-plans', [RatePlanController::class, 'index']);
+            Route::get('/availability', [AvailabilityController::class, 'index']);
+            Route::get('/stock-reservations', [StockReservationController::class, 'index']);
+        });
+
+        Route::middleware('role:admin,manager,sales')->group(function () {
+            Route::post('/customers', [CustomerController::class, 'store']);
+            Route::put('/customers/{customer}', [CustomerController::class, 'update']);
+            Route::delete('/customers/{customer}', [CustomerController::class, 'destroy']);
+
+            Route::post('/customers/{customer}/job-sites', [JobSiteController::class, 'store']);
+            Route::post('/job-sites', [JobSiteController::class, 'store']);
+            Route::put('/job-sites/{jobSite}', [JobSiteController::class, 'update']);
+            Route::delete('/job-sites/{jobSite}', [JobSiteController::class, 'destroy']);
+
+            Route::post('/stock-reservations', [StockReservationController::class, 'store']);
+        });
+
+        Route::middleware('role:admin,manager,sales,store')->group(function () {
+            Route::patch('/stock-reservations/{stockReservation}', [StockReservationController::class, 'update']);
+        });
+
+        Route::middleware('role:admin,manager')->group(function () {
+            Route::post('/rate-plans', [RatePlanController::class, 'store']);
+            Route::put('/rate-plans/{ratePlan}', [RatePlanController::class, 'update']);
+            Route::delete('/rate-plans/{ratePlan}', [RatePlanController::class, 'destroy']);
         });
     });
 });

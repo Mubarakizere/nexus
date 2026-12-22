@@ -2,12 +2,17 @@
 
 namespace Database\Seeders;
 
+use App\Enums\RatePeriodType;
 use App\Enums\StockCondition;
 use App\Enums\UserRole;
 use App\Models\CompanySetting;
+use App\Models\Customer;
+use App\Models\JobSite;
 use App\Models\Location;
 use App\Models\Material;
 use App\Models\MaterialCategory;
+use App\Models\RatePlan;
+use App\Models\StockReservation;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Services\StockService;
@@ -221,6 +226,135 @@ class DatabaseSeeder extends Seeder
                     reason: 'Initial yard inventory count',
                     actor: $admin,
                 );
+            }
+        }
+
+        $horizon = Customer::query()->firstOrCreate(
+            ['name' => 'Horizon Civil Builders Ltd'],
+            [
+                'contact_person' => 'Patrick Habimana',
+                'phone' => '+250 788 410 510',
+                'email' => 'procurement@horizoncivil.rw',
+                'billing_address' => 'KN 4 Ave, Nyarugenge, Kigali',
+                'tax_id' => '102938475',
+                'notes' => 'Commercial building & bridge formwork contractor',
+                'is_active' => true,
+            ],
+        );
+
+        $horizonSite = JobSite::query()->firstOrCreate(
+            ['customer_id' => $horizon->id, 'site_name' => 'Kigali Heights Annex'],
+            [
+                'address' => 'KG 7 Ave, Kimihurura',
+                'site_contact' => 'Eric Niyonzima',
+                'phone' => '+250 788 410 512',
+                'delivery_notes' => 'Gate 2 unloading between 07:00 and 16:00',
+                'is_active' => true,
+            ],
+        );
+
+        JobSite::query()->firstOrCreate(
+            ['customer_id' => $horizon->id, 'site_name' => 'Nyarutarama Civic Center'],
+            [
+                'address' => 'KG 9 Ave, Nyarutarama',
+                'site_contact' => 'Claudine Mukamana',
+                'phone' => '+250 788 410 519',
+                'is_active' => true,
+            ],
+        );
+
+        $silverback = Customer::query()->firstOrCreate(
+            ['name' => 'Silverback Engineering Rwanda'],
+            [
+                'contact_person' => 'Emmanuel Nshuti',
+                'phone' => '+250 788 612 900',
+                'email' => 'siteops@silverbackeng.rw',
+                'billing_address' => 'KK 15 Rd, Kicukiro',
+                'tax_id' => '104512908',
+                'is_active' => true,
+            ],
+        );
+
+        $silverbackSite = JobSite::query()->firstOrCreate(
+            ['customer_id' => $silverback->id, 'site_name' => 'Kicukiro Commercial Hub'],
+            [
+                'address' => 'KK 18 Ave, Kicukiro',
+                'site_contact' => 'Bosco Karemera',
+                'phone' => '+250 788 612 905',
+                'is_active' => true,
+            ],
+        );
+
+        if (RatePlan::query()->count() === 0) {
+            $starterRates = [
+                'FRM-H170' => [1800, 10500, 38000],
+                'FRM-CUPL' => [900, 5200, 18500],
+                'PRP-350' => [700, 4000, 14000],
+                'PRP-450' => [950, 5500, 19500],
+                'FWK-H20' => [1200, 7000, 25000],
+                'ACC-CLMP' => [250, 1400, 5000],
+            ];
+
+            foreach ($starterRates as $code => [$daily, $weekly, $monthly]) {
+                $material = Material::query()->where('code', $code)->first();
+                if (! $material) {
+                    continue;
+                }
+
+                foreach ([
+                    [RatePeriodType::Daily, 'Standard Daily', $daily],
+                    [RatePeriodType::Weekly, 'Standard Weekly', $weekly],
+                    [RatePeriodType::Monthly, 'Standard Monthly', $monthly],
+                ] as [$period, $label, $amount]) {
+                    RatePlan::query()->create([
+                        'material_id' => $material->id,
+                        'name' => $label,
+                        'period_type' => $period,
+                        'rate_amount' => $amount,
+                        'currency' => 'RWF',
+                        'applicable_unit' => $material->unit,
+                        'is_active' => true,
+                    ]);
+                }
+            }
+        }
+
+        if (StockReservation::query()->count() === 0 && $admin) {
+            $frame = Material::query()->where('code', 'FRM-H170')->first();
+            $prop = Material::query()->where('code', 'PRP-350')->first();
+
+            if ($frame) {
+                StockReservation::query()->create([
+                    'material_id' => $frame->id,
+                    'location_id' => $mainYard->id,
+                    'customer_id' => $horizon->id,
+                    'job_site_id' => $horizonSite->id,
+                    'reference_code' => 'HOLD-001',
+                    'start_date' => now()->toDateString(),
+                    'end_date' => now()->addDays(5)->toDateString(),
+                    'allocated_qty' => 45,
+                    'returned_qty' => 15,
+                    'status' => 'partially_returned',
+                    'notes' => 'Phase 1 facade bay — 15 sets returned early',
+                    'created_by' => $admin->id,
+                ]);
+            }
+
+            if ($prop) {
+                StockReservation::query()->create([
+                    'material_id' => $prop->id,
+                    'location_id' => $mainYard->id,
+                    'customer_id' => $silverback->id,
+                    'job_site_id' => $silverbackSite->id,
+                    'reference_code' => 'HOLD-002',
+                    'start_date' => now()->addDay()->toDateString(),
+                    'end_date' => now()->addDays(10)->toDateString(),
+                    'allocated_qty' => 80,
+                    'returned_qty' => 0,
+                    'status' => 'confirmed',
+                    'notes' => 'Slab shoring schedule',
+                    'created_by' => $admin->id,
+                ]);
             }
         }
     }
