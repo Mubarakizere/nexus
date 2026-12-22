@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell';
 import { useAuth } from '@/components/auth-provider';
 import { CatalogueTab } from '@/components/inventory/catalogue-tab';
@@ -19,7 +20,18 @@ import type {
 
 type InventoryTab = 'catalogue' | 'categories' | 'stock' | 'purchases' | 'movements';
 
-export default function InventoryPage() {
+const VALID_INVENTORY_TABS: InventoryTab[] = [
+  'catalogue',
+  'categories',
+  'stock',
+  'purchases',
+  'movements',
+];
+
+function InventoryContent() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { user, companySettings, hasPermission } = useAuth();
 
   const canManageCatalogue = hasPermission('manage_catalogue');
@@ -35,7 +47,27 @@ export default function InventoryPage() {
       ? 'purchases'
       : 'catalogue';
 
-  const [activeTab, setActiveTab] = useState<InventoryTab>(defaultTab);
+  const tabParam = searchParams.get('tab');
+  const urlTab: InventoryTab | null =
+    tabParam && VALID_INVENTORY_TABS.includes(tabParam as InventoryTab)
+      ? (tabParam as InventoryTab)
+      : null;
+
+  const [tabOverride, setTabOverride] = useState<{
+    urlParam: string | null;
+    tab: InventoryTab;
+  } | null>(null);
+
+  const activeTab: InventoryTab =
+    tabOverride && tabOverride.urlParam === tabParam
+      ? tabOverride.tab
+      : urlTab ?? defaultTab;
+
+  const setActiveTab = (nextTab: InventoryTab) => {
+    setTabOverride({ urlParam: tabParam, tab: nextTab });
+    router.replace(`${pathname}?tab=${nextTab}`, { scroll: false });
+  };
+
   const [refreshSignal, setRefreshSignal] = useState(0);
 
   const [locations, setLocations] = useState<LocationItem[]>([]);
@@ -166,5 +198,21 @@ export default function InventoryPage() {
         </div>
       )}
     </AppShell>
+  );
+}
+
+export default function InventoryPage() {
+  return (
+    <Suspense
+      fallback={
+        <AppShell title="Inventory">
+          <div className="rounded-xl border border-[#cbe2ee] bg-white p-6 text-sm text-[#557a90]">
+            Loading inventory workspace...
+          </div>
+        </AppShell>
+      }
+    >
+      <InventoryContent />
+    </Suspense>
   );
 }

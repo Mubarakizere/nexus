@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { AppShell, RoleBadge } from '@/components/app-shell';
+import { DashboardGlobalSearch } from '@/components/global-search';
 import { useAuth } from '@/components/auth-provider';
 import { apiRequest } from '@/lib/api';
 import type { FoundationOverview } from '@/lib/types';
@@ -63,6 +64,8 @@ export default function DashboardPage() {
             {loadError}
           </div>
         )}
+
+        <DashboardGlobalSearch />
 
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="rounded-xl border border-[#cbe2ee] bg-white p-5">

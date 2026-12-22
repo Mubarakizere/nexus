@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/components/auth-provider';
+import { SpotlightSearchModal } from '@/components/global-search';
 import { useToast } from '@/components/toast-provider';
 
 interface NavItem {
@@ -103,6 +104,7 @@ export function AppShell({
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const accountMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -110,6 +112,18 @@ export function AppShell({
       router.replace('/login');
     }
   }, [isLoading, user, router]);
+
+  useEffect(() => {
+    const handleGlobalKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+
+    window.addEventListener('keydown', handleGlobalKey);
+    return () => window.removeEventListener('keydown', handleGlobalKey);
+  }, []);
 
   useEffect(() => {
     if (!accountMenuOpen) return;
@@ -325,7 +339,30 @@ export function AppShell({
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                title="Global search (Ctrl+K)"
+                aria-label="Global search"
+                className="inline-flex items-center gap-2 rounded-lg border border-[#cbe2ee] bg-[#eef7fc] px-2.5 py-1.5 text-xs font-medium text-[#3d637a] hover:border-[#0d9488] hover:text-[#082e49] transition-colors cursor-pointer"
+              >
+                <svg
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  className="h-3.5 w-3.5 text-[#0d9488]"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                >
+                  <circle cx="7" cy="7" r="4.5" />
+                  <path d="M10.5 10.5L14 14" strokeLinecap="round" />
+                </svg>
+                <span className="hidden sm:inline">Search</span>
+                <kbd className="hidden md:inline-flex items-center rounded border border-[#bcd8e7] bg-white px-1.5 py-0.5 font-mono text-[10px] text-[#557a90]">
+                  Ctrl K
+                </kbd>
+              </button>
+
               {companySettings && (
                 <Link
                   href="/settings/company"
@@ -459,6 +496,8 @@ export function AppShell({
           {children}
         </main>
       </div>
+
+      {searchOpen && <SpotlightSearchModal onClose={() => setSearchOpen(false)} />}
     </div>
   );
 }

@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\LocationController;
 use App\Http\Controllers\Api\V1\MaterialCategoryController;
 use App\Http\Controllers\Api\V1\MaterialController;
 use App\Http\Controllers\Api\V1\PurchaseController;
+use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\StockController;
 use App\Http\Controllers\Api\V1\SupplierController;
 use App\Http\Controllers\Api\V1\UserController;
@@ -24,6 +25,7 @@ Route::prefix('v1')->group(function () {
 
         Route::get('/roles', [FoundationController::class, 'roles']);
         Route::get('/foundation/overview', [FoundationController::class, 'overview']);
+        Route::get('/search', SearchController::class);
         Route::get('/company-settings', [CompanySettingController::class, 'show']);
 
         Route::middleware('role:admin')->group(function () {

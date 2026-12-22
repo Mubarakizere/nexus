@@ -250,3 +250,33 @@ export interface FoundationOverview {
   company_settings: CompanySettings;
   recent_activity: AuditLogEntry[];
 }
+
+export type GlobalSearchGroupKey =
+  | 'materials'
+  | 'categories'
+  | 'suppliers'
+  | 'locations'
+  | 'movements'
+  | 'purchases'
+  | 'users'
+  | 'audit_logs';
+
+export interface GlobalSearchItem {
+  id: number;
+  title: string;
+  subtitle: string;
+  meta: string;
+  href: string;
+}
+
+export interface GlobalSearchGroup {
+  key: GlobalSearchGroupKey;
+  label: string;
+  items: GlobalSearchItem[];
+}
+
+export interface GlobalSearchResponse {
+  query: string;
+  total: number;
+  groups: GlobalSearchGroup[];
+}

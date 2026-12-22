@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { FormEvent, useEffect, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { FormEvent, Suspense, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell';
 import { useAuth } from '@/components/auth-provider';
 import { ConfirmDeleteModal } from '@/components/confirm-delete-modal';
@@ -11,13 +12,33 @@ import type { LocationItem, PaginatedResponse, SupplierItem } from '@/lib/types'
 
 type Tab = 'suppliers' | 'locations';
 
-export default function SuppliersAndYardsPage() {
+function SuppliersAndYardsContent() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { user, hasPermission } = useAuth();
   const toast = useToast();
   const canManage = hasPermission('manage_catalogue') || hasPermission('manage_stock');
   const canView = canManage || hasPermission('view_catalogue') || hasPermission('view_stock');
 
-  const [tab, setTab] = useState<Tab>('suppliers');
+  const tabParam = searchParams.get('tab');
+  const urlTab: Tab | null =
+    tabParam === 'suppliers' || tabParam === 'locations' ? tabParam : null;
+
+  const [tabOverride, setTabOverride] = useState<{
+    urlParam: string | null;
+    tab: Tab;
+  } | null>(null);
+
+  const tab: Tab =
+    tabOverride && tabOverride.urlParam === tabParam
+      ? tabOverride.tab
+      : urlTab ?? 'suppliers';
+
+  const setTab = (nextTab: Tab) => {
+    setTabOverride({ urlParam: tabParam, tab: nextTab });
+    router.replace(`${pathname}?tab=${nextTab}`, { scroll: false });
+  };
   const [search, setSearch] = useState('');
   const [reloadNonce, setReloadNonce] = useState(0);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
@@ -852,5 +873,21 @@ export default function SuppliersAndYardsPage() {
         onConfirm={handleConfirmDelete}
       />
     </AppShell>
+  );
+}
+
+export default function SuppliersAndYardsPage() {
+  return (
+    <Suspense
+      fallback={
+        <AppShell title="Suppliers & Yards">
+          <div className="rounded-xl border border-[#cbe2ee] bg-white p-6 text-sm text-[#557a90]">
+            Loading suppliers and yards...
+          </div>
+        </AppShell>
+      }
+    >
+      <SuppliersAndYardsContent />
+    </Suspense>
   );
 }
