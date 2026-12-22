@@ -145,7 +145,7 @@ class FoundationApiTest extends TestCase
             'phone' => '+250788000000',
             'address' => 'Kigali Industrial Zone',
             'tax_id' => 'TIN-998877',
-            'currency' => 'rwf',
+            'currency' => 'usd',
             'tax_rate' => 18,
             'order_prefix' => 'ORD-',
             'proforma_prefix' => 'PF-',
@@ -159,11 +159,11 @@ class FoundationApiTest extends TestCase
             'allow_direct_supplier_delivery' => true,
             'default_payment_terms_days' => 15,
             'document_footer_notes' => 'Thank you for renting with NEXUS.',
-        ])->assertOk()->assertJsonPath('company_settings.currency', 'RWF');
+        ])->assertOk()->assertJsonPath('company_settings.currency', 'USD');
 
         $settingsLog = AuditLog::query()->where('action', 'company_settings.updated')->first();
         $this->assertNotNull($settingsLog);
-        $this->assertSame('USD', $settingsLog->old_values['currency']);
-        $this->assertSame('RWF', $settingsLog->new_values['currency']);
+        $this->assertSame('RWF', $settingsLog->old_values['currency']);
+        $this->assertSame('USD', $settingsLog->new_values['currency']);
     }
 }

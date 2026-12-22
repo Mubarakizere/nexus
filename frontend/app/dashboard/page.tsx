@@ -74,12 +74,12 @@ export default function DashboardPage() {
   return (
     <AppShell
       title="Operations Workspace"
-      subtitle="Day 1 Foundation active — role-based shell, company configuration, and audit trail."
+      subtitle="Live overview of staff access, billing rules, and system activity."
       actions={
         hasPermission('manage_users') ? (
           <Link
             href="/settings/users"
-            className="rounded-lg bg-[#13171a] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#232a30] transition-colors"
+            className="rounded-lg bg-[#13171a] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#232a30] transition-colors"
           >
             Manage Staff
           </Link>
@@ -125,7 +125,7 @@ export default function DashboardPage() {
               Billing &amp; Tax Profile
             </p>
             <p className="mt-2 text-3xl font-semibold tracking-tight text-[#14181b]">
-              {activeSettings?.currency ?? 'USD'}
+              {activeSettings?.currency ?? 'RWF'}
             </p>
             <p className="mt-1 text-xs text-zinc-500">
               Tax rate {activeSettings?.tax_rate ?? 0}% · Terms{' '}

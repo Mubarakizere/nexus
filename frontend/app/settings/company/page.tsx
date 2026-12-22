@@ -197,7 +197,7 @@ export default function CompanySettingsPage() {
             <div className="grid sm:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-medium text-zinc-700 mb-1">
-                  Currency Code (e.g. USD, RWF)
+                  Currency Code (e.g. RWF, USD)
                 </label>
                 <input
                   type="text"

@@ -52,7 +52,7 @@ class CompanySetting extends Model
     {
         return self::query()->first() ?? self::query()->create([
             'company_name' => 'NEXUS Frame Management',
-            'currency' => 'USD',
+            'currency' => 'RWF',
             'tax_rate' => 0,
             'order_prefix' => 'ORD-',
             'proforma_prefix' => 'PF-',
