@@ -238,7 +238,7 @@ function CustomersContent() {
       if (editingCustomer) {
         await apiRequest(`/customers/${editingCustomer.id}`, {
           method: 'PUT',
-          body: JSON.stringify(payload),
+          body: payload,
         });
         toast.success('Customer updated.');
         if (detailCustomer?.id === editingCustomer.id) {
@@ -247,7 +247,7 @@ function CustomersContent() {
       } else {
         await apiRequest('/customers', {
           method: 'POST',
-          body: JSON.stringify(payload),
+          body: payload,
         });
         toast.success('Customer created.');
       }
@@ -283,13 +283,13 @@ function CustomersContent() {
       if (editingSite) {
         await apiRequest(`/job-sites/${editingSite.id}`, {
           method: 'PUT',
-          body: JSON.stringify(payload),
+          body: payload,
         });
         toast.success('Job site updated.');
       } else {
         await apiRequest('/job-sites', {
           method: 'POST',
-          body: JSON.stringify(payload),
+          body: payload,
         });
         toast.success('Job site added.');
       }

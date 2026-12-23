@@ -73,7 +73,7 @@ export function OrderDetailModal({
         `/rental-orders/${order.id}/cancel`,
         {
           method: 'POST',
-          body: JSON.stringify({ reason: 'Cancelled from order detail view' }),
+          body: { reason: 'Cancelled from order detail view' },
         }
       );
       toast.info(`Order ${res.rental_order.order_number} cancelled.`);

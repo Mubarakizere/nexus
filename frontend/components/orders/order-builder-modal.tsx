@@ -582,7 +582,7 @@ export function OrderBuilderModal({
           `/rental-orders/${editingOrder.id}`,
           {
             method: 'PUT',
-            body: JSON.stringify(payload),
+            body: payload,
           }
         );
         savedOrder = res.rental_order;
@@ -601,7 +601,7 @@ export function OrderBuilderModal({
           '/rental-orders',
           {
             method: 'POST',
-            body: JSON.stringify(payload),
+            body: payload,
           }
         );
         savedOrder = res.rental_order;
@@ -615,7 +615,9 @@ export function OrderBuilderModal({
       onSaved(savedOrder);
     } catch (err: unknown) {
       const msg =
-        err instanceof ApiError ? err.message : 'Unable to save rental order.';
+        err instanceof ApiError
+          ? (err.errors ? Object.values(err.errors)[0]?.[0] : undefined) ?? err.message
+          : 'Unable to save rental order.';
       setFormError(msg);
       toast.error(msg);
     } finally {

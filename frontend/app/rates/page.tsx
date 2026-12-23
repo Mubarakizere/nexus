@@ -324,13 +324,13 @@ function RatesAndAvailabilityContent() {
       if (editingRate) {
         await apiRequest(`/rate-plans/${editingRate.id}`, {
           method: 'PUT',
-          body: JSON.stringify(payload),
+          body: payload,
         });
         toast.success('Rate plan updated.');
       } else {
         await apiRequest('/rate-plans', {
           method: 'POST',
-          body: JSON.stringify(payload),
+          body: payload,
         });
         toast.success('Rate plan created.');
       }
@@ -394,7 +394,7 @@ function RatesAndAvailabilityContent() {
     try {
       await apiRequest('/stock-reservations', {
         method: 'POST',
-        body: JSON.stringify({
+        body: {
           material_id: Number(holdForm.material_id),
           customer_id: holdForm.customer_id ? Number(holdForm.customer_id) : null,
           location_id: holdForm.location_id ? Number(holdForm.location_id) : null,
@@ -403,7 +403,7 @@ function RatesAndAvailabilityContent() {
           end_date: holdForm.end_date,
           allocated_qty: Number(holdForm.allocated_qty),
           status: holdForm.status,
-        }),
+        },
       });
       toast.success('Date reservation added.');
       setHoldModalOpen(false);
@@ -425,7 +425,7 @@ function RatesAndAvailabilityContent() {
     try {
       await apiRequest(`/stock-reservations/${reservationId}`, {
         method: 'PATCH',
-        body: JSON.stringify(payload),
+        body: payload,
       });
       toast.success('Reservation updated.');
       setAvailReloadNonce((n) => n + 1);

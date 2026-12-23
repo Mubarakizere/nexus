@@ -102,7 +102,7 @@ export function DispatchModal({
         `/rental-orders/${order.id}/dispatch`,
         {
           method: 'POST',
-          body: JSON.stringify({
+          body: {
             dispatch_date: dispatchDate,
             destination,
             driver_name: driverName,
@@ -111,7 +111,7 @@ export function DispatchModal({
             receiver_name: receiverName || null,
             notes: notes || null,
             items: selectedLines,
-          }),
+          },
         }
       );
 
@@ -119,7 +119,9 @@ export function DispatchModal({
       onDispatched(res.dispatch);
     } catch (err: unknown) {
       const msg =
-        err instanceof ApiError ? err.message : 'Unable to record dispatch.';
+        err instanceof ApiError
+          ? (err.errors ? Object.values(err.errors)[0]?.[0] : undefined) ?? err.message
+          : 'Unable to record dispatch.';
       setFormError(msg);
       toast.error(msg);
     } finally {
@@ -128,7 +130,7 @@ export function DispatchModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#041c2c]/65 p-3 sm:p-5 print:hidden">
+    <div className="fixed inset-0 z-[55] flex items-center justify-center bg-[#041c2c]/65 p-3 sm:p-5 print:hidden">
       <div className="w-full max-w-3xl rounded-2xl border border-[#cbe2ee] bg-white shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
         <div className="border-b border-[#e1f0f8] px-6 py-4 flex items-start justify-between gap-3">
           <div>
@@ -302,7 +304,7 @@ export function DispatchModal({
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-1">
+          <div className="flex justify-end gap-2 border-t border-[#e1f0f8] pt-3">
             <button
               type="button"
               onClick={onClose}
@@ -315,7 +317,7 @@ export function DispatchModal({
               disabled={saving || lines.length === 0}
               className="rounded-lg bg-[#14b8a6] px-4 py-2 text-sm font-semibold text-[#04282b] hover:bg-[#2dd4bf] disabled:opacity-50 cursor-pointer"
             >
-              {saving ? 'Dispatching...' : 'Confirm Dispatch & Generate Note'}
+              {saving ? 'Dispatching...' : 'Confirm Dispatch'}
             </button>
           </div>
         </form>

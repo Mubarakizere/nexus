@@ -59,7 +59,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     body:
       body === undefined
         ? undefined
-        : body instanceof FormData
+        : body instanceof FormData || typeof body === 'string'
           ? body
           : JSON.stringify(body),
   });
