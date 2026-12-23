@@ -9,6 +9,7 @@ use App\Http\Resources\AuditLogResource;
 use App\Models\AuditLog;
 use App\Models\CompanySetting;
 use App\Models\Customer;
+use App\Models\Dispatch;
 use App\Models\JobSite;
 use App\Models\Location;
 use App\Models\Material;
@@ -68,6 +69,7 @@ class FoundationController extends Controller
                 'materials_count' => Material::query()->count(),
                 'active_materials_count' => Material::query()->where('is_active', true)->count(),
                 'total_available_units' => (int) StockBalance::query()->sum('available_qty'),
+                'total_out_units' => (int) StockBalance::query()->sum('out_qty'),
                 'total_damaged_units' => (int) StockBalance::query()->sum('damaged_qty')
                     + (int) StockBalance::query()->sum('under_repair_qty'),
                 'low_stock_materials_count' => $lowStockMaterialsCount,
@@ -88,6 +90,7 @@ class FoundationController extends Controller
                     ->where('is_mixed_source', true)
                     ->whereNotIn('status', [RentalOrderStatus::Cancelled->value, RentalOrderStatus::Closed->value])
                     ->count(),
+                'dispatches_count' => Dispatch::query()->count(),
             ],
             'company_settings' => CompanySetting::current(),
             'recent_activity' => $recentActivity,

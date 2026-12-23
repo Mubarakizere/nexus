@@ -11,6 +11,7 @@ class StockBalance extends Model
         'material_id',
         'location_id',
         'available_qty',
+        'out_qty',
         'damaged_qty',
         'under_repair_qty',
         'lost_qty',
@@ -20,6 +21,7 @@ class StockBalance extends Model
     {
         return [
             'available_qty' => 'integer',
+            'out_qty' => 'integer',
             'damaged_qty' => 'integer',
             'under_repair_qty' => 'integer',
             'lost_qty' => 'integer',

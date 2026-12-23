@@ -17,6 +17,7 @@ class MaterialResource extends JsonResource
     {
         $balances = $this->whenLoaded('stockBalances');
         $available = $balances ? (int) $balances->sum('available_qty') : (int) ($this->available_total ?? 0);
+        $out = $balances ? (int) $balances->sum('out_qty') : (int) ($this->out_total ?? 0);
         $damaged = $balances ? (int) $balances->sum('damaged_qty') : (int) ($this->damaged_total ?? 0);
         $underRepair = $balances ? (int) $balances->sum('under_repair_qty') : (int) ($this->under_repair_total ?? 0);
         $lost = $balances ? (int) $balances->sum('lost_qty') : (int) ($this->lost_total ?? 0);
@@ -38,6 +39,7 @@ class MaterialResource extends JsonResource
             'is_active' => (bool) $this->is_active,
             'stock_summary' => [
                 'available_qty' => $available,
+                'out_qty' => $out,
                 'damaged_qty' => $damaged,
                 'under_repair_qty' => $underRepair,
                 'lost_qty' => $lost,

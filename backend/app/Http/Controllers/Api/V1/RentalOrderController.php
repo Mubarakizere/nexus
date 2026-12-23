@@ -78,6 +78,10 @@ class RentalOrderController extends Controller
             'items.material:id,code,name,unit,category',
             'items.allocations.location:id,code,name',
             'items.allocations.supplier:id,name,phone',
+            'dispatches.dispatcher:id,name,email',
+            'dispatches.items.material:id,code,name,unit',
+            'dispatches.items.location:id,code,name',
+            'dispatches.items.supplier:id,name',
             'creator:id,name,email',
             'confirmer:id,name,email',
         ]);

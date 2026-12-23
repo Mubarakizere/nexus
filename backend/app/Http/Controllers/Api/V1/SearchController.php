@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Customer;
+use App\Models\Dispatch;
 use App\Models\JobSite;
 use App\Models\Location;
 use App\Models\Material;
@@ -290,6 +291,34 @@ class SearchController extends Controller
 
             if ($orders !== []) {
                 $groups[] = ['key' => 'rental_orders', 'label' => 'Orders', 'items' => $orders];
+            }
+
+            $dispatches = Dispatch::query()
+                ->with(['rentalOrder:id,order_number,customer_id', 'rentalOrder.customer:id,name'])
+                ->where(function ($q) use ($query) {
+                    $q->where('dispatch_number', 'like', "%{$query}%")
+                        ->orWhere('delivery_note_number', 'like', "%{$query}%")
+                        ->orWhere('driver_name', 'like', "%{$query}%")
+                        ->orWhere('vehicle_plate', 'like', "%{$query}%");
+                })
+                ->latest('id')
+                ->limit(self::PER_GROUP_LIMIT)
+                ->get()
+                ->map(fn (Dispatch $d) => [
+                    'id' => $d->id,
+                    'title' => sprintf('%s · %s', $d->delivery_note_number, $d->dispatch_number),
+                    'subtitle' => collect([
+                        $d->rentalOrder?->order_number,
+                        $d->rentalOrder?->customer?->name,
+                        $d->driver_name,
+                    ])->filter()->implode(' · '),
+                    'meta' => $d->dispatch_date?->format('Y-m-d') ?? '',
+                    'href' => '/dispatch',
+                ])
+                ->all();
+
+            if ($dispatches !== []) {
+                $groups[] = ['key' => 'dispatches', 'label' => 'Dispatches', 'items' => $dispatches];
             }
         }
 

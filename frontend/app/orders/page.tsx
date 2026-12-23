@@ -204,7 +204,7 @@ export default function OrdersPage() {
           Your role does not have permission to view rental orders.
         </div>
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-5 print:hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#cbe2ee] pb-3">
             <div className="flex flex-wrap items-center gap-2.5">
               <input

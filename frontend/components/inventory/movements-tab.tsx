@@ -101,6 +101,7 @@ export function MovementsTab({
             <option value="condition_adjustment">Condition Adjustment</option>
             <option value="transfer_out">Yard Transfer Out</option>
             <option value="transfer_in">Yard Transfer In</option>
+            <option value="rental_dispatch_out">Rental Dispatched</option>
           </select>
         </div>
 
@@ -135,7 +136,7 @@ export function MovementsTab({
                     {m.material.name}
                   </p>
                   <p className="text-xs font-mono text-[#0f766e]">
-                    {m.material.code} · {m.location.name}
+                    {m.material.code} · {m.location?.name ?? 'Direct Supplier'}
                   </p>
                 </div>
                 <span className="font-mono text-sm font-semibold text-[#082e49] shrink-0">
@@ -197,7 +198,7 @@ export function MovementsTab({
                     </p>
                   </td>
                   <td className="px-4 py-3 text-xs text-[#3d637a] truncate">
-                    {m.location.name}
+                    {m.location?.name ?? 'Direct Supplier'}
                   </td>
                   <td className="px-4 py-3">
                     <span className="inline-block truncate max-w-full rounded bg-[#14b8a6]/12 border border-[#14b8a6]/30 px-2 py-0.5 text-[11px] font-medium text-[#0f766e]">

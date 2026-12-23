@@ -117,6 +117,7 @@ export interface MaterialItem {
   is_active: boolean;
   stock_summary: {
     available_qty: number;
+    out_qty?: number;
     damaged_qty: number;
     under_repair_qty: number;
     lost_qty: number;
@@ -143,6 +144,7 @@ export interface StockBalanceRow {
     name: string;
   };
   available_qty: number;
+  out_qty?: number;
   damaged_qty: number;
   under_repair_qty: number;
   lost_qty: number;
@@ -163,7 +165,7 @@ export interface StockMovementItem {
     id: number;
     code: string;
     name: string;
-  };
+  } | null;
   source_type: 'owned' | 'supplier';
   movement_type: string;
   movement_label: string;
@@ -242,6 +244,7 @@ export interface FoundationOverview {
     materials_count: number;
     active_materials_count: number;
     total_available_units: number;
+    total_out_units?: number;
     total_damaged_units: number;
     low_stock_materials_count: number;
     suppliers_count: number;
@@ -252,6 +255,7 @@ export interface FoundationOverview {
     rental_orders_count: number;
     active_orders_count: number;
     mixed_orders_count: number;
+    dispatches_count?: number;
   };
   company_settings: CompanySettings;
   recent_activity: AuditLogEntry[];
@@ -268,6 +272,7 @@ export type GlobalSearchGroupKey =
   | 'job_sites'
   | 'rate_plans'
   | 'rental_orders'
+  | 'dispatches'
   | 'users'
   | 'audit_logs';
 
@@ -498,6 +503,10 @@ export interface RentalOrderItemRow {
 export interface RentalOrderSummary {
   id: number;
   order_number: string;
+  proforma_number?: string | null;
+  proforma_issued_at?: string | null;
+  packlist_number?: string | null;
+  packlist_issued_at?: string | null;
   customer_id: number;
   customer?: {
     id: number;
@@ -534,6 +543,8 @@ export interface RentalOrderSummary {
   sourcing_summary: 'owned' | 'supplier' | 'mixed' | 'unallocated';
   owned_total_qty: number;
   supplier_total_qty: number;
+  dispatched_total_qty?: number;
+  remaining_to_dispatch_qty?: number;
   supplier_total_cost: number;
   items_count: number;
   notes: string | null;
@@ -544,4 +555,220 @@ export interface RentalOrderSummary {
   created_at: string | null;
   updated_at: string | null;
   items?: RentalOrderItemRow[];
+  dispatches?: DispatchRecord[];
+}
+
+export interface DispatchItemRecord {
+  id: number;
+  rental_order_item_id: number;
+  order_allocation_id: number;
+  material_id: number;
+  material: { id: number; code: string; name: string; unit: string } | null;
+  source_type: AllocationSourceTypeValue;
+  source_label: string;
+  location_id: number | null;
+  location: { id: number; code: string; name: string } | null;
+  supplier_id: number | null;
+  supplier: { id: number; name: string } | null;
+  quantity: number;
+  notes: string | null;
+}
+
+export interface DispatchRecord {
+  id: number;
+  rental_order_id: number;
+  order_number?: string | null;
+  customer_name?: string | null;
+  dispatch_number: string;
+  delivery_note_number: string;
+  dispatch_date: string;
+  destination: string;
+  driver_name: string;
+  driver_phone: string | null;
+  vehicle_plate: string | null;
+  receiver_name: string | null;
+  notes: string | null;
+  total_units: number;
+  dispatcher: { id: number; name: string; email: string } | null;
+  items?: DispatchItemRecord[];
+  created_at: string | null;
+}
+
+export interface DocumentCompanyBlock {
+  company_name: string;
+  legal_name: string | null;
+  email: string | null;
+  phone: string | null;
+  address: string | null;
+  tax_id: string | null;
+}
+
+export interface ProformaDocument {
+  document_type: 'proforma';
+  title: string;
+  document_number: string;
+  is_issued: boolean;
+  issued_at: string | null;
+  valid_until: string;
+  company: DocumentCompanyBlock;
+  order: {
+    id: number;
+    order_number: string;
+    status: string;
+    status_label: string;
+    start_date: string;
+    expected_return_date: string;
+    rate_period_label: string;
+    currency: string;
+    notes: string | null;
+  };
+  customer: {
+    name: string;
+    contact_person: string | null;
+    phone: string | null;
+    email: string | null;
+    billing_address: string | null;
+    tax_id: string | null;
+  };
+  job_site: {
+    site_name: string;
+    address: string | null;
+    site_contact: string | null;
+    phone: string | null;
+  } | null;
+  items: Array<{
+    id: number;
+    code: string;
+    name: string;
+    specifications: string | null;
+    unit: string;
+    quantity: number;
+    rate_period_label: string;
+    unit_rate: number;
+    duration_days: number;
+    billing_units: number;
+    calculation_summary: string | null;
+    line_subtotal: number;
+  }>;
+  totals: {
+    currency: string;
+    subtotal: number;
+    delivery_charge: number;
+    discount_amount: number;
+    tax_rate: number;
+    tax_amount: number;
+    total_amount: number;
+    deposit_amount: number;
+  };
+  terms: {
+    payment_terms_days: number;
+    footer_notes: string | null;
+  };
+}
+
+export interface PacklistDocument {
+  document_type: 'packlist';
+  title: string;
+  price_free: true;
+  document_number: string;
+  is_issued: boolean;
+  issued_at: string | null;
+  company: DocumentCompanyBlock;
+  order: {
+    id: number;
+    order_number: string;
+    status: string;
+    status_label: string;
+    start_date: string;
+    expected_return_date: string;
+    is_mixed_source: boolean;
+  };
+  customer: {
+    name: string;
+    contact_person: string | null;
+    phone: string | null;
+  };
+  job_site: {
+    site_name: string;
+    address: string | null;
+    site_contact: string | null;
+    phone: string | null;
+    delivery_notes: string | null;
+  } | null;
+  items: Array<{
+    material_id: number;
+    code: string;
+    name: string;
+    category: string;
+    specifications: string | null;
+    unit: string;
+    weight_kg: number | null;
+    photo_url: string | null;
+    total_qty: number;
+    dispatched_qty: number;
+    remaining_qty: number;
+    estimated_weight_kg: number;
+    sources: Array<{
+      source_type: AllocationSourceTypeValue;
+      source_label: string;
+      origin: string;
+      delivery_mode_label: string | null;
+      quantity: number;
+      dispatched_qty: number;
+    }>;
+  }>;
+  summary: {
+    total_line_items: number;
+    total_units: number;
+    total_weight_kg: number;
+  };
+}
+
+export interface DeliveryNoteDocument {
+  document_type: 'delivery_note';
+  title: string;
+  document_number: string;
+  dispatch_number: string;
+  dispatch_date: string;
+  company: DocumentCompanyBlock;
+  order: {
+    id: number;
+    order_number: string;
+    start_date: string;
+    expected_return_date: string;
+  };
+  customer: {
+    name: string;
+    contact_person: string | null;
+    phone: string | null;
+  };
+  job_site: {
+    site_name: string;
+    address: string | null;
+    site_contact: string | null;
+    phone: string | null;
+  } | null;
+  logistics: {
+    destination: string;
+    driver_name: string;
+    driver_phone: string | null;
+    vehicle_plate: string | null;
+    receiver_name: string | null;
+    dispatched_by: string | null;
+    notes: string | null;
+  };
+  items: Array<{
+    id: number;
+    code: string;
+    name: string;
+    specifications: string | null;
+    unit: string;
+    source_type: AllocationSourceTypeValue;
+    source_label: string;
+    origin: string;
+    quantity: number;
+    notes: string | null;
+  }>;
+  total_units: number;
+  footer_notes: string | null;
 }

@@ -12,6 +12,10 @@ class RentalOrder extends Model
 {
     protected $fillable = [
         'order_number',
+        'proforma_number',
+        'proforma_issued_at',
+        'packlist_number',
+        'packlist_issued_at',
         'customer_id',
         'job_site_id',
         'start_date',
@@ -56,6 +60,8 @@ class RentalOrder extends Model
             'is_mixed_source' => 'boolean',
             'confirmed_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'proforma_issued_at' => 'datetime',
+            'packlist_issued_at' => 'datetime',
         ];
     }
 
@@ -92,5 +98,10 @@ class RentalOrder extends Model
     public function stockReservations(): HasMany
     {
         return $this->hasMany(StockReservation::class, 'rental_order_id');
+    }
+
+    public function dispatches(): HasMany
+    {
+        return $this->hasMany(Dispatch::class)->latest('id');
     }
 }

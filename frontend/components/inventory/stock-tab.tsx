@@ -289,18 +289,22 @@ export function StockTab({
               </div>
               <div className="grid grid-cols-4 gap-2 text-center border-t border-[#e1f0f8] pt-2.5 text-xs">
                 <div>
-                  <p className="text-[10px] text-[#557a90]">Avail</p>
+                  <p className="text-[10px] text-[#557a90]">In Yard</p>
                   <p className="font-mono font-semibold text-[#082e49]">
                     {row.available_qty}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[10px] text-[#557a90]">Damaged</p>
-                  <p className="font-mono text-[#3d637a]">{row.damaged_qty}</p>
+                  <p className="text-[10px] text-[#557a90]">Out</p>
+                  <p className="font-mono font-semibold text-[#0f766e]">
+                    {row.out_qty ?? 0}
+                  </p>
                 </div>
                 <div>
-                  <p className="text-[10px] text-[#557a90]">Repair</p>
-                  <p className="font-mono text-[#3d637a]">{row.under_repair_qty}</p>
+                  <p className="text-[10px] text-[#557a90]">Damaged</p>
+                  <p className="font-mono text-[#3d637a]">
+                    {row.damaged_qty + row.under_repair_qty}
+                  </p>
                 </div>
                 <div>
                   <p className="text-[10px] text-[#557a90]">Total</p>
@@ -328,20 +332,21 @@ export function StockTab({
         <table className="w-full table-fixed text-left text-sm">
           <thead className="border-b border-[#cbe2ee] bg-[#f4fafe] text-xs font-mono uppercase text-[#557a90]">
             <tr>
-              <th className="w-[30%] px-4 py-3">Material</th>
-              <th className="w-[20%] px-4 py-3">Yard</th>
-              <th className="w-[14%] px-4 py-3 text-right">Available</th>
-              <th className="w-[14%] px-4 py-3 text-right">Dmg / Rep</th>
-              <th className="w-[10%] px-4 py-3 text-right">Total</th>
-              {canManage && <th className="w-[12%] px-4 py-3 text-right">Action</th>}
+              <th className="w-[28%] px-3 py-2.5">Material</th>
+              <th className="w-[18%] px-3 py-2.5">Yard</th>
+              <th className="w-[12%] px-3 py-2.5 text-right">In Yard</th>
+              <th className="w-[10%] px-3 py-2.5 text-right">Out</th>
+              <th className="w-[12%] px-3 py-2.5 text-right">Dmg / Rep</th>
+              <th className="w-[9%] px-3 py-2.5 text-right">Total</th>
+              {canManage && <th className="w-[11%] px-3 py-2.5 text-right">Action</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-[#e1f0f8]">
             {loading ? (
               <tr>
                 <td
-                  colSpan={canManage ? 6 : 5}
-                  className="px-4 py-8 text-center text-[#557a90]"
+                  colSpan={canManage ? 7 : 6}
+                  className="px-3 py-6 text-center text-[#557a90]"
                 >
                   Loading owned stock...
                 </td>
@@ -349,8 +354,8 @@ export function StockTab({
             ) : rows.length === 0 ? (
               <tr>
                 <td
-                  colSpan={canManage ? 6 : 5}
-                  className="px-4 py-8 text-center text-[#557a90]"
+                  colSpan={canManage ? 7 : 6}
+                  className="px-3 py-6 text-center text-[#557a90]"
                 >
                   No stock balances found yet. Receive a purchase or record opening stock.
                 </td>
@@ -358,7 +363,7 @@ export function StockTab({
             ) : (
               rows.map((row) => (
                 <tr key={row.id} className="hover:bg-[#f4fafe]">
-                  <td className="px-4 py-3">
+                  <td className="px-3 py-2.5">
                     <p className="font-medium text-[#082e49] truncate">
                       {row.material.name}
                     </p>
@@ -366,7 +371,7 @@ export function StockTab({
                       {row.material.code} · {row.material.unit}
                     </p>
                   </td>
-                  <td className="px-4 py-3 text-xs text-[#3d637a] truncate">
+                  <td className="px-3 py-2.5 text-xs text-[#3d637a] truncate">
                     <span className="font-medium text-[#082e49]">
                       {row.location.name}
                     </span>{' '}
@@ -374,29 +379,32 @@ export function StockTab({
                       ({row.location.code})
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-right whitespace-nowrap">
+                  <td className="px-3 py-2.5 text-right whitespace-nowrap">
                     <span className="font-mono font-semibold text-[#082e49]">
                       {row.available_qty}
                     </span>
                     {row.is_low_stock && (
-                      <span className="ml-1.5 rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-medium text-rose-700">
+                      <span className="ml-1 rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-medium text-rose-700">
                         Low
                       </span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono text-xs text-[#3d637a] whitespace-nowrap">
+                  <td className="px-3 py-2.5 text-right font-mono font-semibold text-[#0f766e] whitespace-nowrap">
+                    {row.out_qty ?? 0}
+                  </td>
+                  <td className="px-3 py-2.5 text-right font-mono text-xs text-[#3d637a] whitespace-nowrap">
                     {row.damaged_qty + row.under_repair_qty}
                     {row.lost_qty > 0 ? ` · ${row.lost_qty} lost` : ''}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono font-medium text-[#082e49]">
+                  <td className="px-3 py-2.5 text-right font-mono font-medium text-[#082e49]">
                     {row.total_qty}
                   </td>
                   {canManage && (
-                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                    <td className="px-3 py-2.5 text-right whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => openModal('adjust', row)}
-                        className="rounded-md border border-[#bcd8e7] px-2.5 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
+                        className="rounded-md border border-[#bcd8e7] px-2 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
                       >
                         Adjust
                       </button>

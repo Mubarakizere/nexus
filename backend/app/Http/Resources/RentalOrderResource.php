@@ -20,6 +20,7 @@ class RentalOrderResource extends JsonResource
     {
         $ownedQty = 0;
         $supplierQty = 0;
+        $dispatchedQty = 0;
         $supplierCost = 0.0;
 
         if ($this->relationLoaded('items')) {
@@ -28,6 +29,7 @@ class RentalOrderResource extends JsonResource
                     continue;
                 }
                 foreach ($item->allocations as $alloc) {
+                    $dispatchedQty += (int) $alloc->dispatched_qty;
                     if ($alloc->source_type === AllocationSourceType::Owned) {
                         $ownedQty += (int) $alloc->allocated_qty;
                     } else {
@@ -52,6 +54,10 @@ class RentalOrderResource extends JsonResource
         return [
             'id' => $this->id,
             'order_number' => $this->order_number,
+            'proforma_number' => $this->proforma_number,
+            'proforma_issued_at' => $this->proforma_issued_at?->toISOString(),
+            'packlist_number' => $this->packlist_number,
+            'packlist_issued_at' => $this->packlist_issued_at?->toISOString(),
             'customer_id' => $this->customer_id,
             'customer' => $this->whenLoaded('customer', fn () => [
                 'id' => $this->customer->id,
@@ -88,6 +94,8 @@ class RentalOrderResource extends JsonResource
             'sourcing_summary' => $sourcingSummary,
             'owned_total_qty' => $ownedQty,
             'supplier_total_qty' => $supplierQty,
+            'dispatched_total_qty' => $dispatchedQty,
+            'remaining_to_dispatch_qty' => max(0, ($ownedQty + $supplierQty) - $dispatchedQty),
             'supplier_total_cost' => round($supplierCost, 2),
             'items_count' => $this->whenCounted('items', fn () => $this->items_count, fn () => $this->relationLoaded('items') ? $this->items->count() : 0),
             'notes' => $this->notes,
@@ -105,6 +113,7 @@ class RentalOrderResource extends JsonResource
             'cancelled_at' => $this->cancelled_at?->toISOString(),
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
+            'dispatches' => $this->whenLoaded('dispatches', fn () => DispatchResource::collection($this->dispatches)->resolve($request)),
             'items' => $this->whenLoaded('items', fn () => $this->items->map(fn (RentalOrderItem $item) => [
                 'id' => $item->id,
                 'material_id' => $item->material_id,

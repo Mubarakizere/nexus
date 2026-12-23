@@ -9,6 +9,7 @@ enum StockMovementType: string
     case ConditionAdjustment = 'condition_adjustment';
     case TransferOut = 'transfer_out';
     case TransferIn = 'transfer_in';
+    case RentalDispatchOut = 'rental_dispatch_out';
 
     public function label(): string
     {
@@ -18,6 +19,7 @@ enum StockMovementType: string
             self::ConditionAdjustment => 'Condition Adjustment',
             self::TransferOut => 'Yard Transfer Out',
             self::TransferIn => 'Yard Transfer In',
+            self::RentalDispatchOut => 'Rental Dispatched',
         };
     }
 }

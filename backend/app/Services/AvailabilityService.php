@@ -106,7 +106,7 @@ class AvailabilityService
             /** @var Collection<int, StockBalance> $materialBalances */
             $materialBalances = $balances->get($material->id, collect());
 
-            $ownedRentable = (int) $materialBalances->sum('available_qty');
+            $ownedRentable = (int) $materialBalances->sum('available_qty') + (int) $materialBalances->sum('out_qty');
             $damagedQty = (int) $materialBalances->sum('damaged_qty');
             $underRepairQty = (int) $materialBalances->sum('under_repair_qty');
             $lostQty = (int) $materialBalances->sum('lost_qty');
@@ -148,7 +148,9 @@ class AvailabilityService
                     'location_id' => $b->location_id,
                     'location_code' => $b->location->code,
                     'location_name' => $b->location->name,
-                    'available_qty' => (int) $b->available_qty,
+                    'available_qty' => (int) $b->available_qty + (int) $b->out_qty,
+                    'in_yard_qty' => (int) $b->available_qty,
+                    'out_qty' => (int) $b->out_qty,
                 ])
                 ->all();
 

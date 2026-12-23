@@ -620,10 +620,11 @@ class RentalOrderService
             $location = $entry['location'];
             $requestedAtYard = (int) $entry['qty'];
 
-            $balanceQty = (int) StockBalance::query()
+            $balanceRow = StockBalance::query()
                 ->where('material_id', $entry['material_id'])
                 ->where('location_id', $entry['location_id'])
-                ->value('available_qty');
+                ->first();
+            $balanceQty = $balanceRow ? ((int) $balanceRow->available_qty + (int) $balanceRow->out_qty) : 0;
 
             $yardReserved = (int) StockReservation::query()
                 ->where('material_id', $entry['material_id'])

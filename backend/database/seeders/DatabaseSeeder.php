@@ -7,6 +7,7 @@ use App\Enums\StockCondition;
 use App\Enums\UserRole;
 use App\Models\CompanySetting;
 use App\Models\Customer;
+use App\Models\Dispatch;
 use App\Models\JobSite;
 use App\Models\Location;
 use App\Models\Material;
@@ -16,6 +17,8 @@ use App\Models\RentalOrder;
 use App\Models\StockReservation;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Services\DispatchService;
+use App\Services\DocumentService;
 use App\Services\RentalOrderService;
 use App\Services\StockService;
 use Illuminate\Database\Seeder;
@@ -442,6 +445,50 @@ class DatabaseSeeder extends Seeder
                     actor: $admin,
                     confirmImmediately: false,
                 );
+            }
+        }
+
+        if ($admin && Dispatch::query()->count() === 0) {
+            $firstOrder = RentalOrder::query()
+                ->with(['items.material', 'items.allocations'])
+                ->whereIn('status', ['confirmed', 'dispatched'])
+                ->orderBy('id')
+                ->first();
+
+            if ($firstOrder) {
+                $docService = app(DocumentService::class);
+                $docService->issueProforma($firstOrder, $admin);
+                $docService->issuePacklist($firstOrder, $admin);
+
+                $dispatchItems = [];
+                foreach ($firstOrder->items as $item) {
+                    foreach ($item->allocations as $alloc) {
+                        if ($item->material->code === 'FWK-H20' && $alloc->remainingToDispatchQty() > 0) {
+                            $partial = $alloc->source_type->value === 'owned' ? 100 : 25;
+                            $dispatchItems[] = [
+                                'order_allocation_id' => $alloc->id,
+                                'quantity' => min($partial, $alloc->remainingToDispatchQty()),
+                            ];
+                        }
+                    }
+                }
+
+                if ($dispatchItems !== []) {
+                    app(DispatchService::class)->createDispatch(
+                        order: $firstOrder,
+                        data: [
+                            'dispatch_date' => now()->toDateString(),
+                            'destination' => 'Kigali Heights Annex — KG 7 Ave, Kimihurura',
+                            'driver_name' => 'Samuel Habimana',
+                            'driver_phone' => '+250 788 551 200',
+                            'vehicle_plate' => 'RAF 428 C',
+                            'receiver_name' => 'Eric Niyonzima',
+                            'notes' => 'Batch 1 morning truck mobilization',
+                            'items' => $dispatchItems,
+                        ],
+                        actor: $admin,
+                    );
+                }
             }
         }
     }

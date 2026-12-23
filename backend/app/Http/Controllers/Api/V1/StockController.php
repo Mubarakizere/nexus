@@ -57,6 +57,7 @@ class StockController extends Controller
             $location = $balance->location;
             $totalTracked =
                 $balance->available_qty +
+                $balance->out_qty +
                 $balance->damaged_qty +
                 $balance->under_repair_qty +
                 $balance->lost_qty;
@@ -78,6 +79,7 @@ class StockController extends Controller
                     'name' => $location->name,
                 ],
                 'available_qty' => (int) $balance->available_qty,
+                'out_qty' => (int) $balance->out_qty,
                 'damaged_qty' => (int) $balance->damaged_qty,
                 'under_repair_qty' => (int) $balance->under_repair_qty,
                 'lost_qty' => (int) $balance->lost_qty,

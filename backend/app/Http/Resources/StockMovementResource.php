@@ -37,11 +37,11 @@ class StockMovementResource extends JsonResource
                 'name' => $this->material->name,
                 'unit' => $this->material->unit,
             ]),
-            'location' => $this->whenLoaded('location', fn () => [
+            'location' => $this->whenLoaded('location', fn () => $this->location ? [
                 'id' => $this->location->id,
                 'code' => $this->location->code,
                 'name' => $this->location->name,
-            ]),
+            ] : null),
             'source_type' => $this->source_type,
             'movement_type' => $movementType?->value ?? (string) $this->movement_type,
             'movement_label' => $movementType?->label() ?? (string) $this->movement_type,

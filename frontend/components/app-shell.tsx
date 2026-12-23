@@ -60,7 +60,11 @@ const NAV_GROUPS: NavGroup[] = [
         href: '/orders',
         anyPermissions: ['manage_orders', 'view_orders'],
       },
-      { label: 'Dispatch', badge: 'Day 5' },
+      {
+        label: 'Dispatch',
+        href: '/dispatch',
+        anyPermissions: ['manage_dispatch', 'manage_orders', 'view_orders'],
+      },
       { label: 'Returns', badge: 'Day 6' },
     ],
   },
@@ -308,15 +312,15 @@ export function AppShell({
   const initials = getInitials(user.name);
 
   return (
-    <div className="min-h-screen flex bg-[#eef7fc]">
-      <aside className="hidden lg:block w-64 shrink-0 border-r border-[#cbe2ee]">
+    <div className="min-h-screen flex bg-[#eef7fc] print:block print:bg-white">
+      <aside className="hidden lg:block w-64 shrink-0 border-r border-[#cbe2ee] print:hidden">
         <div className="sticky top-0 h-screen overflow-hidden">
           {renderSidebar(false)}
         </div>
       </aside>
 
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
+        <div className="fixed inset-0 z-50 flex lg:hidden print:hidden">
           <div
             className="fixed inset-0 bg-[#041c2c]/60"
             onClick={() => setMobileMenuOpen(false)}
@@ -328,7 +332,7 @@ export function AppShell({
       )}
 
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-20 border-b border-[#cbe2ee] bg-white/95 backdrop-blur">
+        <header className="sticky top-0 z-20 border-b border-[#cbe2ee] bg-white/95 backdrop-blur print:hidden">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 min-h-16 py-2.5 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
               <button

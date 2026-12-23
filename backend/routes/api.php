@@ -5,11 +5,13 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\AvailabilityController;
 use App\Http\Controllers\Api\V1\CompanySettingController;
 use App\Http\Controllers\Api\V1\CustomerController;
+use App\Http\Controllers\Api\V1\DispatchController;
 use App\Http\Controllers\Api\V1\FoundationController;
 use App\Http\Controllers\Api\V1\JobSiteController;
 use App\Http\Controllers\Api\V1\LocationController;
 use App\Http\Controllers\Api\V1\MaterialCategoryController;
 use App\Http\Controllers\Api\V1\MaterialController;
+use App\Http\Controllers\Api\V1\OrderDocumentController;
 use App\Http\Controllers\Api\V1\PurchaseController;
 use App\Http\Controllers\Api\V1\RatePlanController;
 use App\Http\Controllers\Api\V1\RentalOrderController;
@@ -94,6 +96,23 @@ Route::prefix('v1')->group(function () {
             Route::get('/stock-reservations', [StockReservationController::class, 'index']);
             Route::get('/rental-orders', [RentalOrderController::class, 'index']);
             Route::get('/rental-orders/{rentalOrder}', [RentalOrderController::class, 'show']);
+            Route::get('/rental-orders/{rentalOrder}/documents/packlist', [OrderDocumentController::class, 'packlist']);
+            Route::get('/dispatches', [DispatchController::class, 'index']);
+            Route::get('/dispatches/{dispatch}', [DispatchController::class, 'show']);
+            Route::get('/dispatches/{dispatch}/delivery-note', [OrderDocumentController::class, 'deliveryNote']);
+        });
+
+        Route::middleware('role:admin,manager,sales,finance')->group(function () {
+            Route::get('/rental-orders/{rentalOrder}/documents/proforma', [OrderDocumentController::class, 'proforma']);
+            Route::post('/rental-orders/{rentalOrder}/proforma', [OrderDocumentController::class, 'issueProforma']);
+        });
+
+        Route::middleware('role:admin,manager,sales,store')->group(function () {
+            Route::post('/rental-orders/{rentalOrder}/packlist', [OrderDocumentController::class, 'issuePacklist']);
+        });
+
+        Route::middleware('role:admin,manager,store')->group(function () {
+            Route::post('/rental-orders/{rentalOrder}/dispatch', [DispatchController::class, 'storeForOrder']);
         });
 
         Route::middleware('role:admin,manager,sales')->group(function () {

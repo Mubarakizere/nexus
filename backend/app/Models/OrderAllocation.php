@@ -6,6 +6,7 @@ use App\Enums\AllocationSourceType;
 use App\Enums\SupplierDeliveryMode;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class OrderAllocation extends Model
 {
@@ -52,5 +53,15 @@ class OrderAllocation extends Model
     public function supplier(): BelongsTo
     {
         return $this->belongsTo(Supplier::class);
+    }
+
+    public function dispatchItems(): HasMany
+    {
+        return $this->hasMany(DispatchItem::class);
+    }
+
+    public function remainingToDispatchQty(): int
+    {
+        return max(0, (int) $this->allocated_qty - (int) $this->dispatched_qty);
     }
 }
