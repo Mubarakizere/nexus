@@ -33,6 +33,25 @@ class DatabaseSeeder extends Seeder
     {
         $settings = CompanySetting::current();
 
+        if (empty($settings->agreement_clauses)) {
+            $settings->update(['agreement_clauses' => CompanySetting::defaultAgreementClauses()]);
+        }
+
+        if (empty($settings->payment_accounts)) {
+            $settings->update([
+                'authorized_signatory_name' => $settings->authorized_signatory_name ?: 'NEXUS Operations Manager',
+                'authorized_signatory_phone' => $settings->authorized_signatory_phone ?: '+250 789 741 770',
+                'payment_accounts' => [
+                    [
+                        'id' => 'momo-default',
+                        'channel' => 'Mobile Money',
+                        'account_number' => '0789 741 770',
+                        'account_name' => $settings->company_name,
+                    ],
+                ],
+            ]);
+        }
+
         $staffAccounts = [
             [
                 'name' => 'NEXUS Administrator',
@@ -162,6 +181,7 @@ class DatabaseSeeder extends Seeder
                     'unit' => 'Set',
                     'weight_kg' => 24.5,
                     'low_stock_threshold' => 25,
+                    'replacement_value' => 85000,
                     'opening_qty' => 140,
                 ],
                 [
@@ -172,6 +192,7 @@ class DatabaseSeeder extends Seeder
                     'unit' => 'Piece',
                     'weight_kg' => 14.2,
                     'low_stock_threshold' => 40,
+                    'replacement_value' => 35000,
                     'opening_qty' => 220,
                 ],
                 [
@@ -182,6 +203,7 @@ class DatabaseSeeder extends Seeder
                     'unit' => 'Piece',
                     'weight_kg' => 12.8,
                     'low_stock_threshold' => 50,
+                    'replacement_value' => 50000,
                     'opening_qty' => 310,
                 ],
                 [
@@ -192,6 +214,7 @@ class DatabaseSeeder extends Seeder
                     'unit' => 'Piece',
                     'weight_kg' => 18.4,
                     'low_stock_threshold' => 30,
+                    'replacement_value' => 65000,
                     'opening_qty' => 95,
                 ],
                 [
@@ -202,6 +225,7 @@ class DatabaseSeeder extends Seeder
                     'unit' => 'Piece',
                     'weight_kg' => 19.5,
                     'low_stock_threshold' => 30,
+                    'replacement_value' => 35000,
                     'opening_qty' => 160,
                 ],
                 [
@@ -212,6 +236,7 @@ class DatabaseSeeder extends Seeder
                     'unit' => 'Piece',
                     'weight_kg' => 1.1,
                     'low_stock_threshold' => 100,
+                    'replacement_value' => 10000,
                     'opening_qty' => 480,
                 ],
             ];
@@ -232,6 +257,20 @@ class DatabaseSeeder extends Seeder
                     actor: $admin,
                 );
             }
+        }
+
+        foreach ([
+            'FRM-H170' => 85000,
+            'FRM-CUPL' => 35000,
+            'PRP-350' => 50000,
+            'PRP-450' => 65000,
+            'FWK-H20' => 35000,
+            'ACC-CLMP' => 10000,
+        ] as $matCode => $repValue) {
+            Material::query()
+                ->where('code', $matCode)
+                ->whereNull('replacement_value')
+                ->update(['replacement_value' => $repValue]);
         }
 
         $horizon = Customer::query()->firstOrCreate(

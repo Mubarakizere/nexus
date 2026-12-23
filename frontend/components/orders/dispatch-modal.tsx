@@ -50,6 +50,7 @@ export function DispatchModal({
   const [receiverName, setReceiverName] = useState(
     () => order.job_site?.site_contact ?? ''
   );
+  const [receiverSignatureFile, setReceiverSignatureFile] = useState<File | null>(null);
   const [notes, setNotes] = useState('');
 
   const [lines, setLines] = useState<DispatchLineInput[]>(() => {
@@ -115,8 +116,20 @@ export function DispatchModal({
         }
       );
 
+      let createdDispatch = res.dispatch;
+
+      if (receiverSignatureFile) {
+        const fd = new FormData();
+        fd.append('signature', receiverSignatureFile);
+        const sigRes = await apiRequest<{ dispatch: DispatchRecord }>(
+          `/dispatches/${createdDispatch.id}/receiver-signature`,
+          { method: 'POST', body: fd }
+        );
+        createdDispatch = sigRes.dispatch;
+      }
+
       toast.success(res.message);
-      onDispatched(res.dispatch);
+      onDispatched(createdDispatch);
     } catch (err: unknown) {
       const msg =
         err instanceof ApiError
@@ -291,17 +304,36 @@ export function DispatchModal({
             )}
           </div>
 
-          <div>
-            <label className="block text-xs font-medium text-[#082e49]">
-              Dispatch Notes
-            </label>
-            <textarea
-              rows={2}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Gate pass, loading notes, partial truck reference..."
-              className="mt-1 w-full rounded-lg border border-[#bcd8e7] px-3 py-2 text-sm text-[#082e49]"
-            />
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-[#082e49]">
+                Dispatch Notes
+              </label>
+              <textarea
+                rows={2}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Gate pass, loading notes, partial truck reference..."
+                className="mt-1 w-full rounded-lg border border-[#bcd8e7] px-3 py-2 text-sm text-[#082e49]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-[#082e49]">
+                Tenant / Receiver Signature Image (Optional)
+              </label>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={(e) => setReceiverSignatureFile(e.target.files?.[0] ?? null)}
+                className="mt-1 block w-full rounded-lg border border-[#bcd8e7] bg-[#f7fbfe] px-2.5 py-2 text-xs text-[#082e49]"
+              />
+              {receiverSignatureFile && (
+                <p className="mt-1 text-[11px] text-[#0f766e]">
+                  Attached: {receiverSignatureFile.name}
+                </p>
+              )}
+            </div>
           </div>
 
           <div className="flex justify-end gap-2 border-t border-[#e1f0f8] pt-3">

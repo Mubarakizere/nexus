@@ -38,6 +38,10 @@ Route::prefix('v1')->group(function () {
 
         Route::middleware('role:admin')->group(function () {
             Route::put('/company-settings', [CompanySettingController::class, 'update']);
+            Route::post('/company-settings/media/{type}', [CompanySettingController::class, 'uploadMedia'])
+                ->whereIn('type', ['logo', 'stamp', 'signature']);
+            Route::delete('/company-settings/media/{type}', [CompanySettingController::class, 'deleteMedia'])
+                ->whereIn('type', ['logo', 'stamp', 'signature']);
             Route::get('/users', [UserController::class, 'index']);
             Route::post('/users', [UserController::class, 'store']);
             Route::put('/users/{user}', [UserController::class, 'update']);
@@ -113,6 +117,7 @@ Route::prefix('v1')->group(function () {
 
         Route::middleware('role:admin,manager,store')->group(function () {
             Route::post('/rental-orders/{rentalOrder}/dispatch', [DispatchController::class, 'storeForOrder']);
+            Route::post('/dispatches/{dispatch}/receiver-signature', [DispatchController::class, 'uploadReceiverSignature']);
         });
 
         Route::middleware('role:admin,manager,sales')->group(function () {

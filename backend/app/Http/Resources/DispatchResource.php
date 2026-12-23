@@ -31,6 +31,7 @@ class DispatchResource extends JsonResource
             'driver_phone' => $this->driver_phone,
             'vehicle_plate' => $this->vehicle_plate,
             'receiver_name' => $this->receiver_name,
+            'receiver_signature_url' => $this->receiver_signature_path ? url('storage/'.$this->receiver_signature_path) : null,
             'notes' => $this->notes,
             'total_units' => $totalUnits,
             'dispatcher' => $this->whenLoaded('dispatcher', fn () => $this->dispatcher ? [

@@ -36,6 +36,7 @@ class MaterialResource extends JsonResource
             'photo_path' => $this->photo_path,
             'photo_url' => $this->photo_path ? url('storage/'.$this->photo_path) : null,
             'low_stock_threshold' => (int) $this->low_stock_threshold,
+            'replacement_value' => $this->replacement_value !== null ? (float) $this->replacement_value : null,
             'is_active' => (bool) $this->is_active,
             'stock_summary' => [
                 'available_qty' => $available,

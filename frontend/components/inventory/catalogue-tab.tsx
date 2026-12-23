@@ -19,6 +19,7 @@ interface MaterialFormState {
   unit: string;
   weight_kg: string;
   low_stock_threshold: string;
+  replacement_value: string;
   specifications: string;
   is_active: boolean;
 }
@@ -30,6 +31,7 @@ const EMPTY_FORM: MaterialFormState = {
   unit: 'Piece',
   weight_kg: '',
   low_stock_threshold: '10',
+  replacement_value: '',
   specifications: '',
   is_active: true,
 };
@@ -133,6 +135,10 @@ export function CatalogueTab({
       unit: item.unit,
       weight_kg: item.weight_kg !== null ? String(item.weight_kg) : '',
       low_stock_threshold: String(item.low_stock_threshold),
+      replacement_value:
+        item.replacement_value !== null && item.replacement_value !== undefined
+          ? String(item.replacement_value)
+          : '',
       specifications: item.specifications ?? '',
       is_active: item.is_active,
     });
@@ -192,6 +198,9 @@ export function CatalogueTab({
         unit: form.unit,
         weight_kg: form.weight_kg.trim() ? Number(form.weight_kg) : null,
         low_stock_threshold: Number(form.low_stock_threshold || 0),
+        replacement_value: form.replacement_value.trim()
+          ? Number(form.replacement_value)
+          : null,
         specifications: form.specifications || null,
         is_active: form.is_active,
       };
@@ -623,7 +632,7 @@ export function CatalogueTab({
                 />
               </div>
 
-              <div className="grid sm:grid-cols-3 gap-4">
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-[#0a3654] mb-1">
                     Unit
@@ -662,6 +671,22 @@ export function CatalogueTab({
                     onChange={(e) =>
                       setForm({ ...form, low_stock_threshold: e.target.value })
                     }
+                    className="w-full rounded-lg border border-[#bcd8e7] px-3 py-2 font-mono text-sm text-[#082e49] focus:border-[#0d9488] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                    Lost Replacement
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={form.replacement_value}
+                    onChange={(e) =>
+                      setForm({ ...form, replacement_value: e.target.value })
+                    }
+                    placeholder="50000"
                     className="w-full rounded-lg border border-[#bcd8e7] px-3 py-2 font-mono text-sm text-[#082e49] focus:border-[#0d9488] focus:outline-none"
                   />
                 </div>

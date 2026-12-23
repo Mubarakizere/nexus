@@ -18,6 +18,7 @@ class Dispatch extends Model
         'driver_phone',
         'vehicle_plate',
         'receiver_name',
+        'receiver_signature_path',
         'notes',
         'dispatched_by',
     ];

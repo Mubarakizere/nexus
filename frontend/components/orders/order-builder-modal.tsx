@@ -130,6 +130,12 @@ export function OrderBuilderModal({
   const [expectedReturnDate, setExpectedReturnDate] = useState<string>(() =>
     editingOrder ? editingOrder.expected_return_date : localIsoDate(6)
   );
+  const [returnDueDate, setReturnDueDate] = useState<string>(() =>
+    editingOrder?.return_due_date ?? ''
+  );
+  const [isExtension, setIsExtension] = useState<boolean>(() =>
+    Boolean(editingOrder?.is_extension)
+  );
   const [ratePeriodType, setRatePeriodType] = useState<RatePeriodTypeValue>(() =>
     editingOrder ? editingOrder.rate_period_type : 'weekly'
   );
@@ -530,6 +536,8 @@ export function OrderBuilderModal({
         job_site_id: jobSiteId ? Number(jobSiteId) : null,
         start_date: startDate,
         expected_return_date: expectedReturnDate,
+        return_due_date: returnDueDate || null,
+        is_extension: isExtension,
         rate_period_type: ratePeriodType,
         custom_days:
           ratePeriodType === 'custom' && customDays ? Number(customDays) : null,
@@ -767,6 +775,30 @@ export function OrderBuilderModal({
                 />
               </div>
             )}
+
+            <div>
+              <label className="block text-xs font-medium text-[#082e49]">
+                Return Date (Optional)
+              </label>
+              <input
+                type="date"
+                value={returnDueDate}
+                onChange={(e) => setReturnDueDate(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-[#bcd8e7] px-3 py-2 text-sm text-[#082e49]"
+              />
+            </div>
+
+            <div className="sm:col-span-3 flex items-center pt-5">
+              <label className="flex items-center gap-2 text-xs font-medium text-[#082e49] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={isExtension}
+                  onChange={(e) => setIsExtension(e.target.checked)}
+                  className="h-4 w-4 rounded border-[#bcd8e7] accent-[#0d9488]"
+                />
+                <span>Rental Extension Agreement (RENTAL SERVICE FEES - EXTENSION)</span>
+              </label>
+            </div>
           </div>
 
           <div className="space-y-3">
@@ -806,7 +838,7 @@ export function OrderBuilderModal({
                   className="rounded-xl border border-[#cbe2ee] bg-[#f4fafe]/70 p-4 space-y-3"
                 >
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
-                    <div className="sm:col-span-5">
+                    <div className="sm:col-span-4">
                       <label className="block text-[11px] font-medium text-[#082e49]">
                         Material
                       </label>
@@ -835,6 +867,31 @@ export function OrderBuilderModal({
 
                     <div className="sm:col-span-2">
                       <label className="block text-[11px] font-medium text-[#082e49]">
+                        Charge Basis
+                      </label>
+                      <select
+                        value={line.rate_period_type}
+                        onChange={(e) => {
+                          const nextPeriod = e.target.value as RatePeriodTypeValue;
+                          setLines((prev) =>
+                            prev.map((l) =>
+                              l.key === line.key
+                                ? applyPeriodAndRateToLine(l, l.material_id, nextPeriod)
+                                : l
+                            )
+                          );
+                        }}
+                        className="mt-1 w-full rounded-lg border border-[#bcd8e7] bg-white px-2 py-1.5 text-xs text-[#082e49]"
+                      >
+                        <option value="daily">Daily</option>
+                        <option value="weekly">Weekly</option>
+                        <option value="monthly">Monthly</option>
+                        <option value="custom">Flat / Set</option>
+                      </select>
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label className="block text-[11px] font-medium text-[#082e49]">
                         Needed Qty
                       </label>
                       <input
@@ -854,9 +911,9 @@ export function OrderBuilderModal({
                       />
                     </div>
 
-                    <div className="sm:col-span-3">
+                    <div className="sm:col-span-2">
                       <label className="block text-[11px] font-medium text-[#082e49]">
-                        Rate ({currency} / {line.rate_period_type})
+                        Rate ({currency})
                       </label>
                       <input
                         type="number"

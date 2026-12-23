@@ -20,7 +20,10 @@ class RentalOrder extends Model
         'job_site_id',
         'start_date',
         'expected_return_date',
+        'return_due_date',
         'status',
+        'is_extension',
+        'parent_order_id',
         'rate_period_type',
         'custom_days',
         'fixed_rate_override',
@@ -46,7 +49,9 @@ class RentalOrder extends Model
         return [
             'start_date' => 'date:Y-m-d',
             'expected_return_date' => 'date:Y-m-d',
+            'return_due_date' => 'date:Y-m-d',
             'status' => RentalOrderStatus::class,
+            'is_extension' => 'boolean',
             'rate_period_type' => RatePeriodType::class,
             'custom_days' => 'integer',
             'fixed_rate_override' => 'float',
@@ -73,6 +78,11 @@ class RentalOrder extends Model
     public function jobSite(): BelongsTo
     {
         return $this->belongsTo(JobSite::class);
+    }
+
+    public function parentOrder(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_order_id');
     }
 
     public function items(): HasMany

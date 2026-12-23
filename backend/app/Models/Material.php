@@ -18,6 +18,7 @@ class Material extends Model
         'weight_kg',
         'photo_path',
         'low_stock_threshold',
+        'replacement_value',
         'is_active',
     ];
 
@@ -26,6 +27,7 @@ class Material extends Model
         return [
             'weight_kg' => 'float',
             'low_stock_threshold' => 'integer',
+            'replacement_value' => 'float',
             'is_active' => 'boolean',
         ];
     }

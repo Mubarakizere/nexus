@@ -22,6 +22,19 @@ export interface UserProfile {
   created_at: string | null;
 }
 
+export interface PaymentAccountItem {
+  id?: string;
+  channel: string;
+  account_number: string;
+  account_name: string;
+}
+
+export interface AgreementClauses {
+  transport_clause: string;
+  extension_clause: string;
+  loss_clause: string;
+}
+
 export interface CompanySettings {
   id: number;
   company_name: string;
@@ -29,6 +42,8 @@ export interface CompanySettings {
   email: string | null;
   phone: string | null;
   address: string | null;
+  authorized_signatory_name?: string | null;
+  authorized_signatory_phone?: string | null;
   tax_id: string | null;
   currency: string;
   tax_rate: number;
@@ -43,7 +58,12 @@ export interface CompanySettings {
   custom_rate_mode: 'prorated_days' | 'fixed_override' | 'both';
   allow_direct_supplier_delivery: boolean;
   default_payment_terms_days: number;
+  payment_accounts?: PaymentAccountItem[] | null;
+  agreement_clauses?: AgreementClauses | null;
   document_footer_notes: string | null;
+  logo_url?: string | null;
+  stamp_url?: string | null;
+  signature_url?: string | null;
   updated_at?: string;
   updater?: {
     id: number;
@@ -114,6 +134,7 @@ export interface MaterialItem {
   photo_path: string | null;
   photo_url: string | null;
   low_stock_threshold: number;
+  replacement_value?: number | null;
   is_active: boolean;
   stock_summary: {
     available_qty: number;
@@ -524,9 +545,13 @@ export interface RentalOrderSummary {
   } | null;
   start_date: string;
   expected_return_date: string;
+  return_due_date?: string | null;
   duration_days: number;
   status: RentalOrderStatusValue;
   status_label: string;
+  is_extension?: boolean;
+  parent_order_id?: number | null;
+  parent_order?: { id: number; order_number: string } | null;
   rate_period_type: RatePeriodTypeValue;
   rate_period_label: string;
   custom_days: number | null;
@@ -587,6 +612,7 @@ export interface DispatchRecord {
   driver_phone: string | null;
   vehicle_plate: string | null;
   receiver_name: string | null;
+  receiver_signature_url?: string | null;
   notes: string | null;
   total_units: number;
   dispatcher: { id: number; name: string; email: string } | null;
@@ -601,6 +627,64 @@ export interface DocumentCompanyBlock {
   phone: string | null;
   address: string | null;
   tax_id: string | null;
+  authorized_signatory_name?: string | null;
+  authorized_signatory_phone?: string | null;
+  logo_url?: string | null;
+  stamp_url?: string | null;
+  signature_url?: string | null;
+}
+
+export interface DocumentAgreementItem {
+  id: number;
+  code: string;
+  name: string;
+  specifications: string | null;
+  unit: string;
+  quantity: number;
+  rate_period_type: RatePeriodTypeValue;
+  rate_period_label: string;
+  unit_rate: number;
+  daily_line_total: number | null;
+  duration_days: number;
+  billing_units: number;
+  calculation_summary: string | null;
+  line_subtotal: number;
+}
+
+export interface DocumentAgreementBreakdown {
+  duration_days: number;
+  daily_items: DocumentAgreementItem[];
+  other_items: DocumentAgreementItem[];
+  daily_rate_total: number;
+  daily_rental_total: number;
+  other_total: number;
+}
+
+export interface ReplacementItemRow {
+  material_id: number;
+  code: string;
+  name: string;
+  unit: string;
+  replacement_value: number;
+}
+
+export interface DocumentOrderMeta {
+  id: number;
+  order_number: string;
+  status: string;
+  status_label: string;
+  is_extension: boolean;
+  parent_order_number: string | null;
+  start_date: string;
+  start_date_formatted: string | null;
+  expected_return_date: string;
+  expected_return_date_formatted: string | null;
+  return_due_date: string | null;
+  return_due_date_formatted: string | null;
+  duration_days: number;
+  rate_period_label: string;
+  currency: string;
+  notes: string | null;
 }
 
 export interface ProformaDocument {
@@ -609,19 +693,10 @@ export interface ProformaDocument {
   document_number: string;
   is_issued: boolean;
   issued_at: string | null;
+  issued_date_formatted: string;
   valid_until: string;
   company: DocumentCompanyBlock;
-  order: {
-    id: number;
-    order_number: string;
-    status: string;
-    status_label: string;
-    start_date: string;
-    expected_return_date: string;
-    rate_period_label: string;
-    currency: string;
-    notes: string | null;
-  };
+  order: DocumentOrderMeta;
   customer: {
     name: string;
     contact_person: string | null;
@@ -636,20 +711,9 @@ export interface ProformaDocument {
     site_contact: string | null;
     phone: string | null;
   } | null;
-  items: Array<{
-    id: number;
-    code: string;
-    name: string;
-    specifications: string | null;
-    unit: string;
-    quantity: number;
-    rate_period_label: string;
-    unit_rate: number;
-    duration_days: number;
-    billing_units: number;
-    calculation_summary: string | null;
-    line_subtotal: number;
-  }>;
+  agreement: DocumentAgreementBreakdown;
+  items: DocumentAgreementItem[];
+  replacement_items: ReplacementItemRow[];
   totals: {
     currency: string;
     subtotal: number;
@@ -659,9 +723,12 @@ export interface ProformaDocument {
     tax_amount: number;
     total_amount: number;
     deposit_amount: number;
+    amount_in_words: string;
   };
   terms: {
     payment_terms_days: number;
+    payment_accounts: PaymentAccountItem[];
+    clauses: AgreementClauses;
     footer_notes: string | null;
   };
 }
@@ -730,17 +797,16 @@ export interface DeliveryNoteDocument {
   document_number: string;
   dispatch_number: string;
   dispatch_date: string;
+  issued_date_formatted: string;
+  show_prices_default: boolean;
   company: DocumentCompanyBlock;
-  order: {
-    id: number;
-    order_number: string;
-    start_date: string;
-    expected_return_date: string;
-  };
+  order: DocumentOrderMeta;
   customer: {
     name: string;
     contact_person: string | null;
     phone: string | null;
+    billing_address: string | null;
+    tax_id: string | null;
   };
   job_site: {
     site_name: string;
@@ -754,6 +820,7 @@ export interface DeliveryNoteDocument {
     driver_phone: string | null;
     vehicle_plate: string | null;
     receiver_name: string | null;
+    receiver_signature_url: string | null;
     dispatched_by: string | null;
     notes: string | null;
   };
@@ -769,6 +836,26 @@ export interface DeliveryNoteDocument {
     quantity: number;
     notes: string | null;
   }>;
+  agreement: DocumentAgreementBreakdown;
+  order_items: DocumentAgreementItem[];
+  replacement_items: ReplacementItemRow[];
+  totals: {
+    currency: string;
+    subtotal: number;
+    delivery_charge: number;
+    discount_amount: number;
+    tax_rate: number;
+    tax_amount: number;
+    total_amount: number;
+    deposit_amount: number;
+    amount_in_words: string;
+  };
+  terms: {
+    payment_terms_days: number;
+    payment_accounts: PaymentAccountItem[];
+    clauses: AgreementClauses;
+    footer_notes: string | null;
+  };
   total_units: number;
   footer_notes: string | null;
 }

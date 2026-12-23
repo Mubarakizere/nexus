@@ -58,13 +58,20 @@ class RentalOrderService
                 ? round((float) $data['tax_rate'], 2)
                 : (float) $settings->tax_rate;
 
+            $returnDueDate = ! empty($data['return_due_date'])
+                ? $data['return_due_date']
+                : Carbon::parse($data['expected_return_date'])->addDay()->format('Y-m-d');
+
             $order = RentalOrder::query()->create([
                 'order_number' => $orderNumber,
                 'customer_id' => (int) $data['customer_id'],
                 'job_site_id' => $data['job_site_id'] ?? null,
                 'start_date' => $data['start_date'],
                 'expected_return_date' => $data['expected_return_date'],
+                'return_due_date' => $returnDueDate,
                 'status' => RentalOrderStatus::Draft,
+                'is_extension' => (bool) ($data['is_extension'] ?? false),
+                'parent_order_id' => $data['parent_order_id'] ?? null,
                 'rate_period_type' => $data['rate_period_type'],
                 'custom_days' => $data['rate_period_type'] === RatePeriodType::Custom->value
                     ? ($data['custom_days'] ?? null)
@@ -154,11 +161,18 @@ class RentalOrderService
                 'is_mixed_source' => $order->is_mixed_source,
             ];
 
+            $returnDueDate = ! empty($data['return_due_date'])
+                ? $data['return_due_date']
+                : Carbon::parse($data['expected_return_date'])->addDay()->format('Y-m-d');
+
             $order->update([
                 'customer_id' => (int) $data['customer_id'],
                 'job_site_id' => $data['job_site_id'] ?? null,
                 'start_date' => $data['start_date'],
                 'expected_return_date' => $data['expected_return_date'],
+                'return_due_date' => $returnDueDate,
+                'is_extension' => (bool) ($data['is_extension'] ?? false),
+                'parent_order_id' => $data['parent_order_id'] ?? null,
                 'rate_period_type' => $data['rate_period_type'],
                 'custom_days' => $data['rate_period_type'] === RatePeriodType::Custom->value
                     ? ($data['custom_days'] ?? null)

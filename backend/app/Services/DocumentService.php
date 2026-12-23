@@ -3,10 +3,13 @@
 namespace App\Services;
 
 use App\Enums\AllocationSourceType;
+use App\Enums\RatePeriodType;
 use App\Models\CompanySetting;
 use App\Models\Dispatch;
 use App\Models\RentalOrder;
 use App\Models\User;
+use App\Support\CurrencyWords;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -64,31 +67,24 @@ class DocumentService
     public function proformaPayload(RentalOrder $order): array
     {
         $settings = CompanySetting::current();
-        $order->load(['customer', 'jobSite', 'items.material:id,code,name,unit,category,specifications']);
+        $order->load(['customer', 'jobSite', 'parentOrder:id,order_number', 'items.material:id,code,name,unit,category,specifications,replacement_value']);
 
         $validUntil = $order->created_at
             ? $order->created_at->copy()->addDays((int) $settings->default_payment_terms_days)->format('Y-m-d')
             : now()->addDays((int) $settings->default_payment_terms_days)->format('Y-m-d');
 
+        $agreement = $this->agreementPayload($order, $settings);
+
         return [
             'document_type' => 'proforma',
-            'title' => 'Proforma Invoice',
+            'title' => 'Scaffolds Rental Service Summary Agreement',
             'document_number' => $order->proforma_number ?? 'PREVIEW',
             'is_issued' => $order->proforma_number !== null,
             'issued_at' => $order->proforma_issued_at?->toISOString(),
+            'issued_date_formatted' => ($order->proforma_issued_at ?? now())->format('l, F j, Y'),
             'valid_until' => $validUntil,
             'company' => $this->companyBlock($settings),
-            'order' => [
-                'id' => $order->id,
-                'order_number' => $order->order_number,
-                'status' => $order->status->value,
-                'status_label' => $order->status->label(),
-                'start_date' => $order->start_date?->format('Y-m-d'),
-                'expected_return_date' => $order->expected_return_date?->format('Y-m-d'),
-                'rate_period_label' => $order->rate_period_type->label(),
-                'currency' => $order->currency,
-                'notes' => $order->notes,
-            ],
+            'order' => $agreement['order'],
             'customer' => [
                 'name' => $order->customer->name,
                 'contact_person' => $order->customer->contact_person,
@@ -103,34 +99,11 @@ class DocumentService
                 'site_contact' => $order->jobSite->site_contact,
                 'phone' => $order->jobSite->phone,
             ] : null,
-            'items' => $order->items->map(fn ($item) => [
-                'id' => $item->id,
-                'code' => $item->material->code,
-                'name' => $item->material->name,
-                'specifications' => $item->material->specifications,
-                'unit' => $item->material->unit,
-                'quantity' => (int) $item->requested_qty,
-                'rate_period_label' => $item->rate_period_type->label(),
-                'unit_rate' => (float) $item->unit_rate,
-                'duration_days' => (int) $item->duration_days,
-                'billing_units' => (float) $item->billing_units,
-                'calculation_summary' => $item->calculation_summary,
-                'line_subtotal' => (float) $item->line_subtotal,
-            ])->values()->all(),
-            'totals' => [
-                'currency' => $order->currency,
-                'subtotal' => (float) $order->subtotal,
-                'delivery_charge' => (float) $order->delivery_charge,
-                'discount_amount' => (float) $order->discount_amount,
-                'tax_rate' => (float) $order->tax_rate,
-                'tax_amount' => (float) $order->tax_amount,
-                'total_amount' => (float) $order->total_amount,
-                'deposit_amount' => (float) $order->deposit_amount,
-            ],
-            'terms' => [
-                'payment_terms_days' => (int) $settings->default_payment_terms_days,
-                'footer_notes' => $settings->document_footer_notes,
-            ],
+            'agreement' => $agreement['breakdown'],
+            'items' => $agreement['items'],
+            'replacement_items' => $agreement['replacement_items'],
+            'totals' => $agreement['totals'],
+            'terms' => $agreement['terms'],
         ];
     }
 
@@ -297,33 +270,35 @@ class DocumentService
         $settings = CompanySetting::current();
 
         $dispatch->load([
-            'rentalOrder.customer:id,name,contact_person,phone,billing_address',
+            'rentalOrder.customer:id,name,contact_person,phone,billing_address,tax_id',
             'rentalOrder.jobSite:id,site_name,address,site_contact,phone',
+            'rentalOrder.parentOrder:id,order_number',
+            'rentalOrder.items.material:id,code,name,unit,category,specifications,replacement_value',
             'dispatcher:id,name,email',
-            'items.material:id,code,name,specifications,unit,weight_kg',
+            'items.material:id,code,name,specifications,unit,weight_kg,replacement_value',
             'items.location:id,code,name',
             'items.supplier:id,name',
         ]);
 
         $order = $dispatch->rentalOrder;
+        $agreement = $this->agreementPayload($order, $settings);
 
         return [
             'document_type' => 'delivery_note',
-            'title' => 'Delivery Note',
+            'title' => 'Scaffolds Rental Service Summary Agreements & Delivery Note',
             'document_number' => $dispatch->delivery_note_number,
             'dispatch_number' => $dispatch->dispatch_number,
             'dispatch_date' => $dispatch->dispatch_date?->format('Y-m-d'),
+            'issued_date_formatted' => ($dispatch->dispatch_date ?? now())->format('l, F j, Y'),
+            'show_prices_default' => true,
             'company' => $this->companyBlock($settings),
-            'order' => [
-                'id' => $order->id,
-                'order_number' => $order->order_number,
-                'start_date' => $order->start_date?->format('Y-m-d'),
-                'expected_return_date' => $order->expected_return_date?->format('Y-m-d'),
-            ],
+            'order' => $agreement['order'],
             'customer' => [
                 'name' => $order->customer->name,
                 'contact_person' => $order->customer->contact_person,
                 'phone' => $order->customer->phone,
+                'billing_address' => $order->customer->billing_address,
+                'tax_id' => $order->customer->tax_id,
             ],
             'job_site' => $order->jobSite ? [
                 'site_name' => $order->jobSite->site_name,
@@ -337,6 +312,7 @@ class DocumentService
                 'driver_phone' => $dispatch->driver_phone,
                 'vehicle_plate' => $dispatch->vehicle_plate,
                 'receiver_name' => $dispatch->receiver_name,
+                'receiver_signature_url' => $dispatch->receiver_signature_path ? url('storage/'.$dispatch->receiver_signature_path) : null,
                 'dispatched_by' => $dispatch->dispatcher?->name,
                 'notes' => $dispatch->notes,
             ],
@@ -354,8 +330,124 @@ class DocumentService
                 'quantity' => (int) $di->quantity,
                 'notes' => $di->notes,
             ])->values()->all(),
+            'agreement' => $agreement['breakdown'],
+            'order_items' => $agreement['items'],
+            'replacement_items' => $agreement['replacement_items'],
+            'totals' => $agreement['totals'],
+            'terms' => $agreement['terms'],
             'total_units' => (int) $dispatch->items->sum('quantity'),
             'footer_notes' => $settings->document_footer_notes,
+        ];
+    }
+
+    /**
+     * Build shared client-template agreement breakdown, replacement prices, and amount-in-words.
+     *
+     * @return array<string, mixed>
+     */
+    private function agreementPayload(RentalOrder $order, CompanySetting $settings): array
+    {
+        $startDate = $order->start_date?->format('Y-m-d');
+        $endDate = $order->expected_return_date?->format('Y-m-d');
+        $durationDays = ($startDate && $endDate)
+            ? max(1, Carbon::parse($startDate)->diffInDays(Carbon::parse($endDate)) + 1)
+            : 1;
+
+        $returnDue = $order->return_due_date
+            ?? ($order->expected_return_date ? Carbon::parse($order->expected_return_date)->addDay() : null);
+
+        $serializedItems = $order->items->map(fn ($item) => [
+            'id' => $item->id,
+            'code' => $item->material->code,
+            'name' => $item->material->name,
+            'specifications' => $item->material->specifications,
+            'unit' => $item->material->unit,
+            'quantity' => (int) $item->requested_qty,
+            'rate_period_type' => $item->rate_period_type->value,
+            'rate_period_label' => $item->rate_period_type->label(),
+            'unit_rate' => (float) $item->unit_rate,
+            'daily_line_total' => $item->rate_period_type === RatePeriodType::Daily
+                ? round((int) $item->requested_qty * (float) $item->unit_rate, 2)
+                : null,
+            'duration_days' => (int) $item->duration_days,
+            'billing_units' => (float) $item->billing_units,
+            'calculation_summary' => $item->calculation_summary,
+            'line_subtotal' => (float) $item->line_subtotal,
+        ])->values();
+
+        $dailyItems = $serializedItems->filter(fn ($i) => $i['rate_period_type'] === RatePeriodType::Daily->value)->values()->all();
+        $otherItems = $serializedItems->filter(fn ($i) => $i['rate_period_type'] !== RatePeriodType::Daily->value)->values()->all();
+
+        $dailyRateTotal = round(array_sum(array_map(fn ($i) => (float) ($i['daily_line_total'] ?? 0), $dailyItems)), 2);
+        $dailyRentalTotal = round(array_sum(array_map(fn ($i) => (float) $i['line_subtotal'], $dailyItems)), 2);
+        $otherTotal = round(array_sum(array_map(fn ($i) => (float) $i['line_subtotal'], $otherItems)), 2);
+
+        $replacementItems = [];
+        foreach ($order->items as $item) {
+            $mat = $item->material;
+            if (! $mat || $mat->replacement_value === null) {
+                continue;
+            }
+            $replacementItems[$mat->id] = [
+                'material_id' => $mat->id,
+                'code' => $mat->code,
+                'name' => $mat->name,
+                'unit' => $mat->unit,
+                'replacement_value' => (float) $mat->replacement_value,
+            ];
+        }
+
+        $clauses = array_merge(
+            CompanySetting::defaultAgreementClauses(),
+            is_array($settings->agreement_clauses) ? $settings->agreement_clauses : [],
+        );
+
+        return [
+            'order' => [
+                'id' => $order->id,
+                'order_number' => $order->order_number,
+                'status' => $order->status->value,
+                'status_label' => $order->status->label(),
+                'is_extension' => (bool) $order->is_extension,
+                'parent_order_number' => $order->parentOrder?->order_number,
+                'start_date' => $startDate,
+                'start_date_formatted' => $startDate ? Carbon::parse($startDate)->format('d-M-y') : null,
+                'expected_return_date' => $endDate,
+                'expected_return_date_formatted' => $endDate ? Carbon::parse($endDate)->format('d-M-y') : null,
+                'return_due_date' => $returnDue?->format('Y-m-d'),
+                'return_due_date_formatted' => $returnDue?->format('l, F j, Y'),
+                'duration_days' => $durationDays,
+                'rate_period_label' => $order->rate_period_type->label(),
+                'currency' => $order->currency,
+                'notes' => $order->notes,
+            ],
+            'items' => $serializedItems->all(),
+            'breakdown' => [
+                'duration_days' => $durationDays,
+                'daily_items' => $dailyItems,
+                'other_items' => $otherItems,
+                'daily_rate_total' => $dailyRateTotal,
+                'daily_rental_total' => $dailyRentalTotal,
+                'other_total' => $otherTotal,
+            ],
+            'replacement_items' => array_values($replacementItems),
+            'totals' => [
+                'currency' => $order->currency,
+                'subtotal' => (float) $order->subtotal,
+                'delivery_charge' => (float) $order->delivery_charge,
+                'discount_amount' => (float) $order->discount_amount,
+                'tax_rate' => (float) $order->tax_rate,
+                'tax_amount' => (float) $order->tax_amount,
+                'total_amount' => (float) $order->total_amount,
+                'deposit_amount' => (float) $order->deposit_amount,
+                'amount_in_words' => CurrencyWords::toWords((float) $order->total_amount, $order->currency),
+            ],
+            'terms' => [
+                'payment_terms_days' => (int) $settings->default_payment_terms_days,
+                'payment_accounts' => $settings->payment_accounts ?? [],
+                'clauses' => $clauses,
+                'footer_notes' => $settings->document_footer_notes,
+            ],
         ];
     }
 
@@ -371,6 +463,11 @@ class DocumentService
             'phone' => $settings->phone,
             'address' => $settings->address,
             'tax_id' => $settings->tax_id,
+            'authorized_signatory_name' => $settings->authorized_signatory_name,
+            'authorized_signatory_phone' => $settings->authorized_signatory_phone,
+            'logo_url' => $settings->logo_url,
+            'stamp_url' => $settings->stamp_url,
+            'signature_url' => $settings->signature_url,
         ];
     }
 

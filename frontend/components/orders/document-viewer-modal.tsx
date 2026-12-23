@@ -26,6 +26,7 @@ export function DocumentViewerModal({
   const toast = useToast();
   const [doc, setDoc] = useState<ActiveDocument>(initialDoc);
   const [issuing, setIssuing] = useState(false);
+  const [hidePrices, setHidePrices] = useState(false);
 
   const handleIssueOfficial = async () => {
     if (doc.document_type === 'delivery_note') return;
@@ -49,6 +50,615 @@ export function DocumentViewerModal({
     }
   };
 
+  const renderPacklist = (packlist: PacklistDocument) => (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-[#0a3654] pb-4">
+        <div className="flex items-start gap-3">
+          {packlist.company.logo_url && (
+            <Image
+              src={packlist.company.logo_url}
+              alt={packlist.company.company_name}
+              width={56}
+              height={56}
+              unoptimized
+              className="h-12 w-auto object-contain"
+            />
+          )}
+          <div>
+            <p className="text-lg font-bold tracking-tight text-[#082e49]">
+              {packlist.company.company_name}
+            </p>
+            <p className="text-xs text-[#557a90]">
+              {[
+                packlist.company.address,
+                packlist.company.phone,
+                packlist.company.email,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          </div>
+        </div>
+        <div className="text-right">
+          <p className="text-xs font-mono uppercase tracking-wider text-[#0d9488]">
+            Consolidated Packlist
+          </p>
+          <p className="text-lg font-mono font-bold text-[#0a3654]">
+            {packlist.document_number}
+          </p>
+          <p className="text-xs text-[#557a90]">
+            Order: <span className="font-mono font-semibold">{packlist.order.order_number}</span>
+          </p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl border border-[#cbe2ee] bg-[#f4fafe] p-4 text-xs print:bg-slate-50">
+        <div>
+          <p className="font-mono uppercase text-[10px] text-[#557a90]">Customer</p>
+          <p className="font-semibold text-sm text-[#082e49]">{packlist.customer.name}</p>
+          {packlist.customer.contact_person && (
+            <p>Attn: {packlist.customer.contact_person}</p>
+          )}
+          {packlist.customer.phone && <p>Tel: {packlist.customer.phone}</p>}
+        </div>
+        <div>
+          <p className="font-mono uppercase text-[10px] text-[#557a90]">Job Site &amp; Window</p>
+          {packlist.job_site && (
+            <p className="font-semibold text-sm text-[#082e49]">
+              {packlist.job_site.site_name}
+            </p>
+          )}
+          {packlist.job_site?.address && <p>{packlist.job_site.address}</p>}
+          <p>
+            {packlist.order.start_date} → {packlist.order.expected_return_date}
+          </p>
+          {packlist.job_site?.delivery_notes && (
+            <p className="text-[#0f766e]">Note: {packlist.job_site.delivery_notes}</p>
+          )}
+        </div>
+      </div>
+
+      <div className="overflow-hidden rounded-xl border border-[#cbe2ee]">
+        <table className="w-full table-fixed text-left text-xs">
+          <thead className="border-b border-[#cbe2ee] bg-[#f4fafe] font-mono uppercase text-[#557a90]">
+            <tr>
+              <th className="w-[40%] px-3 py-2.5">Material &amp; Specs</th>
+              <th className="w-[34%] px-3 py-2.5">Consolidated Sources</th>
+              <th className="w-[14%] px-3 py-2.5 text-right">Total Qty</th>
+              <th className="w-[12%] px-3 py-2.5 text-right">Dispatched</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#e1f0f8]">
+            {packlist.items.map((item) => (
+              <tr key={item.material_id}>
+                <td className="px-3 py-2.5">
+                  <div className="flex items-start gap-2.5">
+                    {item.photo_url && (
+                      <Image
+                        src={item.photo_url}
+                        alt={item.name}
+                        width={36}
+                        height={36}
+                        unoptimized
+                        className="h-9 w-9 shrink-0 rounded border border-[#cbe2ee] object-cover"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[#082e49]">
+                        {item.name} ({item.code})
+                      </p>
+                      {item.specifications && (
+                        <p className="text-[11px] text-[#557a90]">{item.specifications}</p>
+                      )}
+                    </div>
+                  </div>
+                </td>
+                <td className="px-3 py-2.5 text-[11px] text-[#3d637a]">
+                  {item.sources.length === 0 ? (
+                    <span>Unallocated</span>
+                  ) : (
+                    <ul className="space-y-0.5">
+                      {item.sources.map((src, idx) => (
+                        <li key={idx}>
+                          {src.origin}:{' '}
+                          <span className="font-mono font-semibold">{src.quantity}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </td>
+                <td className="px-3 py-2.5 text-right font-mono font-semibold">
+                  {item.total_qty} {item.unit}
+                </td>
+                <td className="px-3 py-2.5 text-right font-mono">{item.dispatched_qty}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#cbe2ee] bg-[#f4fafe] px-4 py-3 text-xs">
+        <p>
+          Line items: <span className="font-mono font-semibold">{packlist.summary.total_line_items}</span> · Total Units:{' '}
+          <span className="font-mono font-semibold">{packlist.summary.total_units}</span> · Est. Weight:{' '}
+          <span className="font-mono font-semibold">{packlist.summary.total_weight_kg} kg</span>
+        </p>
+        <p className="font-mono text-[11px] text-[#0f766e]">
+          OPERATIONAL PACKLIST · NO PRICING DISPLAYED
+        </p>
+      </div>
+    </div>
+  );
+
+  const renderClientAgreement = (agreementDoc: ProformaDocument | DeliveryNoteDocument) => {
+    const isDelivery = agreementDoc.document_type === 'delivery_note';
+    const showFees = !isDelivery || !hidePrices;
+    const { company, order, customer, job_site, agreement, replacement_items, totals, terms } =
+      agreementDoc;
+
+    return (
+      <div className="space-y-4 text-[#082e49]">
+        {/* Header mirroring client spreadsheet */}
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-[#082e49] pb-3">
+          <div className="flex items-start gap-3">
+            {company.logo_url && (
+              <Image
+                src={company.logo_url}
+                alt={company.company_name}
+                width={56}
+                height={56}
+                unoptimized
+                className="h-12 w-auto object-contain"
+              />
+            )}
+            <div>
+              <p className="text-sm font-bold uppercase tracking-wide text-[#082e49]">
+                {company.company_name}
+              </p>
+              <p className="text-xs font-semibold text-[#3d637a]">
+                {agreementDoc.issued_date_formatted}
+              </p>
+              <p className="text-[11px] text-[#557a90]">
+                {[company.address, company.phone, company.tax_id ? `TIN ${company.tax_id}` : null]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+            </div>
+          </div>
+
+          <div className="text-right text-xs">
+            <p className="font-mono font-bold text-sm text-[#0a3654]">
+              {agreementDoc.document_number}
+            </p>
+            <p className="text-[#557a90]">
+              Order: <span className="font-mono font-semibold text-[#082e49]">{order.order_number}</span>
+            </p>
+            {isDelivery && (
+              <p className="text-[#557a90]">
+                Dispatch: <span className="font-mono">{agreementDoc.dispatch_number}</span>
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Centered Client Title */}
+        <div className="text-center space-y-1">
+          <h2 className="text-sm sm:text-base font-bold uppercase underline underline-offset-4 tracking-wide text-[#082e49]">
+            SCAFFOLDS RENTAL SERVICE SUMMARY AGREEMENTS
+          </h2>
+          {order.is_extension && (
+            <p className="text-xs font-bold uppercase text-[#0a3654]">
+              RENTAL SERVICE FEES - EXTENSION
+              {order.parent_order_number ? ` (REF: ${order.parent_order_number})` : ''}
+            </p>
+          )}
+        </div>
+
+        {/* TIME ESTIMATION Box */}
+        <div className="border-2 border-[#082e49] text-xs">
+          <div className="bg-[#f4fafe] border-b border-[#082e49] px-3 py-1.5 text-center font-bold uppercase">
+            TIME ESTIMATION
+          </div>
+          <div className="grid grid-cols-5 border-b border-[#cbe2ee] divide-x divide-[#cbe2ee]">
+            <div className="px-2.5 py-1.5 font-medium">Time Period 1</div>
+            <div className="px-2.5 py-1.5 font-mono text-center">
+              {order.start_date_formatted ?? order.start_date}
+            </div>
+            <div className="px-2.5 py-1.5 text-center font-medium">Up to</div>
+            <div className="px-2.5 py-1.5 font-mono text-center">
+              {order.expected_return_date_formatted ?? order.expected_return_date}
+            </div>
+            <div className="px-2.5 py-1.5 text-right font-mono font-bold">
+              {order.duration_days} DAYS
+            </div>
+          </div>
+          <div className="flex items-center justify-between px-2.5 py-1.5 font-bold bg-white">
+            <span>TOTAL ESTIMATED TIME</span>
+            <span className="font-mono">{order.duration_days} DAYS</span>
+          </div>
+        </div>
+
+        {/* Logistics Strip when Delivery Note */}
+        {isDelivery && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-lg border border-[#cbe2ee] bg-[#f4fafe] px-3 py-2 text-xs print:bg-slate-50">
+            <div>
+              <span className="text-[#557a90]">Destination: </span>
+              <span className="font-semibold">{agreementDoc.logistics.destination}</span>
+            </div>
+            <div>
+              <span className="text-[#557a90]">Driver: </span>
+              <span className="font-semibold">{agreementDoc.logistics.driver_name}</span>
+              {agreementDoc.logistics.driver_phone
+                ? ` (${agreementDoc.logistics.driver_phone})`
+                : ''}
+            </div>
+            <div>
+              <span className="text-[#557a90]">Vehicle Plate: </span>
+              <span className="font-mono font-semibold">
+                {agreementDoc.logistics.vehicle_plate ?? '—'}
+              </span>
+            </div>
+            <div>
+              <span className="text-[#557a90]">Dispatched Units: </span>
+              <span className="font-mono font-bold">{agreementDoc.total_units}</span>
+            </div>
+          </div>
+        )}
+
+        {/* Fee Breakdown OR Dispatched Quantities Only */}
+        {showFees ? (
+          <div className="border-2 border-[#082e49] text-xs">
+            <div className="bg-[#f4fafe] border-b border-[#082e49] px-3 py-1.5 text-center font-bold uppercase">
+              RENTAL SERVICE FEE
+            </div>
+
+            {agreement.daily_items.length > 0 && (
+              <>
+                <table className="w-full table-fixed text-left">
+                  <thead className="border-b border-[#082e49] bg-[#eef7fc] text-[11px] font-bold uppercase">
+                    <tr>
+                      <th className="w-[44%] px-2.5 py-2 border-r border-[#cbe2ee]">
+                        ITEM DESCRIPTION
+                      </th>
+                      <th className="w-[14%] px-2 py-2 text-center border-r border-[#cbe2ee]">
+                        QUANTITY
+                      </th>
+                      <th className="w-[16%] px-2 py-2 text-center border-r border-[#cbe2ee]">
+                        U.PRICE ({totals.currency}/Day)
+                      </th>
+                      <th className="w-[10%] px-2 py-2 text-center border-r border-[#cbe2ee]">
+                        Duration
+                      </th>
+                      <th className="w-[16%] px-2.5 py-2 text-right">
+                        TOTAL ({totals.currency}/Day)
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#cbe2ee]">
+                    {agreement.daily_items.map((item) => (
+                      <tr key={item.id}>
+                        <td className="px-2.5 py-2 border-r border-[#cbe2ee]">
+                          <p className="font-semibold uppercase">{item.name}</p>
+                          {item.specifications && (
+                            <p className="text-[11px] text-[#557a90]">
+                              {item.specifications}
+                            </p>
+                          )}
+                        </td>
+                        <td className="px-2 py-2 text-center font-mono border-r border-[#cbe2ee]">
+                          {item.quantity} {item.unit}
+                        </td>
+                        <td className="px-2 py-2 text-center font-mono border-r border-[#cbe2ee]">
+                          {item.unit_rate.toLocaleString()}
+                        </td>
+                        <td className="px-2 py-2 text-center font-mono border-r border-[#cbe2ee]">
+                          1
+                        </td>
+                        <td className="px-2.5 py-2 text-right font-mono font-bold">
+                          {(item.daily_line_total ?? 0).toLocaleString()}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+
+                <div className="border-t border-[#cbe2ee] divide-y divide-[#cbe2ee]">
+                  <div className="flex justify-between px-2.5 py-1.5">
+                    <span>TOTAL PRICE PER DAY ({totals.currency}/Day)</span>
+                    <span className="font-mono font-semibold">
+                      {agreement.daily_rate_total.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="flex justify-between px-2.5 py-1.5">
+                    <span>TOTAL Duration (DAYS)</span>
+                    <span className="font-mono font-semibold">{order.duration_days}</span>
+                  </div>
+                  <div className="flex justify-between px-2.5 py-1.5 font-bold bg-[#f4fafe]">
+                    <span>TOTAL RENTAL PRICE ({totals.currency})</span>
+                    <span className="font-mono">
+                      {agreement.daily_rental_total.toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {agreement.other_items.length > 0 && (
+              <table className="w-full table-fixed text-left border-t border-[#082e49]">
+                <thead className="border-b border-[#cbe2ee] bg-[#eef7fc] text-[11px] font-bold uppercase">
+                  <tr>
+                    <th className="w-[44%] px-2.5 py-1.5 border-r border-[#cbe2ee]">
+                      SET / PERIOD ITEM DESCRIPTION
+                    </th>
+                    <th className="w-[18%] px-2 py-1.5 text-center border-r border-[#cbe2ee]">
+                      QUANTITY
+                    </th>
+                    <th className="w-[22%] px-2 py-1.5 text-center border-r border-[#cbe2ee]">
+                      U.PRICE ({totals.currency})
+                    </th>
+                    <th className="w-[16%] px-2.5 py-1.5 text-right">
+                      TOTAL ({totals.currency})
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#cbe2ee]">
+                  {agreement.other_items.map((item) => (
+                    <tr key={item.id}>
+                      <td className="px-2.5 py-2 border-r border-[#cbe2ee]">
+                        <p className="font-semibold uppercase">{item.name}</p>
+                        <p className="text-[11px] text-[#557a90]">
+                          {item.rate_period_label}
+                          {item.specifications ? ` · ${item.specifications}` : ''}
+                        </p>
+                      </td>
+                      <td className="px-2 py-2 text-center font-mono border-r border-[#cbe2ee]">
+                        {item.quantity} {item.unit}
+                      </td>
+                      <td className="px-2 py-2 text-center font-mono border-r border-[#cbe2ee]">
+                        {item.unit_rate.toLocaleString()}
+                      </td>
+                      <td className="px-2.5 py-2 text-right font-mono font-bold">
+                        {item.line_subtotal.toLocaleString()}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+
+            {(totals.delivery_charge > 0 ||
+              totals.discount_amount > 0 ||
+              totals.tax_amount > 0) && (
+              <div className="border-t border-[#cbe2ee] divide-y divide-[#cbe2ee] text-xs">
+                {totals.delivery_charge > 0 && (
+                  <div className="flex justify-between px-2.5 py-1.5">
+                    <span>Transport / Delivery Charge</span>
+                    <span className="font-mono">
+                      +{totals.delivery_charge.toLocaleString()} {totals.currency}
+                    </span>
+                  </div>
+                )}
+                {totals.discount_amount > 0 && (
+                  <div className="flex justify-between px-2.5 py-1.5">
+                    <span>Discount</span>
+                    <span className="font-mono">
+                      -{totals.discount_amount.toLocaleString()} {totals.currency}
+                    </span>
+                  </div>
+                )}
+                {totals.tax_amount > 0 && (
+                  <div className="flex justify-between px-2.5 py-1.5">
+                    <span>Tax ({totals.tax_rate}%)</span>
+                    <span className="font-mono">
+                      {totals.tax_amount.toLocaleString()} {totals.currency}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="border-t-2 border-[#082e49] bg-[#eef7fc] flex justify-between items-center px-3 py-2 text-sm font-bold">
+              <span>GROS TOTAL ({totals.currency})</span>
+              <span className="font-mono">
+                {totals.total_amount.toLocaleString()} {totals.currency}
+              </span>
+            </div>
+
+            {totals.deposit_amount > 0 && (
+              <div className="border-t border-[#cbe2ee] flex justify-between px-3 py-1 text-[11px] text-[#0f766e]">
+                <span>Refundable Security Deposit</span>
+                <span className="font-mono font-semibold">
+                  {totals.deposit_amount.toLocaleString()} {totals.currency}
+                </span>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="overflow-hidden rounded-lg border-2 border-[#082e49]">
+            <table className="w-full table-fixed text-left text-xs">
+              <thead className="border-b border-[#082e49] bg-[#eef7fc] font-bold uppercase">
+                <tr>
+                  <th className="w-[46%] px-3 py-2">Dispatched Material</th>
+                  <th className="w-[34%] px-3 py-2">Source / Origin</th>
+                  <th className="w-[20%] px-3 py-2 text-right">Dispatched Qty</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#cbe2ee]">
+                {agreementDoc.items.map((item) => (
+                  <tr key={item.id}>
+                    <td className="px-3 py-2">
+                      <p className="font-semibold">
+                        {item.name} ({item.code})
+                      </p>
+                      {item.specifications && (
+                        <p className="text-[11px] text-[#557a90]">{item.specifications}</p>
+                      )}
+                    </td>
+                    <td className="px-3 py-2 text-[#3d637a]">
+                      {item.source_label}: {item.origin}
+                    </td>
+                    <td className="px-3 py-2 text-right font-mono font-bold">
+                      {item.quantity} {item.unit}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Amount in Words */}
+        {showFees && (
+          <p className="text-center text-xs font-bold text-[#082e49]">
+            {totals.amount_in_words}
+          </p>
+        )}
+
+        {/* Return Date Yellow Callout */}
+        <div className="flex flex-wrap items-center gap-4 text-xs">
+          <span className="bg-amber-200/80 px-2.5 py-1 font-semibold text-[#082e49]">
+            Return Date
+          </span>
+          <span className="font-bold text-[#082e49]">
+            {order.return_due_date_formatted ?? order.expected_return_date}
+          </span>
+        </div>
+
+        {/* NOTE 1..4 & Red Replacement Table */}
+        <div className="space-y-1.5 text-xs border-t border-[#cbe2ee] pt-3">
+          <p className="font-bold underline">NOTE:</p>
+          <ol className="space-y-1.5 pl-4 list-decimal">
+            {showFees && (
+              <li>
+                {terms.payment_accounts.length > 0 ? (
+                  <span>
+                    Payment Mode:{' '}
+                    {terms.payment_accounts
+                      .map(
+                        (acc) =>
+                          `${acc.channel} on ${acc.account_number} (${acc.account_name})`
+                      )
+                      .join(' · ')}
+                    .
+                  </span>
+                ) : (
+                  <span>Payment Terms: Net {terms.payment_terms_days} days.</span>
+                )}
+              </li>
+            )}
+            <li>{terms.clauses.transport_clause}</li>
+            <li>{terms.clauses.extension_clause}</li>
+            <li className="font-semibold text-rose-700">{terms.clauses.loss_clause}</li>
+          </ol>
+
+          {replacement_items.length > 0 && (
+            <div className="mt-2 max-w-md border border-rose-300 rounded overflow-hidden">
+              <table className="w-full text-left text-xs text-rose-700">
+                <tbody className="divide-y divide-rose-200">
+                  {replacement_items.map((rep) => (
+                    <tr key={rep.material_id}>
+                      <td className="px-3 py-1 font-medium">{rep.name}</td>
+                      <td className="px-3 py-1 text-right font-mono font-bold">
+                        {rep.replacement_value.toLocaleString()} {totals.currency}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {terms.footer_notes && (
+            <p className="text-[11px] text-[#557a90] pt-1">{terms.footer_notes}</p>
+          )}
+        </div>
+
+        {/* Bilingual Owner / Tenant Sign-Off with Auto Stamp & Signatures */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t-2 border-[#082e49] text-xs">
+          <div className="space-y-1.5">
+            <p className="font-bold uppercase text-[#082e49]">
+              Scaffolds Owner / NYIRI IBIKWA UKODESHEJE
+            </p>
+            <p className="font-semibold">{company.company_name}</p>
+            {company.authorized_signatory_name && (
+              <p className="font-medium uppercase">{company.authorized_signatory_name}</p>
+            )}
+            {(company.authorized_signatory_phone || company.phone) && (
+              <p className="font-mono font-semibold">
+                {company.authorized_signatory_phone || company.phone}
+              </p>
+            )}
+
+            <div className="pt-2 min-h-[74px] flex items-center gap-3 relative">
+              {company.signature_url && (
+                <Image
+                  src={company.signature_url}
+                  alt="Owner Signature"
+                  width={130}
+                  height={64}
+                  unoptimized
+                  className="max-h-16 w-auto object-contain"
+                />
+              )}
+              {company.stamp_url && (
+                <Image
+                  src={company.stamp_url}
+                  alt="Company Stamp"
+                  width={110}
+                  height={72}
+                  unoptimized
+                  className="max-h-18 w-auto object-contain opacity-90"
+                />
+              )}
+              {!company.signature_url && !company.stamp_url && (
+                <div className="w-52 border-b border-dashed border-[#9ec6dc] pt-8" />
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <p className="font-bold uppercase text-[#082e49]">
+              Scaffolds Tenant / UKODESHEJWE
+            </p>
+            <p className="font-semibold uppercase">
+              {isDelivery && agreementDoc.logistics.receiver_name
+                ? `${customer.name} (${agreementDoc.logistics.receiver_name})`
+                : customer.contact_person || customer.name}
+            </p>
+            {job_site && (
+              <p className="text-[#3d637a]">
+                Site: {job_site.site_name}
+              </p>
+            )}
+            {(job_site?.phone || customer.phone) && (
+              <p className="font-mono font-semibold">
+                Tel: {job_site?.phone || customer.phone}
+              </p>
+            )}
+
+            <div className="pt-2 min-h-[74px] flex items-center">
+              {isDelivery && agreementDoc.logistics.receiver_signature_url ? (
+                <Image
+                  src={agreementDoc.logistics.receiver_signature_url}
+                  alt="Tenant Signature"
+                  width={140}
+                  height={64}
+                  unoptimized
+                  className="max-h-16 w-auto object-contain"
+                />
+              ) : (
+                <div className="w-56 space-y-1 pt-8">
+                  <div className="border-b border-dashed border-[#9ec6dc]" />
+                  <p className="text-[10px] text-[#557a90]">Tenant Signature &amp; Date</p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div
       className="fixed inset-0 z-[60] flex items-center justify-center bg-[#041c2c]/70 p-2 sm:p-6 print:static print:inset-auto print:bg-white print:p-0 print:block"
@@ -70,7 +680,16 @@ export function DocumentViewerModal({
               </span>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {doc.document_type === 'delivery_note' && (
+              <button
+                type="button"
+                onClick={() => setHidePrices((v) => !v)}
+                className="rounded-lg border border-[#cbe2ee] bg-white px-3 py-1.5 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
+              >
+                {hidePrices ? 'Show Fees & Agreement' : 'Hide Prices (Driver Copy)'}
+              </button>
+            )}
             {canIssue &&
               doc.document_type !== 'delivery_note' &&
               !doc.is_issued && (
@@ -102,340 +721,10 @@ export function DocumentViewerModal({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-6 text-[#082e49] print:overflow-visible print:p-0">
-          {/* Document Letterhead */}
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-[#0a3654] pb-4">
-            <div>
-              <p className="text-lg font-bold tracking-tight text-[#082e49]">
-                {doc.company.company_name}
-              </p>
-              {doc.company.legal_name && (
-                <p className="text-xs text-[#3d637a]">{doc.company.legal_name}</p>
-              )}
-              <p className="text-xs text-[#557a90]">
-                {[
-                  doc.company.address,
-                  doc.company.phone,
-                  doc.company.email,
-                  doc.company.tax_id ? `TIN ${doc.company.tax_id}` : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </p>
-            </div>
-            <div className="text-right">
-              <p className="text-xs font-mono uppercase tracking-wider text-[#0d9488]">
-                {doc.title}
-              </p>
-              <p className="text-lg font-mono font-bold text-[#0a3654]">
-                {doc.document_number}
-              </p>
-              <p className="text-xs text-[#557a90]">
-                Order: <span className="font-mono font-semibold">{doc.order.order_number}</span>
-              </p>
-              {doc.document_type === 'delivery_note' && (
-                <p className="text-xs text-[#557a90]">
-                  Dispatch: <span className="font-mono">{doc.dispatch_number}</span> · {doc.dispatch_date}
-                </p>
-              )}
-              {doc.document_type === 'proforma' && (
-                <p className="text-xs text-[#557a90]">Valid until: {doc.valid_until}</p>
-              )}
-            </div>
-          </div>
-
-          {/* Customer / Site / Logistics */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl border border-[#cbe2ee] bg-[#f4fafe] p-4 text-xs print:bg-slate-50">
-            <div className="space-y-1">
-              <p className="font-mono uppercase text-[10px] text-[#557a90]">Customer</p>
-              <p className="font-semibold text-sm text-[#082e49]">{doc.customer.name}</p>
-              {doc.customer.contact_person && (
-                <p>Attn: {doc.customer.contact_person}</p>
-              )}
-              {doc.customer.phone && <p>Tel: {doc.customer.phone}</p>}
-              {doc.document_type === 'proforma' && doc.customer.billing_address && (
-                <p>{doc.customer.billing_address}</p>
-              )}
-              {doc.document_type === 'proforma' && doc.customer.tax_id && (
-                <p>TIN: {doc.customer.tax_id}</p>
-              )}
-            </div>
-
-            <div className="space-y-1">
-              <p className="font-mono uppercase text-[10px] text-[#557a90]">
-                {doc.document_type === 'delivery_note'
-                  ? 'Destination & Driver'
-                  : 'Job Site & Dates'}
-              </p>
-              {doc.job_site && (
-                <p className="font-semibold text-sm text-[#082e49]">
-                  {doc.job_site.site_name}
-                </p>
-              )}
-              {doc.document_type === 'delivery_note' ? (
-                <>
-                  <p>{doc.logistics.destination}</p>
-                  <p>
-                    Driver: <span className="font-semibold">{doc.logistics.driver_name}</span>
-                    {doc.logistics.driver_phone ? ` (${doc.logistics.driver_phone})` : ''}
-                  </p>
-                  {doc.logistics.vehicle_plate && (
-                    <p>Vehicle: <span className="font-mono font-semibold">{doc.logistics.vehicle_plate}</span></p>
-                  )}
-                </>
-              ) : (
-                <>
-                  {doc.job_site?.address && <p>{doc.job_site.address}</p>}
-                  <p>
-                    Rental Window: {doc.order.start_date} to {doc.order.expected_return_date}
-                  </p>
-                  {doc.document_type === 'packlist' && doc.job_site?.delivery_notes && (
-                    <p className="text-[#0f766e]">Note: {doc.job_site.delivery_notes}</p>
-                  )}
-                </>
-              )}
-            </div>
-          </div>
-
-          {/* Document Body by Type */}
-          {doc.document_type === 'proforma' && (
-            <>
-              <div className="overflow-hidden rounded-xl border border-[#cbe2ee]">
-                <table className="w-full table-fixed text-left text-xs">
-                  <thead className="border-b border-[#cbe2ee] bg-[#f4fafe] font-mono uppercase text-[#557a90]">
-                    <tr>
-                      <th className="w-[38%] px-3 py-2.5">Material</th>
-                      <th className="w-[12%] px-3 py-2.5 text-right">Qty</th>
-                      <th className="w-[16%] px-3 py-2.5 text-right">Rate</th>
-                      <th className="w-[14%] px-3 py-2.5 text-right">Units</th>
-                      <th className="w-[20%] px-3 py-2.5 text-right">Subtotal</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#e1f0f8]">
-                    {doc.items.map((item) => (
-                      <tr key={item.id}>
-                        <td className="px-3 py-2.5">
-                          <p className="font-semibold text-[#082e49]">
-                            {item.name} ({item.code})
-                          </p>
-                          <p className="text-[11px] text-[#557a90]">
-                            {item.calculation_summary}
-                          </p>
-                        </td>
-                        <td className="px-3 py-2.5 text-right font-mono">
-                          {item.quantity} {item.unit}
-                        </td>
-                        <td className="px-3 py-2.5 text-right font-mono">
-                          {item.unit_rate.toLocaleString()} {doc.totals.currency}
-                        </td>
-                        <td className="px-3 py-2.5 text-right font-mono">
-                          {item.billing_units}
-                        </td>
-                        <td className="px-3 py-2.5 text-right font-mono font-semibold">
-                          {item.line_subtotal.toLocaleString()} {doc.totals.currency}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="flex flex-col sm:flex-row justify-between gap-4">
-                <div className="max-w-md space-y-1.5 text-xs text-[#557a90]">
-                  <p className="font-semibold text-[#082e49]">
-                    Payment Terms: Net {doc.terms.payment_terms_days} days
-                  </p>
-                  {doc.terms.footer_notes && <p>{doc.terms.footer_notes}</p>}
-                  {doc.order.notes && <p>Order Notes: {doc.order.notes}</p>}
-                </div>
-
-                <div className="w-full sm:w-72 rounded-xl border border-[#cbe2ee] bg-[#f4fafe] p-4 space-y-1.5 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-[#557a90]">Rental Subtotal</span>
-                    <span className="font-mono font-medium">
-                      {doc.totals.subtotal.toLocaleString()} {doc.totals.currency}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-[#557a90]">Delivery</span>
-                    <span className="font-mono">
-                      {doc.totals.delivery_charge.toLocaleString()} {doc.totals.currency}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-[#557a90]">Discount</span>
-                    <span className="font-mono">
-                      -{doc.totals.discount_amount.toLocaleString()} {doc.totals.currency}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-[#557a90]">Tax ({doc.totals.tax_rate}%)</span>
-                    <span className="font-mono">
-                      {doc.totals.tax_amount.toLocaleString()} {doc.totals.currency}
-                    </span>
-                  </div>
-                  <div className="flex justify-between border-t border-[#cbe2ee] pt-2 text-sm font-bold text-[#082e49]">
-                    <span>Total Proforma</span>
-                    <span className="font-mono">
-                      {doc.totals.total_amount.toLocaleString()} {doc.totals.currency}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-[11px] text-[#0f766e]">
-                    <span>Refundable Security Deposit</span>
-                    <span className="font-mono font-semibold">
-                      {doc.totals.deposit_amount.toLocaleString()} {doc.totals.currency}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </>
-          )}
-
-          {doc.document_type === 'packlist' && (
-            <>
-              <div className="overflow-hidden rounded-xl border border-[#cbe2ee]">
-                <table className="w-full table-fixed text-left text-xs">
-                  <thead className="border-b border-[#cbe2ee] bg-[#f4fafe] font-mono uppercase text-[#557a90]">
-                    <tr>
-                      <th className="w-[40%] px-3 py-2.5">Material &amp; Specs</th>
-                      <th className="w-[34%] px-3 py-2.5">Consolidated Sources</th>
-                      <th className="w-[14%] px-3 py-2.5 text-right">Total Qty</th>
-                      <th className="w-[12%] px-3 py-2.5 text-right">Dispatched</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#e1f0f8]">
-                    {doc.items.map((item) => (
-                      <tr key={item.material_id}>
-                        <td className="px-3 py-2.5">
-                          <div className="flex items-start gap-2.5">
-                            {item.photo_url && (
-                              <Image
-                                src={item.photo_url}
-                                alt={item.name}
-                                width={36}
-                                height={36}
-                                unoptimized
-                                className="h-9 w-9 shrink-0 rounded border border-[#cbe2ee] object-cover"
-                              />
-                            )}
-                            <div className="min-w-0">
-                              <p className="font-semibold text-[#082e49]">
-                                {item.name} ({item.code})
-                              </p>
-                              {item.specifications && (
-                                <p className="text-[11px] text-[#557a90]">
-                                  {item.specifications}
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-3 py-2.5 text-[11px] text-[#3d637a]">
-                          {item.sources.length === 0 ? (
-                            <span>Unallocated</span>
-                          ) : (
-                            <ul className="space-y-0.5">
-                              {item.sources.map((src, idx) => (
-                                <li key={idx}>
-                                  {src.origin}: <span className="font-mono font-semibold">{src.quantity}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          )}
-                        </td>
-                        <td className="px-3 py-2.5 text-right font-mono font-semibold">
-                          {item.total_qty} {item.unit}
-                        </td>
-                        <td className="px-3 py-2.5 text-right font-mono">
-                          {item.dispatched_qty}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#cbe2ee] bg-[#f4fafe] px-4 py-3 text-xs">
-                <p>
-                  Line items: <span className="font-mono font-semibold">{doc.summary.total_line_items}</span> · Total Units:{' '}
-                  <span className="font-mono font-semibold">{doc.summary.total_units}</span> · Est. Weight:{' '}
-                  <span className="font-mono font-semibold">{doc.summary.total_weight_kg} kg</span>
-                </p>
-                <p className="font-mono text-[11px] text-[#0f766e]">
-                  OPERATIONAL PACKLIST · NO PRICING DISPLAYED
-                </p>
-              </div>
-            </>
-          )}
-
-          {doc.document_type === 'delivery_note' && (
-            <>
-              <div className="overflow-hidden rounded-xl border border-[#cbe2ee]">
-                <table className="w-full table-fixed text-left text-xs">
-                  <thead className="border-b border-[#cbe2ee] bg-[#f4fafe] font-mono uppercase text-[#557a90]">
-                    <tr>
-                      <th className="w-[46%] px-3 py-2.5">Material</th>
-                      <th className="w-[34%] px-3 py-2.5">Source / Origin</th>
-                      <th className="w-[20%] px-3 py-2.5 text-right">Dispatched Qty</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#e1f0f8]">
-                    {doc.items.map((item) => (
-                      <tr key={item.id}>
-                        <td className="px-3 py-2.5">
-                          <p className="font-semibold text-[#082e49]">
-                            {item.name} ({item.code})
-                          </p>
-                          {item.specifications && (
-                            <p className="text-[11px] text-[#557a90]">
-                              {item.specifications}
-                            </p>
-                          )}
-                        </td>
-                        <td className="px-3 py-2.5 text-[#3d637a]">
-                          {item.source_label}: {item.origin}
-                        </td>
-                        <td className="px-3 py-2.5 text-right font-mono font-semibold text-[#082e49]">
-                          {item.quantity} {item.unit}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="flex justify-between text-xs px-1">
-                <span>
-                  Dispatched by: <span className="font-semibold">{doc.logistics.dispatched_by ?? 'NEXUS Store'}</span>
-                </span>
-                <span className="font-mono font-bold">
-                  Total Dispatched: {doc.total_units} units
-                </span>
-              </div>
-
-              {doc.logistics.notes && (
-                <p className="text-xs text-[#557a90]">Notes: {doc.logistics.notes}</p>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-[#cbe2ee] text-xs">
-                <div className="space-y-4">
-                  <p className="font-semibold text-[#082e49]">Dispatched / Store Sign-Off</p>
-                  <div className="border-b border-dashed border-[#9ec6dc] h-6" />
-                  <p className="text-[11px] text-[#557a90]">Name, Signature &amp; Date</p>
-                </div>
-                <div className="space-y-4">
-                  <p className="font-semibold text-[#082e49]">
-                    Customer / Site Receiver Sign-Off
-                    {doc.logistics.receiver_name ? ` (${doc.logistics.receiver_name})` : ''}
-                  </p>
-                  <div className="border-b border-dashed border-[#9ec6dc] h-6" />
-                  <p className="text-[11px] text-[#557a90]">
-                    Received in good order — Name, Signature &amp; Date
-                  </p>
-                </div>
-              </div>
-            </>
-          )}
+        <div className="flex-1 overflow-y-auto p-6 sm:p-8 print:overflow-visible print:p-0">
+          {doc.document_type === 'packlist'
+            ? renderPacklist(doc)
+            : renderClientAgreement(doc)}
         </div>
       </div>
     </div>

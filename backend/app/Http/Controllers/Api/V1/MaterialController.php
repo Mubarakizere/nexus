@@ -87,6 +87,7 @@ class MaterialController extends Controller
             'unit' => ['required', 'string', 'max:40'],
             'weight_kg' => ['nullable', 'numeric', 'min:0', 'max:999999'],
             'low_stock_threshold' => ['sometimes', 'integer', 'min:0', 'max:1000000'],
+            'replacement_value' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
             'is_active' => ['sometimes', 'boolean'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
@@ -107,6 +108,7 @@ class MaterialController extends Controller
             'weight_kg' => $validated['weight_kg'] ?? null,
             'photo_path' => $photoPath,
             'low_stock_threshold' => $validated['low_stock_threshold'] ?? 10,
+            'replacement_value' => $validated['replacement_value'] ?? null,
             'is_active' => $validated['is_active'] ?? true,
         ]);
 
@@ -139,6 +141,7 @@ class MaterialController extends Controller
             'unit' => ['required', 'string', 'max:40'],
             'weight_kg' => ['nullable', 'numeric', 'min:0', 'max:999999'],
             'low_stock_threshold' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'replacement_value' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
             'is_active' => ['required', 'boolean'],
         ]);
 
@@ -157,6 +160,7 @@ class MaterialController extends Controller
             'unit' => trim($validated['unit']),
             'weight_kg' => $validated['weight_kg'] ?? null,
             'low_stock_threshold' => $validated['low_stock_threshold'],
+            'replacement_value' => $validated['replacement_value'] ?? null,
             'is_active' => $validated['is_active'],
         ]);
 

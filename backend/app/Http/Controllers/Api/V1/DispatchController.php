@@ -9,6 +9,7 @@ use App\Models\RentalOrder;
 use App\Services\DispatchService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class DispatchController extends Controller
 {
@@ -97,5 +98,35 @@ class DispatchController extends Controller
             'message' => sprintf('Dispatched with Delivery Note %s.', $dispatch->delivery_note_number),
             'dispatch' => DispatchResource::make($dispatch)->resolve($request),
         ], 201);
+    }
+
+    public function uploadReceiverSignature(Request $request, Dispatch $dispatch): JsonResponse
+    {
+        $request->validate([
+            'signature' => ['required', 'image', 'mimes:png,jpg,jpeg,webp', 'max:4096'],
+        ]);
+
+        $previous = $dispatch->receiver_signature_path;
+        $newPath = $request->file('signature')->store('dispatches/signatures', 'public');
+
+        $dispatch->update(['receiver_signature_path' => $newPath]);
+
+        if ($previous && Storage::disk('public')->exists($previous)) {
+            Storage::disk('public')->delete($previous);
+        }
+
+        $dispatch->load([
+            'rentalOrder:id,order_number,customer_id',
+            'rentalOrder.customer:id,name',
+            'dispatcher:id,name,email',
+            'items.material:id,code,name,unit',
+            'items.location:id,code,name',
+            'items.supplier:id,name',
+        ]);
+
+        return response()->json([
+            'message' => 'Receiver signature uploaded.',
+            'dispatch' => DispatchResource::make($dispatch)->resolve($request),
+        ]);
     }
 }
