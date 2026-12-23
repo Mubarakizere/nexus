@@ -131,7 +131,7 @@ function CustomersContent() {
     if (!user || !canView) return;
 
     let cancelled = false;
-    const params = new URLSearchParams({ page: String(page), per_page: '20' });
+    const params = new URLSearchParams({ page: String(page), per_page: '10' });
     if (search.trim()) params.set('search', search.trim());
 
     Promise.all([
@@ -503,11 +503,11 @@ function CustomersContent() {
                 <table className="w-full table-fixed text-left text-sm">
                   <thead className="border-b border-[#cbe2ee] bg-[#f4fafe] text-xs font-mono uppercase text-[#557a90]">
                     <tr>
-                      <th className="w-[28%] px-4 py-3">Customer</th>
-                      <th className="w-[26%] px-4 py-3">Contact</th>
-                      <th className="w-[14%] px-4 py-3">Sites &amp; Holds</th>
-                      <th className="w-[10%] px-4 py-3">Status</th>
-                      <th className="w-[22%] px-4 py-3 text-right">Actions</th>
+                      <th className="w-[26%] px-3 py-2.5">Customer</th>
+                      <th className="w-[24%] px-3 py-2.5">Contact</th>
+                      <th className="w-[14%] px-3 py-2.5">Sites &amp; Holds</th>
+                      <th className="w-[12%] px-3 py-2.5">Status</th>
+                      <th className="w-[24%] px-3 py-2.5 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#e1f0f8]">
@@ -526,7 +526,7 @@ function CustomersContent() {
                     ) : (
                       customers.map((c) => (
                         <tr key={c.id} className="hover:bg-[#f4fafe]">
-                          <td className="px-4 py-3">
+                          <td className="px-3 py-2.5">
                             <p className="font-medium text-[#082e49] truncate">{c.name}</p>
                             {c.tax_id && (
                               <p className="font-mono text-xs text-[#557a90] truncate">
@@ -534,7 +534,7 @@ function CustomersContent() {
                               </p>
                             )}
                           </td>
-                          <td className="px-4 py-3 text-xs text-[#3d637a]">
+                          <td className="px-3 py-2.5 text-xs text-[#3d637a]">
                             <p className="font-medium text-[#082e49] truncate">
                               {c.contact_person ?? '—'}
                             </p>
@@ -542,12 +542,12 @@ function CustomersContent() {
                               {[c.phone, c.email].filter(Boolean).join(' · ') || '—'}
                             </p>
                           </td>
-                          <td className="px-4 py-3 text-xs text-[#3d637a]">
+                          <td className="px-3 py-2.5 text-xs text-[#3d637a]">
                             <span>{c.job_sites_count ?? 0} sites</span>
                             <span className="text-[#9ec6dc]"> · </span>
                             <span>{c.stock_reservations_count ?? 0} holds</span>
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-3 py-2.5">
                             <span
                               className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
                                 c.is_active
@@ -558,12 +558,12 @@ function CustomersContent() {
                               {c.is_active ? 'Active' : 'Inactive'}
                             </span>
                           </td>
-                          <td className="px-4 py-3 text-right">
-                            <div className="inline-flex items-center gap-1.5">
+                          <td className="px-3 py-2.5 text-right">
+                            <div className="inline-flex items-center gap-1">
                               <button
                                 type="button"
                                 onClick={() => void loadCustomerDetail(c.id)}
-                                className="rounded-md border border-[#bcd8e7] bg-[#eef7fc] px-2.5 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
+                                className="rounded-md border border-[#bcd8e7] bg-[#eef7fc] px-2 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
                               >
                                 Sites
                               </button>
@@ -572,7 +572,7 @@ function CustomersContent() {
                                   <button
                                     type="button"
                                     onClick={() => openCustomerModal(c)}
-                                    className="rounded-md border border-[#bcd8e7] px-2.5 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
+                                    className="rounded-md border border-[#bcd8e7] px-2 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
                                   >
                                     Edit
                                   </button>
@@ -586,7 +586,7 @@ function CustomersContent() {
                                         label: c.name,
                                       });
                                     }}
-                                    className="rounded-md border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 cursor-pointer"
+                                    className="rounded-md border border-rose-200 px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 cursor-pointer"
                                   >
                                     Delete
                                   </button>
@@ -682,11 +682,11 @@ function CustomersContent() {
                 <table className="w-full table-fixed text-left text-sm">
                   <thead className="border-b border-[#cbe2ee] bg-[#f4fafe] text-xs font-mono uppercase text-[#557a90]">
                     <tr>
-                      <th className="w-[24%] px-4 py-3">Job Site</th>
-                      <th className="w-[22%] px-4 py-3">Customer</th>
-                      <th className="w-[28%] px-4 py-3">Site Contact &amp; Address</th>
-                      <th className="w-[10%] px-4 py-3">Status</th>
-                      {canManage && <th className="w-[16%] px-4 py-3 text-right">Actions</th>}
+                      <th className="w-[24%] px-3 py-2.5">Job Site</th>
+                      <th className="w-[20%] px-3 py-2.5">Customer</th>
+                      <th className="w-[26%] px-3 py-2.5">Contact &amp; Address</th>
+                      <th className="w-[12%] px-3 py-2.5">Status</th>
+                      {canManage && <th className="w-[18%] px-3 py-2.5 text-right">Actions</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#e1f0f8]">
@@ -711,7 +711,7 @@ function CustomersContent() {
                     ) : (
                       jobSites.map((site) => (
                         <tr key={site.id} className="hover:bg-[#f4fafe]">
-                          <td className="px-4 py-3">
+                          <td className="px-3 py-2.5">
                             <p className="font-medium text-[#082e49] truncate">
                               {site.site_name}
                             </p>
@@ -721,10 +721,10 @@ function CustomersContent() {
                               </p>
                             )}
                           </td>
-                          <td className="px-4 py-3 text-xs font-medium text-[#0a3654] truncate">
+                          <td className="px-3 py-2.5 text-xs font-medium text-[#0a3654] truncate">
                             {site.customer?.name ?? '—'}
                           </td>
-                          <td className="px-4 py-3 text-xs text-[#3d637a]">
+                          <td className="px-3 py-2.5 text-xs text-[#3d637a]">
                             <p className="truncate">
                               {[site.site_contact, site.phone].filter(Boolean).join(' · ') || '—'}
                             </p>
@@ -732,7 +732,7 @@ function CustomersContent() {
                               <p className="text-[#557a90] truncate">{site.address}</p>
                             )}
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-3 py-2.5">
                             <span
                               className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
                                 site.is_active
@@ -744,12 +744,12 @@ function CustomersContent() {
                             </span>
                           </td>
                           {canManage && (
-                            <td className="px-4 py-3 text-right">
-                              <div className="inline-flex items-center gap-1.5">
+                            <td className="px-3 py-2.5 text-right">
+                              <div className="inline-flex items-center gap-1">
                                 <button
                                   type="button"
                                   onClick={() => openSiteModal(site)}
-                                  className="rounded-md border border-[#bcd8e7] px-2.5 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
+                                  className="rounded-md border border-[#bcd8e7] px-2 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
                                 >
                                   Edit
                                 </button>
@@ -763,7 +763,7 @@ function CustomersContent() {
                                       label: site.site_name,
                                     });
                                   }}
-                                  className="rounded-md border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 cursor-pointer"
+                                  className="rounded-md border border-rose-200 px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 cursor-pointer"
                                 >
                                   Delete
                                 </button>

@@ -110,6 +110,7 @@ function RatesAndAvailabilityContent() {
   const [ratesLastPage, setRatesLastPage] = useState(1);
   const [ratesTotal, setRatesTotal] = useState(0);
   const [rateSearch, setRateSearch] = useState('');
+  const [rateMaterialFilter, setRateMaterialFilter] = useState('');
   const [ratePeriodFilter, setRatePeriodFilter] = useState('');
   const [rateReloadNonce, setRateReloadNonce] = useState(0);
   const [ratesLoadedKey, setRatesLoadedKey] = useState<string | null>(null);
@@ -134,6 +135,7 @@ function RatesAndAvailabilityContent() {
   const [availSearch, setAvailSearch] = useState('');
   const [availCategoryId, setAvailCategoryId] = useState('');
   const [neededQty, setNeededQty] = useState('');
+  const [availPage, setAvailPage] = useState(1);
   const [availRows, setAvailRows] = useState<AvailabilityMaterialRow[]>([]);
   const [availReloadNonce, setAvailReloadNonce] = useState(0);
   const [availLoadedKey, setAvailLoadedKey] = useState<string | null>(null);
@@ -182,15 +184,16 @@ function RatesAndAvailabilityContent() {
     };
   }, [user, canView]);
 
-  const ratesRequestKey = `${ratesPage}|${rateSearch.trim()}|${ratePeriodFilter}|${rateReloadNonce}`;
+  const ratesRequestKey = `${ratesPage}|${rateSearch.trim()}|${rateMaterialFilter}|${ratePeriodFilter}|${rateReloadNonce}`;
   const ratesLoading = Boolean(user && canView && tab === 'rates' && ratesLoadedKey !== ratesRequestKey);
 
   useEffect(() => {
     if (!user || !canView || tab !== 'rates') return;
     let cancelled = false;
 
-    const params = new URLSearchParams({ page: String(ratesPage), per_page: '20' });
+    const params = new URLSearchParams({ page: String(ratesPage), per_page: '8' });
     if (rateSearch.trim()) params.set('search', rateSearch.trim());
+    if (rateMaterialFilter) params.set('material_id', rateMaterialFilter);
     if (ratePeriodFilter) params.set('period_type', ratePeriodFilter);
 
     apiRequest<PaginatedResponse<RatePlanItem>>(`/rate-plans?${params.toString()}`)
@@ -211,7 +214,7 @@ function RatesAndAvailabilityContent() {
     return () => {
       cancelled = true;
     };
-  }, [user, canView, tab, ratesPage, rateSearch, ratePeriodFilter, ratesRequestKey]);
+  }, [user, canView, tab, ratesPage, rateSearch, rateMaterialFilter, ratePeriodFilter, ratesRequestKey]);
 
   const availDatesInvalid = Boolean(startDate && endDate && endDate < startDate);
   const availRequestKey = `${startDate}|${endDate}|${availSearch.trim()}|${availCategoryId}|${neededQty.trim()}|${availReloadNonce}`;
@@ -511,7 +514,7 @@ function RatesAndAvailabilityContent() {
 
           {tab === 'rates' ? (
             <>
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <input
                   type="search"
                   value={rateSearch}
@@ -519,9 +522,24 @@ function RatesAndAvailabilityContent() {
                     setRateSearch(e.target.value);
                     setRatesPage(1);
                   }}
-                  placeholder="Search material or rate label..."
-                  className="w-60 rounded-lg border border-[#bcd8e7] bg-white px-3 py-1.5 text-sm text-[#082e49] focus:border-[#0d9488] focus:outline-none"
+                  placeholder="Search material or label..."
+                  className="w-52 rounded-lg border border-[#bcd8e7] bg-white px-3 py-1.5 text-sm text-[#082e49] focus:border-[#0d9488] focus:outline-none"
                 />
+                <select
+                  value={rateMaterialFilter}
+                  onChange={(e) => {
+                    setRateMaterialFilter(e.target.value);
+                    setRatesPage(1);
+                  }}
+                  className="max-w-[210px] rounded-lg border border-[#bcd8e7] bg-white px-3 py-1.5 text-sm text-[#082e49] focus:border-[#0d9488] focus:outline-none"
+                >
+                  <option value="">All Materials</option>
+                  {materials.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name} ({m.code})
+                    </option>
+                  ))}
+                </select>
                 <select
                   value={ratePeriodFilter}
                   onChange={(e) => {
@@ -610,20 +628,19 @@ function RatesAndAvailabilityContent() {
                 <table className="w-full table-fixed text-left text-sm">
                   <thead className="border-b border-[#cbe2ee] bg-[#f4fafe] text-xs font-mono uppercase text-[#557a90]">
                     <tr>
-                      <th className="w-[28%] px-4 py-3">Material</th>
-                      <th className="w-[18%] px-4 py-3">Period</th>
-                      <th className="w-[18%] px-4 py-3">Rate</th>
-                      <th className="w-[16%] px-4 py-3">Effective Dates</th>
-                      <th className="w-[8%] px-4 py-3">Status</th>
-                      {canManageRates && <th className="w-[12%] px-4 py-3 text-right">Actions</th>}
+                      <th className="w-[32%] px-3 py-2.5">Material</th>
+                      <th className="w-[22%] px-3 py-2.5">Period &amp; Dates</th>
+                      <th className="w-[17%] px-3 py-2.5">Rate</th>
+                      <th className="w-[11%] px-3 py-2.5">Status</th>
+                      {canManageRates && <th className="w-[18%] px-3 py-2.5 text-right">Actions</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#e1f0f8]">
                     {ratesLoading ? (
                       <tr>
                         <td
-                          colSpan={canManageRates ? 6 : 5}
-                          className="px-4 py-8 text-center text-[#557a90]"
+                          colSpan={canManageRates ? 5 : 4}
+                          className="px-3 py-6 text-center text-[#557a90]"
                         >
                           Loading rate plans...
                         </td>
@@ -631,8 +648,8 @@ function RatesAndAvailabilityContent() {
                     ) : rates.length === 0 ? (
                       <tr>
                         <td
-                          colSpan={canManageRates ? 6 : 5}
-                          className="px-4 py-8 text-center text-[#557a90]"
+                          colSpan={canManageRates ? 5 : 4}
+                          className="px-3 py-6 text-center text-[#557a90]"
                         >
                           No rate plans found.
                         </td>
@@ -640,7 +657,7 @@ function RatesAndAvailabilityContent() {
                     ) : (
                       rates.map((rp) => (
                         <tr key={rp.id} className="hover:bg-[#f4fafe]">
-                          <td className="px-4 py-3">
+                          <td className="px-3 py-2.5">
                             <p className="font-medium text-[#082e49] truncate">
                               {rp.material?.name ?? '—'}
                             </p>
@@ -648,24 +665,22 @@ function RatesAndAvailabilityContent() {
                               {rp.material?.code} · {rp.applicable_unit ?? rp.material?.unit}
                             </p>
                           </td>
-                          <td className="px-4 py-3 text-xs text-[#3d637a]">
-                            <p className="font-semibold text-[#082e49]">
+                          <td className="px-3 py-2.5 text-xs text-[#3d637a]">
+                            <p className="font-semibold text-[#082e49] truncate">
                               {rp.period_label}
                               {rp.custom_days ? ` (${rp.custom_days}d)` : ''}
+                              {rp.name ? ` · ${rp.name}` : ''}
                             </p>
-                            {rp.name && (
-                              <p className="text-[#557a90] truncate">{rp.name}</p>
-                            )}
+                            <p className="text-[11px] text-[#557a90] truncate">
+                              {rp.effective_from || rp.effective_to
+                                ? `${rp.effective_from ?? '...'} → ${rp.effective_to ?? '...'}`
+                                : 'Open dates'}
+                            </p>
                           </td>
-                          <td className="px-4 py-3 font-mono text-xs font-semibold text-[#0a3654]">
+                          <td className="px-3 py-2.5 font-mono text-xs font-semibold text-[#0a3654] truncate">
                             {rp.rate_amount.toLocaleString()} {rp.currency}
                           </td>
-                          <td className="px-4 py-3 text-xs text-[#557a90] truncate">
-                            {rp.effective_from || rp.effective_to
-                              ? `${rp.effective_from ?? '...'} → ${rp.effective_to ?? '...'}`
-                              : 'Open dates'}
-                          </td>
-                          <td className="px-4 py-3">
+                          <td className="px-3 py-2.5">
                             <span
                               className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
                                 rp.is_active
@@ -677,12 +692,12 @@ function RatesAndAvailabilityContent() {
                             </span>
                           </td>
                           {canManageRates && (
-                            <td className="px-4 py-3 text-right">
-                              <div className="inline-flex items-center gap-1.5">
+                            <td className="px-3 py-2.5 text-right">
+                              <div className="inline-flex items-center gap-1">
                                 <button
                                   type="button"
                                   onClick={() => openRateModal(rp)}
-                                  className="rounded-md border border-[#bcd8e7] px-2.5 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
+                                  className="rounded-md border border-[#bcd8e7] px-2 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
                                 >
                                   Edit
                                 </button>
@@ -692,7 +707,7 @@ function RatesAndAvailabilityContent() {
                                     setDeleteError(null);
                                     setDeletingRate(rp);
                                   }}
-                                  className="rounded-md border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 cursor-pointer"
+                                  className="rounded-md border border-rose-200 px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 cursor-pointer"
                                 >
                                   Delete
                                 </button>
@@ -722,7 +737,10 @@ function RatesAndAvailabilityContent() {
                   <input
                     type="date"
                     value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
+                    onChange={(e) => {
+                      setStartDate(e.target.value);
+                      setAvailPage(1);
+                    }}
                     className="mt-1 w-full rounded-lg border border-[#bcd8e7] px-2.5 py-1.5 text-sm text-[#082e49]"
                   />
                 </div>
@@ -733,7 +751,10 @@ function RatesAndAvailabilityContent() {
                   <input
                     type="date"
                     value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
+                    onChange={(e) => {
+                      setEndDate(e.target.value);
+                      setAvailPage(1);
+                    }}
                     className="mt-1 w-full rounded-lg border border-[#bcd8e7] px-2.5 py-1.5 text-sm text-[#082e49]"
                   />
                 </div>
@@ -743,7 +764,10 @@ function RatesAndAvailabilityContent() {
                   </label>
                   <select
                     value={availCategoryId}
-                    onChange={(e) => setAvailCategoryId(e.target.value)}
+                    onChange={(e) => {
+                      setAvailCategoryId(e.target.value);
+                      setAvailPage(1);
+                    }}
                     className="mt-1 w-full rounded-lg border border-[#bcd8e7] bg-white px-2.5 py-1.5 text-sm text-[#082e49]"
                   >
                     <option value="">All Categories</option>
@@ -761,7 +785,10 @@ function RatesAndAvailabilityContent() {
                   <input
                     type="search"
                     value={availSearch}
-                    onChange={(e) => setAvailSearch(e.target.value)}
+                    onChange={(e) => {
+                      setAvailSearch(e.target.value);
+                      setAvailPage(1);
+                    }}
                     placeholder="Code or name..."
                     className="mt-1 w-full rounded-lg border border-[#bcd8e7] px-2.5 py-1.5 text-sm text-[#082e49]"
                   />
@@ -774,7 +801,10 @@ function RatesAndAvailabilityContent() {
                     type="number"
                     min="1"
                     value={neededQty}
-                    onChange={(e) => setNeededQty(e.target.value)}
+                    onChange={(e) => {
+                      setNeededQty(e.target.value);
+                      setAvailPage(1);
+                    }}
                     placeholder="e.g. 120"
                     className="mt-1 w-full rounded-lg border border-[#bcd8e7] px-2.5 py-1.5 text-sm text-[#082e49]"
                   />
@@ -793,190 +823,210 @@ function RatesAndAvailabilityContent() {
                 </div>
               )}
 
-              <div className="grid gap-3 md:hidden">
-                {availLoading ? (
-                  <div className="rounded-xl border border-[#cbe2ee] bg-white p-6 text-center text-sm text-[#557a90]">
-                    Checking availability...
-                  </div>
-                ) : availRows.length === 0 ? (
-                  <div className="rounded-xl border border-[#cbe2ee] bg-white p-6 text-center text-sm text-[#557a90]">
-                    No active materials matched.
-                  </div>
-                ) : (
-                  availRows.map((row) => {
-                    const shortfall = row.shortfall_qty ?? 0;
-                    return (
-                      <div
-                        key={row.material.id}
-                        className="rounded-xl border border-[#cbe2ee] bg-white p-4 space-y-2.5"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="font-semibold text-[#082e49] truncate">
-                              {row.material.name}
-                            </p>
-                            <p className="font-mono text-xs text-[#557a90]">
-                              {row.material.code} · {row.material.unit}
-                            </p>
-                          </div>
-                          <span
-                            className={`shrink-0 rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold ${
-                              row.available_for_dates === 0 || shortfall > 0
-                                ? 'bg-rose-50 text-rose-700'
-                                : 'bg-[#14b8a6]/15 text-[#0f766e]'
-                            }`}
-                          >
-                            {row.available_for_dates} free
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-3 gap-2 text-center rounded-lg bg-[#eef7fc] p-2 text-xs">
-                          <div>
-                            <p className="text-[10px] text-[#557a90]">Owned</p>
-                            <p className="font-semibold text-[#082e49]">
-                              {row.owned_total_rentable}
-                            </p>
-                          </div>
-                          <div>
-                            <p className="text-[10px] text-[#557a90]">Reserved</p>
-                            <p className="font-semibold text-[#082e49]">
-                              {row.reserved_or_out}
-                            </p>
-                          </div>
-                          <div>
-                            <p className="text-[10px] text-[#557a90]">Damaged/Out</p>
-                            <p className="font-semibold text-[#3d637a]">
-                              {row.unavailable_breakdown.damaged_qty +
-                                row.unavailable_breakdown.under_repair_qty +
-                                row.unavailable_breakdown.lost_qty}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex justify-end">
-                          <button
-                            type="button"
-                            onClick={() => setInspectRow(row)}
-                            className="rounded-md border border-[#bcd8e7] px-2.5 py-1 text-xs font-medium text-[#0a3654]"
-                          >
-                            Breakdown
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
+              {(() => {
+                const availPerPage = 8;
+                const availLastPage = Math.max(1, Math.ceil(availRows.length / availPerPage));
+                const safeAvailPage = Math.min(availPage, availLastPage);
+                const pagedAvailRows = availRows.slice(
+                  (safeAvailPage - 1) * availPerPage,
+                  safeAvailPage * availPerPage
+                );
 
-              <div className="hidden md:block rounded-xl border border-[#cbe2ee] bg-white overflow-hidden">
-                <table className="w-full table-fixed text-left text-sm">
-                  <thead className="border-b border-[#cbe2ee] bg-[#f4fafe] text-xs font-mono uppercase text-[#557a90]">
-                    <tr>
-                      <th className="w-[26%] px-4 py-3">Material</th>
-                      <th className="w-[14%] px-4 py-3">Owned Stock</th>
-                      <th className="w-[14%] px-4 py-3">Reserved / Out</th>
-                      <th className="w-[16%] px-4 py-3">Available</th>
-                      <th className="w-[18%] px-4 py-3">Active Rates</th>
-                      <th className="w-[12%] px-4 py-3 text-right">Details</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#e1f0f8]">
-                    {availLoading ? (
-                      <tr>
-                        <td colSpan={6} className="px-4 py-8 text-center text-[#557a90]">
-                          Checking availability for {startDate} to {endDate}...
-                        </td>
-                      </tr>
-                    ) : availRows.length === 0 ? (
-                      <tr>
-                        <td colSpan={6} className="px-4 py-8 text-center text-[#557a90]">
-                          No matching active materials found.
-                        </td>
-                      </tr>
-                    ) : (
-                      availRows.map((row) => {
-                        const nonRentable =
-                          row.unavailable_breakdown.damaged_qty +
-                          row.unavailable_breakdown.under_repair_qty +
-                          row.unavailable_breakdown.lost_qty;
-                        const shortfall = row.shortfall_qty ?? 0;
-
-                        return (
-                          <tr key={row.material.id} className="hover:bg-[#f4fafe]">
-                            <td className="px-4 py-3">
-                              <p className="font-medium text-[#082e49] truncate">
-                                {row.material.name}
-                              </p>
-                              <p className="font-mono text-xs text-[#557a90] truncate">
-                                {row.material.code} · {row.material.unit}
-                              </p>
-                            </td>
-                            <td className="px-4 py-3 text-xs">
-                              <p className="font-mono font-semibold text-[#082e49]">
-                                {row.owned_total_rentable}
-                              </p>
-                              {nonRentable > 0 && (
-                                <p className="text-[11px] text-[#557a90]">
-                                  {nonRentable} unavailable
-                                </p>
-                              )}
-                            </td>
-                            <td className="px-4 py-3 text-xs">
-                              <p className="font-mono font-semibold text-[#082e49]">
-                                {row.reserved_or_out}
-                              </p>
-                              {row.overlapping_reservations.length > 0 && (
-                                <p className="text-[11px] text-[#3d637a]">
-                                  {row.overlapping_reservations.length} hold(s)
-                                </p>
-                              )}
-                            </td>
-                            <td className="px-4 py-3">
-                              <span
-                                className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold ${
-                                  row.available_for_dates === 0 || shortfall > 0
-                                    ? 'bg-rose-50 text-rose-700'
-                                    : 'bg-[#14b8a6]/15 text-[#0f766e]'
-                                }`}
-                              >
-                                {row.available_for_dates} {row.material.unit}
-                              </span>
-                              {shortfall > 0 && (
-                                <p className="mt-1 text-[11px] font-medium text-rose-700">
-                                  Short {shortfall} (supplier needed)
-                                </p>
-                              )}
-                            </td>
-                            <td className="px-4 py-3 text-xs text-[#3d637a]">
-                              {row.rate_plans.length === 0 ? (
-                                <span className="text-[#557a90]">No rate plan</span>
-                              ) : (
-                                <div className="flex flex-wrap gap-1">
-                                  {row.rate_plans.slice(0, 2).map((rp) => (
-                                    <span
-                                      key={rp.id}
-                                      className="rounded border border-[#cbe2ee] bg-[#eef7fc] px-1.5 py-0.5 font-mono text-[11px] text-[#0a3654]"
-                                    >
-                                      {rp.period_label[0]}: {rp.rate_amount.toLocaleString()}
-                                    </span>
-                                  ))}
+                return (
+                  <>
+                    <div className="grid gap-3 md:hidden">
+                      {availLoading ? (
+                        <div className="rounded-xl border border-[#cbe2ee] bg-white p-6 text-center text-sm text-[#557a90]">
+                          Checking availability...
+                        </div>
+                      ) : pagedAvailRows.length === 0 ? (
+                        <div className="rounded-xl border border-[#cbe2ee] bg-white p-6 text-center text-sm text-[#557a90]">
+                          No active materials matched.
+                        </div>
+                      ) : (
+                        pagedAvailRows.map((row) => {
+                          const shortfall = row.shortfall_qty ?? 0;
+                          return (
+                            <div
+                              key={row.material.id}
+                              className="rounded-xl border border-[#cbe2ee] bg-white p-4 space-y-2.5"
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <p className="font-semibold text-[#082e49] truncate">
+                                    {row.material.name}
+                                  </p>
+                                  <p className="font-mono text-xs text-[#557a90]">
+                                    {row.material.code} · {row.material.unit}
+                                  </p>
                                 </div>
-                              )}
-                            </td>
-                            <td className="px-4 py-3 text-right">
-                              <button
-                                type="button"
-                                onClick={() => setInspectRow(row)}
-                                className="rounded-md border border-[#bcd8e7] px-2.5 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
-                              >
-                                Details
-                              </button>
-                            </td>
+                                <span
+                                  className={`shrink-0 rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold ${
+                                    row.available_for_dates === 0 || shortfall > 0
+                                      ? 'bg-rose-50 text-rose-700'
+                                      : 'bg-[#14b8a6]/15 text-[#0f766e]'
+                                  }`}
+                                >
+                                  {row.available_for_dates} free
+                                </span>
+                              </div>
+                              <div className="grid grid-cols-3 gap-2 text-center rounded-lg bg-[#eef7fc] p-2 text-xs">
+                                <div>
+                                  <p className="text-[10px] text-[#557a90]">Owned</p>
+                                  <p className="font-semibold text-[#082e49]">
+                                    {row.owned_total_rentable}
+                                  </p>
+                                </div>
+                                <div>
+                                  <p className="text-[10px] text-[#557a90]">Held</p>
+                                  <p className="font-semibold text-[#082e49]">
+                                    {row.reserved_or_out}
+                                  </p>
+                                </div>
+                                <div>
+                                  <p className="text-[10px] text-[#557a90]">Damaged/Out</p>
+                                  <p className="font-semibold text-[#3d637a]">
+                                    {row.unavailable_breakdown.damaged_qty +
+                                      row.unavailable_breakdown.under_repair_qty +
+                                      row.unavailable_breakdown.lost_qty}
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="flex justify-end">
+                                <button
+                                  type="button"
+                                  onClick={() => setInspectRow(row)}
+                                  className="rounded-md border border-[#bcd8e7] px-2.5 py-1 text-xs font-medium text-[#0a3654]"
+                                >
+                                  Details
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+
+                    <div className="hidden md:block rounded-xl border border-[#cbe2ee] bg-white overflow-hidden">
+                      <table className="w-full table-fixed text-left text-sm">
+                        <thead className="border-b border-[#cbe2ee] bg-[#f4fafe] text-xs font-mono uppercase text-[#557a90]">
+                          <tr>
+                            <th className="w-[25%] px-3 py-2.5">Material</th>
+                            <th className="w-[11%] px-3 py-2.5">Owned</th>
+                            <th className="w-[11%] px-3 py-2.5">Held</th>
+                            <th className="w-[18%] px-3 py-2.5">Available</th>
+                            <th className="w-[21%] px-3 py-2.5">Rates</th>
+                            <th className="w-[14%] px-3 py-2.5 text-right">Action</th>
                           </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
+                        </thead>
+                        <tbody className="divide-y divide-[#e1f0f8]">
+                          {availLoading ? (
+                            <tr>
+                              <td colSpan={6} className="px-3 py-6 text-center text-[#557a90]">
+                                Checking availability for {startDate} to {endDate}...
+                              </td>
+                            </tr>
+                          ) : pagedAvailRows.length === 0 ? (
+                            <tr>
+                              <td colSpan={6} className="px-3 py-6 text-center text-[#557a90]">
+                                No matching active materials found.
+                              </td>
+                            </tr>
+                          ) : (
+                            pagedAvailRows.map((row) => {
+                              const nonRentable =
+                                row.unavailable_breakdown.damaged_qty +
+                                row.unavailable_breakdown.under_repair_qty +
+                                row.unavailable_breakdown.lost_qty;
+                              const shortfall = row.shortfall_qty ?? 0;
+
+                              return (
+                                <tr key={row.material.id} className="hover:bg-[#f4fafe]">
+                                  <td className="px-3 py-2.5">
+                                    <p className="font-medium text-[#082e49] truncate">
+                                      {row.material.name}
+                                    </p>
+                                    <p className="font-mono text-xs text-[#557a90] truncate">
+                                      {row.material.code} · {row.material.unit}
+                                    </p>
+                                  </td>
+                                  <td className="px-3 py-2.5 text-xs">
+                                    <p className="font-mono font-semibold text-[#082e49]">
+                                      {row.owned_total_rentable}
+                                    </p>
+                                    {nonRentable > 0 && (
+                                      <p className="text-[11px] text-[#557a90] truncate">
+                                        {nonRentable} unavail.
+                                      </p>
+                                    )}
+                                  </td>
+                                  <td className="px-3 py-2.5 text-xs">
+                                    <p className="font-mono font-semibold text-[#082e49]">
+                                      {row.reserved_or_out}
+                                    </p>
+                                    {row.overlapping_reservations.length > 0 && (
+                                      <p className="text-[11px] text-[#3d637a] truncate">
+                                        {row.overlapping_reservations.length} hold(s)
+                                      </p>
+                                    )}
+                                  </td>
+                                  <td className="px-3 py-2.5">
+                                    <span
+                                      className={`inline-flex items-center rounded-full px-2 py-0.5 font-mono text-xs font-semibold ${
+                                        row.available_for_dates === 0 || shortfall > 0
+                                          ? 'bg-rose-50 text-rose-700'
+                                          : 'bg-[#14b8a6]/15 text-[#0f766e]'
+                                      }`}
+                                    >
+                                      {row.available_for_dates} {row.material.unit}
+                                    </span>
+                                    {shortfall > 0 && (
+                                      <p className="mt-1 text-[11px] font-medium text-rose-700 truncate">
+                                        Short {shortfall}
+                                      </p>
+                                    )}
+                                  </td>
+                                  <td className="px-3 py-2.5 text-xs text-[#3d637a]">
+                                    {row.rate_plans.length === 0 ? (
+                                      <span className="text-[#557a90]">No rate plan</span>
+                                    ) : (
+                                      <div className="flex flex-wrap gap-1">
+                                        {row.rate_plans.slice(0, 2).map((rp) => (
+                                          <span
+                                            key={rp.id}
+                                            className="rounded border border-[#cbe2ee] bg-[#eef7fc] px-1.5 py-0.5 font-mono text-[11px] text-[#0a3654]"
+                                          >
+                                            {rp.period_label[0]}: {rp.rate_amount.toLocaleString()}
+                                          </span>
+                                        ))}
+                                      </div>
+                                    )}
+                                  </td>
+                                  <td className="px-3 py-2.5 text-right">
+                                    <button
+                                      type="button"
+                                      onClick={() => setInspectRow(row)}
+                                      className="rounded-md border border-[#bcd8e7] px-2.5 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
+                                    >
+                                      Details
+                                    </button>
+                                  </td>
+                                </tr>
+                              );
+                            })
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <PaginationBar
+                      page={safeAvailPage}
+                      lastPage={availLastPage}
+                      onPageChange={setAvailPage}
+                    />
+                  </>
+                );
+              })()}
             </>
           )}
         </div>
