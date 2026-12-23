@@ -906,8 +906,50 @@ function CustomersContent() {
               </div>
 
               <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-mono uppercase tracking-wider text-[#557a90]">
+                    Rental Orders ({detailCustomer.rental_orders?.length ?? 0})
+                  </h3>
+                  <Link
+                    href="/orders"
+                    className="text-xs font-medium text-[#0f766e] hover:underline"
+                  >
+                    Open Orders
+                  </Link>
+                </div>
+                {(detailCustomer.rental_orders?.length ?? 0) === 0 ? (
+                  <p className="rounded-xl border border-[#e1f0f8] px-4 py-3 text-xs text-[#557a90]">
+                    No rental orders yet.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {detailCustomer.rental_orders?.map((ord) => (
+                      <div
+                        key={ord.id}
+                        className="rounded-xl border border-[#cbe2ee] bg-white px-4 py-2.5 flex items-center justify-between gap-3 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-semibold text-[#082e49] truncate">
+                            {ord.order_number}
+                            {ord.is_mixed_source ? ' · Mixed' : ''}
+                          </p>
+                          <p className="text-[#557a90] truncate">
+                            {ord.start_date} to {ord.expected_return_date}
+                            {ord.job_site ? ` · ${ord.job_site.site_name}` : ''}
+                          </p>
+                        </div>
+                        <span className="shrink-0 font-mono font-semibold text-[#0a3654]">
+                          {Number(ord.total_amount).toLocaleString()} {ord.currency}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-2.5">
                 <h3 className="text-xs font-mono uppercase tracking-wider text-[#557a90]">
-                  Linked Rentals &amp; Holds ({detailCustomer.stock_reservations?.length ?? 0})
+                  Stock Holds ({detailCustomer.stock_reservations?.length ?? 0})
                 </h3>
                 {(detailCustomer.stock_reservations?.length ?? 0) === 0 ? (
                   <p className="rounded-xl border border-[#e1f0f8] px-4 py-4 text-xs text-[#557a90]">

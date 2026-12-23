@@ -11,6 +11,7 @@ use App\Models\Material;
 use App\Models\MaterialCategory;
 use App\Models\Purchase;
 use App\Models\RatePlan;
+use App\Models\RentalOrder;
 use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\User;
@@ -259,6 +260,36 @@ class SearchController extends Controller
 
             if ($ratePlans !== []) {
                 $groups[] = ['key' => 'rate_plans', 'label' => 'Rate Plans', 'items' => $ratePlans];
+            }
+        }
+
+        if ($user->hasPermission('manage_orders') || $user->hasPermission('view_orders')) {
+            $orders = RentalOrder::query()
+                ->with(['customer:id,name', 'jobSite:id,site_name'])
+                ->where(function ($q) use ($query) {
+                    $q->where('order_number', 'like', "%{$query}%")
+                        ->orWhere('notes', 'like', "%{$query}%")
+                        ->orWhereHas('customer', fn ($c) => $c->where('name', 'like', "%{$query}%"))
+                        ->orWhereHas('jobSite', fn ($js) => $js->where('site_name', 'like', "%{$query}%"));
+                })
+                ->latest('id')
+                ->limit(self::PER_GROUP_LIMIT)
+                ->get()
+                ->map(fn (RentalOrder $order) => [
+                    'id' => $order->id,
+                    'title' => $order->order_number,
+                    'subtitle' => collect([
+                        $order->customer?->name,
+                        $order->jobSite?->site_name,
+                        $order->is_mixed_source ? 'Mixed' : null,
+                    ])->filter()->implode(' · '),
+                    'meta' => $order->status->label(),
+                    'href' => '/orders',
+                ])
+                ->all();
+
+            if ($orders !== []) {
+                $groups[] = ['key' => 'rental_orders', 'label' => 'Orders', 'items' => $orders];
             }
         }
 

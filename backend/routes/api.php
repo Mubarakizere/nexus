@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\V1\MaterialCategoryController;
 use App\Http\Controllers\Api\V1\MaterialController;
 use App\Http\Controllers\Api\V1\PurchaseController;
 use App\Http\Controllers\Api\V1\RatePlanController;
+use App\Http\Controllers\Api\V1\RentalOrderController;
 use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\StockController;
 use App\Http\Controllers\Api\V1\StockReservationController;
@@ -91,6 +92,8 @@ Route::prefix('v1')->group(function () {
             Route::get('/rate-plans', [RatePlanController::class, 'index']);
             Route::get('/availability', [AvailabilityController::class, 'index']);
             Route::get('/stock-reservations', [StockReservationController::class, 'index']);
+            Route::get('/rental-orders', [RentalOrderController::class, 'index']);
+            Route::get('/rental-orders/{rentalOrder}', [RentalOrderController::class, 'show']);
         });
 
         Route::middleware('role:admin,manager,sales')->group(function () {
@@ -104,6 +107,12 @@ Route::prefix('v1')->group(function () {
             Route::delete('/job-sites/{jobSite}', [JobSiteController::class, 'destroy']);
 
             Route::post('/stock-reservations', [StockReservationController::class, 'store']);
+
+            Route::post('/rental-orders', [RentalOrderController::class, 'store']);
+            Route::put('/rental-orders/{rentalOrder}', [RentalOrderController::class, 'update']);
+            Route::post('/rental-orders/{rentalOrder}/confirm', [RentalOrderController::class, 'confirm']);
+            Route::post('/rental-orders/{rentalOrder}/cancel', [RentalOrderController::class, 'cancel']);
+            Route::delete('/rental-orders/{rentalOrder}', [RentalOrderController::class, 'destroy']);
         });
 
         Route::middleware('role:admin,manager,sales,store')->group(function () {

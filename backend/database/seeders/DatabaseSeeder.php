@@ -12,9 +12,11 @@ use App\Models\Location;
 use App\Models\Material;
 use App\Models\MaterialCategory;
 use App\Models\RatePlan;
+use App\Models\RentalOrder;
 use App\Models\StockReservation;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Services\RentalOrderService;
 use App\Services\StockService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -355,6 +357,91 @@ class DatabaseSeeder extends Seeder
                     'notes' => 'Slab shoring schedule',
                     'created_by' => $admin->id,
                 ]);
+            }
+        }
+
+        if (RentalOrder::query()->count() === 0 && $admin) {
+            $beam = Material::query()->where('code', 'FWK-H20')->first();
+            $cuplock = Material::query()->where('code', 'FRM-CUPL')->first();
+            $prop = Material::query()->where('code', 'PRP-350')->first();
+            $formworkSupplier = Supplier::query()->where('name', 'Rwanda Formwork Supply Co.')->first();
+
+            if ($beam && $cuplock && $prop && $formworkSupplier) {
+                $orderService = app(RentalOrderService::class);
+
+                $orderService->createOrder(
+                    data: [
+                        'customer_id' => $horizon->id,
+                        'job_site_id' => $horizonSite->id,
+                        'start_date' => now()->toDateString(),
+                        'expected_return_date' => now()->addDays(6)->toDateString(),
+                        'rate_period_type' => 'weekly',
+                        'delivery_charge' => 45000,
+                        'deposit_amount' => 250000,
+                        'notes' => 'Mixed-source slab formwork & cuplock mobilization',
+                        'items' => [
+                            [
+                                'material_id' => $beam->id,
+                                'requested_qty' => 185,
+                                'allocations' => [
+                                    [
+                                        'source_type' => 'owned',
+                                        'location_id' => $mainYard->id,
+                                        'allocated_qty' => 140,
+                                    ],
+                                    [
+                                        'source_type' => 'supplier',
+                                        'supplier_id' => $formworkSupplier->id,
+                                        'allocated_qty' => 45,
+                                        'supplier_unit_cost' => 5200,
+                                        'supplier_return_due_date' => now()->addDays(6)->toDateString(),
+                                        'delivery_mode' => 'via_nexus',
+                                    ],
+                                ],
+                            ],
+                            [
+                                'material_id' => $cuplock->id,
+                                'requested_qty' => 100,
+                                'allocations' => [
+                                    [
+                                        'source_type' => 'owned',
+                                        'location_id' => $mainYard->id,
+                                        'allocated_qty' => 100,
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                    actor: $admin,
+                    confirmImmediately: true,
+                );
+
+                $orderService->createOrder(
+                    data: [
+                        'customer_id' => $silverback->id,
+                        'job_site_id' => $silverbackSite->id,
+                        'start_date' => now()->addDays(2)->toDateString(),
+                        'expected_return_date' => now()->addDays(15)->toDateString(),
+                        'rate_period_type' => 'daily',
+                        'delivery_charge' => 20000,
+                        'notes' => 'Pending confirmation for Level 2 slab props',
+                        'items' => [
+                            [
+                                'material_id' => $prop->id,
+                                'requested_qty' => 60,
+                                'allocations' => [
+                                    [
+                                        'source_type' => 'owned',
+                                        'location_id' => $mainYard->id,
+                                        'allocated_qty' => 60,
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                    actor: $admin,
+                    confirmImmediately: false,
+                );
             }
         }
     }

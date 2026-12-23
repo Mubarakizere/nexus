@@ -230,7 +230,9 @@ class MaterialController extends Controller
 
     public function destroy(Request $request, Material $material): JsonResponse
     {
-        $hasStockHistory = $material->stockMovements()->exists() || $material->purchaseItems()->exists();
+        $hasStockHistory = $material->stockMovements()->exists()
+            || $material->purchaseItems()->exists()
+            || $material->rentalOrderItems()->exists();
         $hasStockBalance = $material->stockBalances()
             ->where(function ($q) {
                 $q->where('available_qty', '>', 0)

@@ -51,6 +51,10 @@ class CustomerController extends Controller
                 ->with(['material:id,code,name,unit', 'jobSite:id,site_name', 'location:id,code,name'])
                 ->latest('start_date')
                 ->limit(25),
+            'rentalOrders' => fn ($q) => $q
+                ->with(['jobSite:id,site_name'])
+                ->latest('id')
+                ->limit(20),
         ]);
 
         return response()->json([
@@ -139,7 +143,7 @@ class CustomerController extends Controller
 
     public function destroy(Request $request, Customer $customer): JsonResponse
     {
-        if ($customer->stockReservations()->exists()) {
+        if ($customer->stockReservations()->exists() || $customer->rentalOrders()->exists()) {
             return response()->json([
                 'message' => 'Customer has rental history and cannot be deleted. Mark it inactive instead.',
             ], 422);

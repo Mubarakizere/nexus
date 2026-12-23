@@ -29,4 +29,9 @@ class Supplier extends Model
     {
         return $this->hasMany(Purchase::class);
     }
+
+    public function orderAllocations(): HasMany
+    {
+        return $this->hasMany(OrderAllocation::class);
+    }
 }

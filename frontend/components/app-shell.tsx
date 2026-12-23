@@ -55,7 +55,11 @@ const NAV_GROUPS: NavGroup[] = [
           'view_orders',
         ],
       },
-      { label: 'Orders', badge: 'Day 4' },
+      {
+        label: 'Orders',
+        href: '/orders',
+        anyPermissions: ['manage_orders', 'view_orders'],
+      },
       { label: 'Dispatch', badge: 'Day 5' },
       { label: 'Returns', badge: 'Day 6' },
     ],

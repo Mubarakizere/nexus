@@ -128,7 +128,7 @@ class JobSiteController extends Controller
 
     public function destroy(Request $request, JobSite $jobSite): JsonResponse
     {
-        if ($jobSite->stockReservations()->exists()) {
+        if ($jobSite->stockReservations()->exists() || $jobSite->rentalOrders()->exists()) {
             return response()->json([
                 'message' => 'Job site has linked rentals and cannot be deleted. Mark it inactive instead.',
             ], 422);

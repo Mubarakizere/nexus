@@ -111,6 +111,7 @@ class LocationController extends Controller
     public function destroy(Request $request, Location $location): JsonResponse
     {
         $hasHistory = $location->purchases()->exists()
+            || $location->orderAllocations()->exists()
             || StockMovement::query()->where('location_id', $location->id)->exists()
             || $location->stockBalances()
                 ->where(function ($q) {

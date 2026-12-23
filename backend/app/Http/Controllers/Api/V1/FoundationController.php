@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\RentalOrderStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AuditLogResource;
@@ -12,6 +13,7 @@ use App\Models\JobSite;
 use App\Models\Location;
 use App\Models\Material;
 use App\Models\RatePlan;
+use App\Models\RentalOrder;
 use App\Models\StockBalance;
 use App\Models\Supplier;
 use App\Models\User;
@@ -74,6 +76,18 @@ class FoundationController extends Controller
                 'customers_count' => Customer::query()->where('is_active', true)->count(),
                 'job_sites_count' => JobSite::query()->where('is_active', true)->count(),
                 'rate_plans_count' => RatePlan::query()->where('is_active', true)->count(),
+                'rental_orders_count' => RentalOrder::query()->count(),
+                'active_orders_count' => RentalOrder::query()
+                    ->whereIn('status', [
+                        RentalOrderStatus::Confirmed->value,
+                        RentalOrderStatus::Dispatched->value,
+                        RentalOrderStatus::PartiallyReturned->value,
+                    ])
+                    ->count(),
+                'mixed_orders_count' => RentalOrder::query()
+                    ->where('is_mixed_source', true)
+                    ->whereNotIn('status', [RentalOrderStatus::Cancelled->value, RentalOrderStatus::Closed->value])
+                    ->count(),
             ],
             'company_settings' => CompanySetting::current(),
             'recent_activity' => $recentActivity,

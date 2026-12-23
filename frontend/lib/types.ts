@@ -249,6 +249,9 @@ export interface FoundationOverview {
     customers_count: number;
     job_sites_count: number;
     rate_plans_count: number;
+    rental_orders_count: number;
+    active_orders_count: number;
+    mixed_orders_count: number;
   };
   company_settings: CompanySettings;
   recent_activity: AuditLogEntry[];
@@ -264,6 +267,7 @@ export type GlobalSearchGroupKey =
   | 'customers'
   | 'job_sites'
   | 'rate_plans'
+  | 'rental_orders'
   | 'users'
   | 'audit_logs';
 
@@ -303,6 +307,17 @@ export interface CustomerItem {
   stock_reservations_count?: number;
   job_sites?: JobSiteItem[];
   stock_reservations?: StockReservationItem[];
+  rental_orders?: Array<{
+    id: number;
+    order_number: string;
+    status: RentalOrderStatusValue;
+    start_date: string;
+    expected_return_date: string;
+    total_amount: number;
+    currency: string;
+    is_mixed_source: boolean;
+    job_site?: { id: number; site_name: string } | null;
+  }>;
   created_at?: string;
   updated_at?: string;
 }
@@ -423,4 +438,110 @@ export interface StockReservationItem {
   unreturned_qty: number;
   status: string;
   notes: string | null;
+}
+
+export type RentalOrderStatusValue =
+  | 'draft'
+  | 'confirmed'
+  | 'dispatched'
+  | 'partially_returned'
+  | 'returned'
+  | 'closed'
+  | 'cancelled';
+
+export type AllocationSourceTypeValue = 'owned' | 'supplier';
+export type SupplierDeliveryModeValue = 'via_nexus' | 'direct_to_site';
+
+export interface OrderAllocationItem {
+  id: number;
+  source_type: AllocationSourceTypeValue;
+  source_label: string;
+  location_id: number | null;
+  location: { id: number; code: string; name: string } | null;
+  supplier_id: number | null;
+  supplier: { id: number; name: string; phone: string | null } | null;
+  allocated_qty: number;
+  dispatched_qty: number;
+  returned_qty: number;
+  supplier_unit_cost: number | null;
+  supplier_total_cost: number | null;
+  supplier_return_due_date: string | null;
+  delivery_mode: SupplierDeliveryModeValue | null;
+  delivery_mode_label: string | null;
+  supplier_status: string;
+  notes: string | null;
+}
+
+export interface RentalOrderItemRow {
+  id: number;
+  material_id: number;
+  material: {
+    id: number;
+    code: string;
+    name: string;
+    unit: string;
+    category: string;
+  } | null;
+  requested_qty: number;
+  rate_plan_id: number | null;
+  rate_period_type: RatePeriodTypeValue;
+  rate_period_label: string;
+  unit_rate: number;
+  duration_days: number;
+  billing_units: number;
+  calculation_summary: string | null;
+  line_subtotal: number;
+  notes: string | null;
+  allocations: OrderAllocationItem[];
+}
+
+export interface RentalOrderSummary {
+  id: number;
+  order_number: string;
+  customer_id: number;
+  customer?: {
+    id: number;
+    name: string;
+    contact_person: string | null;
+    phone: string | null;
+  } | null;
+  job_site_id: number | null;
+  job_site?: {
+    id: number;
+    site_name: string;
+    address: string | null;
+    site_contact: string | null;
+    phone: string | null;
+  } | null;
+  start_date: string;
+  expected_return_date: string;
+  duration_days: number;
+  status: RentalOrderStatusValue;
+  status_label: string;
+  rate_period_type: RatePeriodTypeValue;
+  rate_period_label: string;
+  custom_days: number | null;
+  fixed_rate_override: number | null;
+  currency: string;
+  delivery_charge: number;
+  deposit_amount: number;
+  discount_amount: number;
+  tax_rate: number;
+  subtotal: number;
+  tax_amount: number;
+  total_amount: number;
+  is_mixed_source: boolean;
+  sourcing_summary: 'owned' | 'supplier' | 'mixed' | 'unallocated';
+  owned_total_qty: number;
+  supplier_total_qty: number;
+  supplier_total_cost: number;
+  items_count: number;
+  notes: string | null;
+  creator?: { id: number; name: string; email: string } | null;
+  confirmer?: { id: number; name: string; email: string } | null;
+  confirmed_at: string | null;
+  cancelled_at: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  items?: RentalOrderItemRow[];
 }

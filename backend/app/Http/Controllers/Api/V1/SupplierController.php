@@ -125,7 +125,7 @@ class SupplierController extends Controller
 
     public function destroy(Request $request, Supplier $supplier): JsonResponse
     {
-        if ($supplier->purchases()->exists()) {
+        if ($supplier->purchases()->exists() || $supplier->orderAllocations()->exists()) {
             return response()->json([
                 'message' => 'Supplier has purchase history and cannot be deleted. Mark it inactive instead.',
             ], 422);

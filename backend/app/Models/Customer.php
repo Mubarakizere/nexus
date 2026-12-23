@@ -34,4 +34,9 @@ class Customer extends Model
     {
         return $this->hasMany(StockReservation::class);
     }
+
+    public function rentalOrders(): HasMany
+    {
+        return $this->hasMany(RentalOrder::class)->latest('id');
+    }
 }
