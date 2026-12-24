@@ -269,6 +269,8 @@ class SearchController extends Controller
                 ->with(['customer:id,name', 'jobSite:id,site_name'])
                 ->where(function ($q) use ($query) {
                     $q->where('order_number', 'like', "%{$query}%")
+                        ->orWhere('proforma_number', 'like', "%{$query}%")
+                        ->orWhere('packlist_number', 'like', "%{$query}%")
                         ->orWhere('notes', 'like', "%{$query}%")
                         ->orWhereHas('customer', fn ($c) => $c->where('name', 'like', "%{$query}%"))
                         ->orWhereHas('jobSite', fn ($js) => $js->where('site_name', 'like', "%{$query}%"));
@@ -280,6 +282,8 @@ class SearchController extends Controller
                     'id' => $order->id,
                     'title' => $order->order_number,
                     'subtitle' => collect([
+                        $order->proforma_number,
+                        $order->packlist_number,
                         $order->customer?->name,
                         $order->jobSite?->site_name,
                         $order->is_mixed_source ? 'Mixed' : null,
@@ -291,6 +295,36 @@ class SearchController extends Controller
 
             if ($orders !== []) {
                 $groups[] = ['key' => 'rental_orders', 'label' => 'Orders', 'items' => $orders];
+            }
+
+            if ($user->hasPermission('manage_orders') || $user->hasPermission('manage_invoices')) {
+                $proformas = RentalOrder::query()
+                    ->with(['customer:id,name', 'jobSite:id,site_name'])
+                    ->whereNotNull('proforma_number')
+                    ->where(function ($q) use ($query) {
+                        $q->where('proforma_number', 'like', "%{$query}%")
+                            ->orWhere('order_number', 'like', "%{$query}%")
+                            ->orWhereHas('customer', fn ($c) => $c->where('name', 'like', "%{$query}%"));
+                    })
+                    ->latest('proforma_issued_at')
+                    ->limit(self::PER_GROUP_LIMIT)
+                    ->get()
+                    ->map(fn (RentalOrder $order) => [
+                        'id' => $order->id,
+                        'title' => (string) $order->proforma_number,
+                        'subtitle' => collect([
+                            $order->order_number,
+                            $order->customer?->name,
+                            $order->jobSite?->site_name,
+                        ])->filter()->implode(' · '),
+                        'meta' => sprintf('%s %s', number_format($order->total_amount), $order->currency),
+                        'href' => '/invoices',
+                    ])
+                    ->all();
+
+                if ($proformas !== []) {
+                    $groups[] = ['key' => 'proformas', 'label' => 'Invoices & Proformas', 'items' => $proformas];
+                }
             }
 
             $dispatches = Dispatch::query()

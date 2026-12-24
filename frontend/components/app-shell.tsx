@@ -71,7 +71,11 @@ const NAV_GROUPS: NavGroup[] = [
   {
     title: 'Finance',
     items: [
-      { label: 'Invoices', badge: 'Day 7' },
+      {
+        label: 'Invoices',
+        href: '/invoices',
+        anyPermissions: ['manage_orders', 'manage_invoices'],
+      },
       { label: 'Control', badge: 'Day 8' },
       { label: 'Reports', badge: 'Day 9' },
     ],

@@ -74,6 +74,7 @@ class DocumentService
             : now()->addDays((int) $settings->default_payment_terms_days)->format('Y-m-d');
 
         $agreement = $this->agreementPayload($order, $settings);
+        $issuedAt = $order->proforma_issued_at ? Carbon::parse($order->proforma_issued_at) : now();
 
         return [
             'document_type' => 'proforma',
@@ -81,7 +82,9 @@ class DocumentService
             'document_number' => $order->proforma_number ?? 'PREVIEW',
             'is_issued' => $order->proforma_number !== null,
             'issued_at' => $order->proforma_issued_at?->toISOString(),
-            'issued_date_formatted' => ($order->proforma_issued_at ?? now())->format('l, F j, Y'),
+            'issued_date_formatted' => $issuedAt->format('l, F j, Y'),
+            'issued_date_medium' => $issuedAt->format('j F Y'),
+            'city' => $this->companyCity($settings),
             'valid_until' => $validUntil,
             'company' => $this->companyBlock($settings),
             'order' => $agreement['order'],
@@ -375,14 +378,6 @@ class DocumentService
         $nameParts = preg_split('/\s+/', $customerName) ?: [];
         $shortCustomerName = strtoupper((string) ($nameParts[0] ?? $customerName));
 
-        $city = 'Kigali';
-        if (! empty($settings->address)) {
-            $cityPart = trim(explode(',', $settings->address)[0] ?? '');
-            if ($cityPart !== '') {
-                $city = $cityPart;
-            }
-        }
-
         return [
             'document_type' => 'delivery_note',
             'title' => 'DELIVERY NOTE',
@@ -393,7 +388,7 @@ class DocumentService
             'dispatch_date_long' => $dispatchCarbon->format('l, j F Y'),
             'dispatch_date_medium' => $dispatchCarbon->format('j F Y'),
             'dispatch_short_tag' => strtoupper($dispatchCarbon->format('jS M')),
-            'city' => $city,
+            'city' => $this->companyCity($settings),
             'company' => $this->companyBlock($settings),
             'order' => [
                 'id' => $order->id,
@@ -582,6 +577,21 @@ class DocumentService
             'stamp_url' => $settings->stamp_url,
             'signature_url' => $settings->signature_url,
         ];
+    }
+
+    private function companyCity(CompanySetting $settings): string
+    {
+        if (! empty($settings->address)) {
+            if (preg_match('/kigali/i', $settings->address)) {
+                return 'Kigali';
+            }
+            $cityPart = trim(explode(',', $settings->address)[0] ?? '');
+            if ($cityPart !== '') {
+                return $cityPart;
+            }
+        }
+
+        return 'Kigali';
     }
 
     private function nextOrderDocNumber(string $column, string $prefix): string

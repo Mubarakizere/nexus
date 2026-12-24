@@ -43,6 +43,22 @@ class RentalOrderController extends Controller
             $query->where('is_mixed_source', $request->boolean('is_mixed_source'));
         }
 
+        if ($request->filled('has_proforma')) {
+            if ($request->boolean('has_proforma')) {
+                $query->whereNotNull('proforma_number');
+            } else {
+                $query->whereNull('proforma_number');
+            }
+        }
+
+        if ($request->filled('has_packlist')) {
+            if ($request->boolean('has_packlist')) {
+                $query->whereNotNull('packlist_number');
+            } else {
+                $query->whereNull('packlist_number');
+            }
+        }
+
         if ($dateFrom = trim((string) $request->string('start_from'))) {
             $query->whereDate('expected_return_date', '>=', $dateFrom);
         }
@@ -54,6 +70,8 @@ class RentalOrderController extends Controller
         if ($search = trim((string) $request->string('search'))) {
             $query->where(function ($q) use ($search) {
                 $q->where('order_number', 'like', "%{$search}%")
+                    ->orWhere('proforma_number', 'like', "%{$search}%")
+                    ->orWhere('packlist_number', 'like', "%{$search}%")
                     ->orWhere('notes', 'like', "%{$search}%")
                     ->orWhereHas('customer', fn ($c) => $c->where('name', 'like', "%{$search}%"))
                     ->orWhereHas('jobSite', fn ($js) => $js->where('site_name', 'like', "%{$search}%"));

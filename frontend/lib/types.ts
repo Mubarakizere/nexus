@@ -293,6 +293,7 @@ export type GlobalSearchGroupKey =
   | 'job_sites'
   | 'rate_plans'
   | 'rental_orders'
+  | 'proformas'
   | 'dispatches'
   | 'users'
   | 'audit_logs';
@@ -695,6 +696,8 @@ export interface ProformaDocument {
   is_issued: boolean;
   issued_at: string | null;
   issued_date_formatted: string;
+  issued_date_medium?: string;
+  city?: string;
   valid_until: string;
   company: DocumentCompanyBlock;
   order: DocumentOrderMeta;

@@ -7,6 +7,7 @@ import { useAuth } from '@/components/auth-provider';
 import { ConfirmDeleteModal } from '@/components/confirm-delete-modal';
 import { OrderBuilderModal } from '@/components/orders/order-builder-modal';
 import { OrderDetailModal } from '@/components/orders/order-detail-modal';
+import { DocumentViewerModal } from '@/components/orders/document-viewer-modal';
 import { PaginationBar } from '@/components/pagination-bar';
 import { useToast } from '@/components/toast-provider';
 import { ApiError, apiRequest } from '@/lib/api';
@@ -15,17 +16,21 @@ import type {
   JobSiteItem,
   LocationItem,
   MaterialItem,
+  PacklistDocument,
   PaginatedResponse,
+  ProformaDocument,
   RentalOrderSummary,
   SupplierItem,
 } from '@/lib/types';
 
 export default function OrdersPage() {
-  const { user, companySettings, hasPermission } = useAuth();
+  const { user, companySettings, hasPermission, hasRole } = useAuth();
   const toast = useToast();
 
   const canManage = hasPermission('manage_orders');
   const canView = canManage || hasPermission('view_orders');
+  const canViewProforma = hasRole('admin', 'manager', 'sales', 'finance');
+  const canIssuePacklist = hasRole('admin', 'manager', 'sales', 'store');
 
   const [orders, setOrders] = useState<RentalOrderSummary[]>([]);
   const [page, setPage] = useState(1);
@@ -34,6 +39,7 @@ export default function OrdersPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [mixedFilter, setMixedFilter] = useState('');
+  const [docFilter, setDocFilter] = useState('');
   const [reloadNonce, setReloadNonce] = useState(0);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -49,11 +55,12 @@ export default function OrdersPage() {
   const [builderOpen, setBuilderOpen] = useState(false);
   const [editingOrder, setEditingOrder] = useState<RentalOrderSummary | null>(null);
   const [detailOrder, setDetailOrder] = useState<RentalOrderSummary | null>(null);
+  const [activeDoc, setActiveDoc] = useState<ProformaDocument | PacklistDocument | null>(null);
   const [deletingOrder, setDeletingOrder] = useState<RentalOrderSummary | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  const requestKey = `${page}|${search.trim()}|${statusFilter}|${mixedFilter}|${reloadNonce}`;
+  const requestKey = `${page}|${search.trim()}|${statusFilter}|${mixedFilter}|${docFilter}|${reloadNonce}`;
   const loading = Boolean(user && canView && loadedKey !== requestKey);
 
   useEffect(() => {
@@ -64,6 +71,9 @@ export default function OrdersPage() {
     if (search.trim()) params.set('search', search.trim());
     if (statusFilter) params.set('status', statusFilter);
     if (mixedFilter !== '') params.set('is_mixed_source', mixedFilter);
+    if (docFilter === 'has_proforma') params.set('has_proforma', '1');
+    if (docFilter === 'no_proforma') params.set('has_proforma', '0');
+    if (docFilter === 'has_packlist') params.set('has_packlist', '1');
 
     apiRequest<PaginatedResponse<RentalOrderSummary>>(`/rental-orders?${params.toString()}`)
       .then((res) => {
@@ -83,7 +93,7 @@ export default function OrdersPage() {
     return () => {
       cancelled = true;
     };
-  }, [user, canView, page, search, statusFilter, mixedFilter, requestKey]);
+  }, [user, canView, page, search, statusFilter, mixedFilter, docFilter, requestKey]);
 
   useEffect(() => {
     if (!user || !canManage) return;
@@ -134,6 +144,19 @@ export default function OrdersPage() {
       setBuilderOpen(true);
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Unable to load order.');
+    }
+  };
+
+  const openOrderDoc = async (orderId: number, kind: 'proforma' | 'packlist') => {
+    try {
+      const res = await apiRequest<{ document: ProformaDocument | PacklistDocument }>(
+        `/rental-orders/${orderId}/documents/${kind}`
+      );
+      setActiveDoc(res.document);
+    } catch (err: unknown) {
+      toast.error(
+        err instanceof ApiError ? err.message : `Unable to load ${kind}.`
+      );
     }
   };
 
@@ -214,8 +237,8 @@ export default function OrdersPage() {
                   setSearch(e.target.value);
                   setPage(1);
                 }}
-                placeholder="Order #, customer, site..."
-                className="w-56 rounded-lg border border-[#bcd8e7] bg-white px-3 py-1.5 text-sm text-[#082e49] focus:border-[#0d9488] focus:outline-none"
+                placeholder="Order #, PF-, PK-, customer, site..."
+                className="w-60 rounded-lg border border-[#bcd8e7] bg-white px-3 py-1.5 text-sm text-[#082e49] focus:border-[#0d9488] focus:outline-none"
               />
               <select
                 value={statusFilter}
@@ -232,6 +255,19 @@ export default function OrdersPage() {
                 <option value="partially_returned">Partially Returned</option>
                 <option value="returned">Returned</option>
                 <option value="cancelled">Cancelled</option>
+              </select>
+              <select
+                value={docFilter}
+                onChange={(e) => {
+                  setDocFilter(e.target.value);
+                  setPage(1);
+                }}
+                className="rounded-lg border border-[#bcd8e7] bg-white px-3 py-1.5 text-sm text-[#082e49] focus:border-[#0d9488] focus:outline-none"
+              >
+                <option value="">All Documents</option>
+                <option value="has_proforma">Issued Proforma (PF-)</option>
+                <option value="no_proforma">No Proforma Yet</option>
+                <option value="has_packlist">Issued Packlist (PK-)</option>
               </select>
               <select
                 value={mixedFilter}
@@ -302,6 +338,28 @@ export default function OrdersPage() {
                       {ord.total_amount.toLocaleString()} {ord.currency}
                     </span>
                   </div>
+                  {(ord.proforma_number || ord.packlist_number) && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {canViewProforma && ord.proforma_number && (
+                        <button
+                          type="button"
+                          onClick={() => void openOrderDoc(ord.id, 'proforma')}
+                          className="rounded border border-[#bcd8e7] bg-[#eef7fc] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#0a3654] cursor-pointer"
+                        >
+                          {ord.proforma_number}
+                        </button>
+                      )}
+                      {ord.packlist_number && (
+                        <button
+                          type="button"
+                          onClick={() => void openOrderDoc(ord.id, 'packlist')}
+                          className="rounded border border-[#14b8a6]/35 bg-[#14b8a6]/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#0f766e] cursor-pointer"
+                        >
+                          {ord.packlist_number}
+                        </button>
+                      )}
+                    </div>
+                  )}
                   <div className="flex justify-end gap-1.5 border-t border-[#e1f0f8] pt-2 text-xs">
                     <button
                       type="button"
@@ -372,6 +430,28 @@ export default function OrdersPage() {
                         <p className="text-[11px] text-[#557a90] truncate">
                           {ord.start_date} → {ord.expected_return_date}
                         </p>
+                        {(ord.proforma_number || ord.packlist_number) && (
+                          <div className="mt-1 flex flex-wrap gap-1">
+                            {canViewProforma && ord.proforma_number && (
+                              <button
+                                type="button"
+                                onClick={() => void openOrderDoc(ord.id, 'proforma')}
+                                className="rounded border border-[#bcd8e7] bg-[#eef7fc] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
+                              >
+                                {ord.proforma_number}
+                              </button>
+                            )}
+                            {ord.packlist_number && (
+                              <button
+                                type="button"
+                                onClick={() => void openOrderDoc(ord.id, 'packlist')}
+                                className="rounded border border-[#14b8a6]/35 bg-[#14b8a6]/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#0f766e] hover:border-[#0d9488] cursor-pointer"
+                              >
+                                {ord.packlist_number}
+                              </button>
+                            )}
+                          </div>
+                        )}
                       </td>
                       <td className="px-3 py-2.5 text-xs">
                         <p className="font-medium text-[#082e49] truncate">
@@ -480,6 +560,19 @@ export default function OrdersPage() {
             setDetailOrder(updated);
             setReloadNonce((n) => n + 1);
           }}
+        />
+      )}
+
+      {activeDoc && (
+        <DocumentViewerModal
+          document={activeDoc}
+          canIssue={
+            activeDoc.document_type === 'proforma'
+              ? canViewProforma
+              : canIssuePacklist
+          }
+          onClose={() => setActiveDoc(null)}
+          onIssued={() => setReloadNonce((n) => n + 1)}
         />
       )}
 

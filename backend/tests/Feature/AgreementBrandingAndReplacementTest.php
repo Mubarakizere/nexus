@@ -296,6 +296,8 @@ class AgreementBrandingAndReplacementTest extends TestCase
         $this->assertNotNull($proformaRes->json('document.company.logo_url'));
         $this->assertNotNull($proformaRes->json('document.company.stamp_url'));
         $this->assertNotNull($proformaRes->json('document.company.signature_url'));
+        $this->assertNotNull($proformaRes->json('document.city'));
+        $this->assertNotNull($proformaRes->json('document.issued_date_medium'));
         $this->assertSame('NYINGANYIKI ASYNCRITE', $proformaRes->json('document.company.authorized_signatory_name'));
 
         // Consolidated Packlist must stay strictly price-free (even without replacement_value / payment_accounts)
@@ -309,10 +311,31 @@ class AgreementBrandingAndReplacementTest extends TestCase
         $this->assertStringNotContainsString('unit_rate', $rawPacklist);
         $this->assertStringNotContainsString('50000', $rawPacklist);
 
+        // Issued PF- & PK- must be discoverable via order search/filters & Global Search (while hiding proformas from Store)
+        $this->getJson('/api/v1/rental-orders?has_proforma=1&search=PF-0001')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.proforma_number', 'PF-0001');
+
+        $this->getJson('/api/v1/rental-orders?has_proforma=0')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+
+        $this->getJson('/api/v1/rental-orders?has_packlist=1&search=PK-0001')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.packlist_number', 'PK-0001');
+
+        $salesSearch = $this->getJson('/api/v1/search?q=PF-0001')->assertOk();
+        $this->assertContains('proformas', collect($salesSearch->json('groups'))->pluck('key')->all());
+
         // Store executes partial Batch 1 (8 of 13 Props) with Project & Plot No. and uploads receiver signature
         $prop->update(['photo_path' => 'materials/prop-250.png']);
 
         Sanctum::actingAs($store);
+
+        $storeSearch = $this->getJson('/api/v1/search?q=PF-0001')->assertOk();
+        $this->assertNotContains('proformas', collect($storeSearch->json('groups'))->pluck('key')->all());
 
         $dispatchRes1 = $this->postJson("/api/v1/rental-orders/{$orderId}/dispatch", [
             'dispatch_date' => '2026-03-15',

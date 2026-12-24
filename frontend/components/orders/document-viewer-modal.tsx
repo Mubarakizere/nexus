@@ -194,64 +194,69 @@ export function DocumentViewerModal({
       agreementDoc;
 
     return (
-      <div className="space-y-4 text-[#082e49]">
-        {/* Header mirroring client spreadsheet */}
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-[#082e49] pb-3">
-          <div className="flex items-start gap-3">
-            {company.logo_url && (
-              <Image
-                src={company.logo_url}
-                alt={company.company_name}
-                width={56}
-                height={56}
-                unoptimized
-                className="h-12 w-auto object-contain"
-              />
-            )}
-            <div>
-              <p className="text-sm font-bold uppercase tracking-wide text-[#082e49]">
-                {company.company_name}
+      <div className="space-y-4 text-black">
+        {/* Top Header mirroring Invoice / Rental Summary Agreement template */}
+        <div className="space-y-2 border-b-2 border-black pb-2.5">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-1">
+              {company.logo_url ? (
+                <Image
+                  src={company.logo_url}
+                  alt={company.company_name}
+                  width={180}
+                  height={64}
+                  unoptimized
+                  className="h-14 w-auto object-contain"
+                />
+              ) : (
+                <p className="text-base font-extrabold uppercase tracking-tight text-[#082e49]">
+                  {company.company_name}
+                </p>
+              )}
+              {(company.phone || company.authorized_signatory_phone) && (
+                <p className="text-xs font-medium text-neutral-900">
+                  Tel: {company.phone || company.authorized_signatory_phone}
+                </p>
+              )}
+              {company.email && (
+                <p className="text-xs font-semibold text-neutral-900">
+                  email: <span className="font-bold">{company.email}</span>
+                </p>
+              )}
+            </div>
+
+            <div className="text-right space-y-1">
+              <p className="text-xs font-bold text-neutral-900">
+                {agreementDoc.city ?? 'Kigali'},&nbsp;&nbsp;&nbsp;
+                {agreementDoc.issued_date_medium ?? agreementDoc.issued_date_formatted}
               </p>
-              <p className="text-xs font-semibold text-[#3d637a]">
-                {agreementDoc.issued_date_formatted}
-              </p>
-              <p className="text-[11px] text-[#557a90]">
-                {[company.address, company.phone, company.tax_id ? `TIN ${company.tax_id}` : null]
-                  .filter(Boolean)
-                  .join(' · ')}
+              <p className="font-mono text-[11px] font-semibold text-[#0a3654]">
+                {agreementDoc.document_number} · {order.order_number}
               </p>
             </div>
           </div>
-
-          <div className="text-right text-xs">
-            <p className="font-mono font-bold text-sm text-[#0a3654]">
-              {agreementDoc.document_number}
-            </p>
-            <p className="text-[#557a90]">
-              Order: <span className="font-mono font-semibold text-[#082e49]">{order.order_number}</span>
-            </p>
-          </div>
         </div>
 
-        {/* Centered Client Title */}
-        <div className="text-center space-y-1">
-          <h2 className="text-sm sm:text-base font-bold uppercase underline underline-offset-4 tracking-wide text-[#082e49]">
+        {/* Centered Client Title + Left Subtitle */}
+        <div className="space-y-2">
+          <h2 className="text-center text-sm sm:text-base font-extrabold uppercase underline underline-offset-4 tracking-wide text-black">
             SCAFFOLDS RENTAL SERVICE SUMMARY AGREEMENTS
           </h2>
-          {order.is_extension && (
-            <p className="text-xs font-bold uppercase text-[#0a3654]">
-              RENTAL SERVICE FEES - EXTENSION
-              {order.parent_order_number ? ` (REF: ${order.parent_order_number})` : ''}
-            </p>
-          )}
+          <p className="text-xs font-semibold uppercase text-neutral-900">
+            {order.is_extension
+              ? `RENTAL SERVICE FEES - EXTENSION${
+                  order.parent_order_number ? ` (REF: ${order.parent_order_number})` : ''
+                }`
+              : 'RENTAL SERVICE FEES'}
+          </p>
         </div>
 
         {/* TIME ESTIMATION Box */}
-        <div className="border-2 border-[#082e49] text-xs">
-          <div className="bg-[#f4fafe] border-b border-[#082e49] px-3 py-1.5 text-center font-bold uppercase">
+        <div className="border-2 border-black text-xs">
+          <div className="border-b border-black px-3 py-1 text-center font-extrabold uppercase">
             TIME ESTIMATION
           </div>
-          <div className="grid grid-cols-5 border-b border-[#cbe2ee] divide-x divide-[#cbe2ee]">
+          <div className="grid grid-cols-5 border-b border-black divide-x divide-black">
             <div className="px-2.5 py-1.5 font-medium">Time Period 1</div>
             <div className="px-2.5 py-1.5 font-mono text-center">
               {order.start_date_formatted ?? order.start_date}
@@ -264,58 +269,67 @@ export function DocumentViewerModal({
               {order.duration_days} DAYS
             </div>
           </div>
-          <div className="flex items-center justify-between px-2.5 py-1.5 font-bold bg-white">
-            <span>TOTAL ESTIMATED TIME</span>
-            <span className="font-mono">{order.duration_days} DAYS</span>
+          <div className="flex items-center justify-between bg-white font-bold">
+            <span className="px-2.5 py-1.5 uppercase">TOTAL ESTIMATED TIME</span>
+            <span className="bg-[#f1f5f9] border-l border-black px-4 py-1.5 font-mono font-extrabold">
+              {order.duration_days}&nbsp;&nbsp;&nbsp;DAYS
+            </span>
           </div>
         </div>
 
         {/* Rental Fee Breakdown */}
-        <div className="border-2 border-[#082e49] text-xs">
-          <div className="bg-[#f4fafe] border-b border-[#082e49] px-3 py-1.5 text-center font-bold uppercase">
+        <div className="border-2 border-black text-xs">
+          <div className="border-b border-black px-3 py-1 text-center font-extrabold uppercase">
             RENTAL SERVICE FEE
           </div>
 
           {agreement.daily_items.length > 0 && (
             <>
-              <table className="w-full table-fixed text-left">
-                <thead className="border-b border-[#082e49] bg-[#eef7fc] text-[11px] font-bold uppercase">
-                  <tr>
-                    <th className="w-[44%] px-2.5 py-2 border-r border-[#cbe2ee]">
+              <table className="w-full table-fixed text-left border-collapse">
+                <thead className="border-b border-black text-[11px] font-bold">
+                  <tr className="border-b border-black">
+                    <th
+                      rowSpan={2}
+                      className="w-[44%] px-2.5 py-1.5 text-center uppercase border-r border-black"
+                    >
                       ITEM DESCRIPTION
                     </th>
-                    <th className="w-[14%] px-2 py-2 text-center border-r border-[#cbe2ee]">
+                    <th className="w-[14%] px-2 py-1 uppercase border-r border-black">
                       QUANTITY
                     </th>
-                    <th className="w-[16%] px-2 py-2 text-center border-r border-[#cbe2ee]">
-                      U.PRICE ({totals.currency}/Day)
+                    <th className="w-[16%] px-2 py-1 uppercase border-r border-black">
+                      U.PRICE
                     </th>
-                    <th className="w-[10%] px-2 py-2 text-center border-r border-[#cbe2ee]">
-                      Duration
+                    <th className="w-[10%] px-2 py-1 border-r border-black">Duration</th>
+                    <th className="w-[16%] px-2.5 py-1 uppercase text-right">TOTAL PRICE</th>
+                  </tr>
+                  <tr className="text-[11px] font-normal">
+                    <th className="px-2 py-1 border-r border-black">{agreement.daily_items[0]?.unit ?? 'Pcs'}</th>
+                    <th className="px-2 py-1 border-r border-black">
+                      ({totals.currency} / Unit / Day)
                     </th>
-                    <th className="w-[16%] px-2.5 py-2 text-right">
-                      TOTAL ({totals.currency}/Day)
-                    </th>
+                    <th className="px-2 py-1 border-r border-black">Days</th>
+                    <th className="px-2.5 py-1 text-right">{totals.currency} / Day</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#cbe2ee]">
+                <tbody className="divide-y divide-black">
                   {agreement.daily_items.map((item) => (
                     <tr key={item.id}>
-                      <td className="px-2.5 py-2 border-r border-[#cbe2ee]">
+                      <td className="px-2.5 py-2 border-r border-black">
                         <p className="font-semibold uppercase">{item.name}</p>
                         {item.specifications && (
-                          <p className="text-[11px] text-[#557a90]">
+                          <p className="text-[11px] text-neutral-700">
                             {item.specifications}
                           </p>
                         )}
                       </td>
-                      <td className="px-2 py-2 text-center font-mono border-r border-[#cbe2ee]">
-                        {item.quantity} {item.unit}
+                      <td className="px-2 py-2 text-center font-mono border-r border-black">
+                        {item.quantity}
                       </td>
-                      <td className="px-2 py-2 text-center font-mono border-r border-[#cbe2ee]">
+                      <td className="px-2 py-2 text-center font-mono border-r border-black">
                         {item.unit_rate.toLocaleString()}
                       </td>
-                      <td className="px-2 py-2 text-center font-mono border-r border-[#cbe2ee]">
+                      <td className="px-2 py-2 text-center font-mono border-r border-black">
                         1
                       </td>
                       <td className="px-2.5 py-2 text-right font-mono font-bold">
@@ -326,20 +340,27 @@ export function DocumentViewerModal({
                 </tbody>
               </table>
 
-              <div className="border-t border-[#cbe2ee] divide-y divide-[#cbe2ee]">
-                <div className="flex justify-between px-2.5 py-1.5">
-                  <span>TOTAL PRICE PER DAY ({totals.currency}/Day)</span>
-                  <span className="font-mono font-semibold">
+              <div className="border-t border-black divide-y divide-black">
+                <div className="flex justify-between items-center">
+                  <span className="px-2.5 py-1.5">
+                    TOTAL PRICE PER DAY ({totals.currency}/Day)
+                  </span>
+                  <span className="w-32 border-l border-black px-2.5 py-1.5 text-right font-mono font-semibold">
                     {agreement.daily_rate_total.toLocaleString()}
                   </span>
                 </div>
-                <div className="flex justify-between px-2.5 py-1.5">
-                  <span>TOTAL Duration (DAYS)</span>
-                  <span className="font-mono font-semibold">{order.duration_days}</span>
+                <div className="flex justify-between items-center">
+                  <span className="px-2.5 py-1.5">TOTAL Duration (DAYS)</span>
+                  <span className="w-32 border-l border-black bg-[#f1f5f9] px-2.5 py-1.5 text-right font-mono font-semibold">
+                    {order.duration_days}
+                  </span>
                 </div>
-                <div className="flex justify-between px-2.5 py-1.5 font-bold bg-[#f4fafe]">
-                  <span>TOTAL RENTAL PRICE ({totals.currency})</span>
-                  <span className="font-mono">
+                <div className="h-3 border-b-2 border-black bg-white" />
+                <div className="flex justify-between items-center font-bold">
+                  <span className="px-2.5 py-1.5">
+                    TOTAL RENTAL PRICE ({totals.currency})
+                  </span>
+                  <span className="w-32 border-l border-black bg-[#f1f5f9] px-2.5 py-1.5 text-right font-mono font-extrabold">
                     {agreement.daily_rental_total.toLocaleString()}
                   </span>
                 </div>
@@ -348,16 +369,16 @@ export function DocumentViewerModal({
           )}
 
           {agreement.other_items.length > 0 && (
-            <table className="w-full table-fixed text-left border-t border-[#082e49]">
-              <thead className="border-b border-[#cbe2ee] bg-[#eef7fc] text-[11px] font-bold uppercase">
+            <table className="w-full table-fixed text-left border-t-2 border-black">
+              <thead className="border-b border-black bg-[#f8fafc] text-[11px] font-bold uppercase">
                 <tr>
-                  <th className="w-[44%] px-2.5 py-1.5 border-r border-[#cbe2ee]">
+                  <th className="w-[44%] px-2.5 py-1.5 border-r border-black">
                     SET / PERIOD ITEM DESCRIPTION
                   </th>
-                  <th className="w-[18%] px-2 py-1.5 text-center border-r border-[#cbe2ee]">
+                  <th className="w-[18%] px-2 py-1.5 text-center border-r border-black">
                     QUANTITY
                   </th>
-                  <th className="w-[22%] px-2 py-1.5 text-center border-r border-[#cbe2ee]">
+                  <th className="w-[22%] px-2 py-1.5 text-center border-r border-black">
                     U.PRICE ({totals.currency})
                   </th>
                   <th className="w-[16%] px-2.5 py-1.5 text-right">
@@ -365,20 +386,20 @@ export function DocumentViewerModal({
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#cbe2ee]">
+              <tbody className="divide-y divide-black">
                 {agreement.other_items.map((item) => (
                   <tr key={item.id}>
-                    <td className="px-2.5 py-2 border-r border-[#cbe2ee]">
+                    <td className="px-2.5 py-2 border-r border-black">
                       <p className="font-semibold uppercase">{item.name}</p>
-                      <p className="text-[11px] text-[#557a90]">
+                      <p className="text-[11px] text-neutral-700">
                         {item.rate_period_label}
                         {item.specifications ? ` · ${item.specifications}` : ''}
                       </p>
                     </td>
-                    <td className="px-2 py-2 text-center font-mono border-r border-[#cbe2ee]">
+                    <td className="px-2 py-2 text-center font-mono border-r border-black">
                       {item.quantity} {item.unit}
                     </td>
-                    <td className="px-2 py-2 text-center font-mono border-r border-[#cbe2ee]">
+                    <td className="px-2 py-2 text-center font-mono border-r border-black">
                       {item.unit_rate.toLocaleString()}
                     </td>
                     <td className="px-2.5 py-2 text-right font-mono font-bold">
@@ -393,7 +414,7 @@ export function DocumentViewerModal({
           {(totals.delivery_charge > 0 ||
             totals.discount_amount > 0 ||
             totals.tax_amount > 0) && (
-            <div className="border-t border-[#cbe2ee] divide-y divide-[#cbe2ee] text-xs">
+            <div className="border-t border-black divide-y divide-black text-xs">
               {totals.delivery_charge > 0 && (
                 <div className="flex justify-between px-2.5 py-1.5">
                   <span>Transport / Delivery Charge</span>
@@ -421,15 +442,21 @@ export function DocumentViewerModal({
             </div>
           )}
 
-          <div className="border-t-2 border-[#082e49] bg-[#eef7fc] flex justify-between items-center px-3 py-2 text-sm font-bold">
-            <span>GROS TOTAL ({totals.currency})</span>
-            <span className="font-mono">
-              {totals.total_amount.toLocaleString()} {totals.currency}
-            </span>
-          </div>
+          {(agreement.other_items.length > 0 ||
+            agreement.daily_items.length === 0 ||
+            totals.delivery_charge > 0 ||
+            totals.discount_amount > 0 ||
+            totals.tax_amount > 0) && (
+            <div className="border-t-2 border-black bg-[#f1f5f9] flex justify-between items-center px-3 py-2 text-sm font-bold">
+              <span>GROS TOTAL ({totals.currency})</span>
+              <span className="font-mono">
+                {totals.total_amount.toLocaleString()} {totals.currency}
+              </span>
+            </div>
+          )}
 
           {totals.deposit_amount > 0 && (
-            <div className="border-t border-[#cbe2ee] flex justify-between px-3 py-1 text-[11px] text-[#0f766e]">
+            <div className="border-t border-black flex justify-between px-3 py-1 text-[11px] text-[#0f766e]">
               <span>Refundable Security Deposit</span>
               <span className="font-mono font-semibold">
                 {totals.deposit_amount.toLocaleString()} {totals.currency}
@@ -439,134 +466,130 @@ export function DocumentViewerModal({
         </div>
 
         {/* Amount in Words */}
-        <p className="text-center text-xs font-bold text-[#082e49]">
+        <p className="text-center text-xs font-extrabold text-black">
           {totals.amount_in_words}
         </p>
 
-        {/* Return Date Yellow Callout */}
+        {/* Return Date / Next Pay Yellow Callout */}
         <div className="flex flex-wrap items-center gap-4 text-xs">
-          <span className="bg-amber-200/80 px-2.5 py-1 font-semibold text-[#082e49]">
-            Return Date
+          <span className="bg-amber-200/80 px-2.5 py-0.5 font-medium text-neutral-900">
+            Return Date/ Next Pay
           </span>
-          <span className="font-bold text-[#082e49]">
+          <span className="font-extrabold text-black">
             {order.return_due_date_formatted ?? order.expected_return_date}
           </span>
         </div>
 
-        {/* NOTE 1..4 & Red Replacement Table */}
-        <div className="space-y-1.5 text-xs border-t border-[#cbe2ee] pt-3">
-          <p className="font-bold underline">NOTE:</p>
+        {/* NOTE 1..4 & 2-Column Red Replacement List */}
+        <div className="space-y-1.5 text-xs pt-1">
+          <p className="font-extrabold text-black">NOTE:</p>
           <ol className="space-y-1.5 pl-4 list-decimal">
             <li>
               {terms.payment_accounts.length > 0 ? (
-                <span>
-                  Payment Mode:{' '}
-                  {terms.payment_accounts
-                    .map(
-                      (acc) =>
-                        `${acc.channel} on ${acc.account_number} (${acc.account_name})`
-                    )
-                    .join(' · ')}
-                  .
-                </span>
+                <div className="space-y-0.5">
+                  <p>
+                    Payment Mode, to{' '}
+                    <span className="font-bold uppercase">
+                      {terms.payment_accounts[0].channel}
+                    </span>{' '}
+                    on Number{' '}
+                    <span className="font-bold font-mono">
+                      {terms.payment_accounts[0].account_number}
+                    </span>
+                    , Names:{' '}
+                    <span className="font-bold uppercase">
+                      {terms.payment_accounts[0].account_name}
+                    </span>
+                  </p>
+                  {terms.payment_accounts.slice(1).map((acc, idx) => (
+                    <p key={acc.id || idx} className="pl-3">
+                      Account:{' '}
+                      <span className="font-bold font-mono">{acc.account_number}</span>
+                      &nbsp;&nbsp;{acc.account_name}&nbsp;&nbsp;
+                      <span className="font-bold uppercase">{acc.channel}</span>
+                    </p>
+                  ))}
+                </div>
               ) : (
                 <span>Payment Terms: Net {terms.payment_terms_days} days.</span>
               )}
             </li>
-            <li>{terms.clauses.transport_clause}</li>
-            <li>{terms.clauses.extension_clause}</li>
-            <li className="font-semibold text-rose-700">{terms.clauses.loss_clause}</li>
+            <li className="font-semibold">{terms.clauses.transport_clause}</li>
+            <li className="font-semibold">{terms.clauses.extension_clause}</li>
+            <li className="font-bold text-rose-600">{terms.clauses.loss_clause}</li>
           </ol>
 
           {replacement_items.length > 0 && (
-            <div className="mt-2 max-w-md border border-rose-300 rounded overflow-hidden">
-              <table className="w-full text-left text-xs text-rose-700">
-                <tbody className="divide-y divide-rose-200">
-                  {replacement_items.map((rep) => (
-                    <tr key={rep.material_id}>
-                      <td className="px-3 py-1 font-medium">{rep.name}</td>
-                      <td className="px-3 py-1 text-right font-mono font-bold">
-                        {rep.replacement_value.toLocaleString()} {totals.currency}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="mt-2 pl-4 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-1 text-xs text-rose-600">
+              {replacement_items.map((rep) => (
+                <div key={rep.material_id} className="flex items-center justify-between gap-4">
+                  <span className="font-bold">{rep.name}</span>
+                  <span className="font-mono font-bold whitespace-nowrap">
+                    {rep.replacement_value.toLocaleString()} {totals.currency}
+                  </span>
+                </div>
+              ))}
             </div>
           )}
 
           {terms.footer_notes && (
-            <p className="text-[11px] text-[#557a90] pt-1">{terms.footer_notes}</p>
+            <p className="text-[11px] text-neutral-600 pt-1">{terms.footer_notes}</p>
           )}
         </div>
 
-        {/* Bilingual Owner / Tenant Sign-Off with Auto Stamp & Signatures */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t-2 border-[#082e49] text-xs">
-          <div className="space-y-1.5">
-            <p className="font-bold uppercase text-[#082e49]">
-              Scaffolds Owner / NYIRI IBIKWA UKODESHEJE
-            </p>
-            <p className="font-semibold">{company.company_name}</p>
+        {/* Bilingual Owner / Tenant Sign-Off with Auto Stamp & Signature */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 text-xs">
+          <div className="space-y-1 relative">
+            <p className="text-neutral-900">Scaffolds Owner / NYIRI IBIKWA UKODESHEJE</p>
+            <p className="font-medium text-neutral-900">{company.company_name}</p>
             {company.authorized_signatory_name && (
-              <p className="font-medium uppercase">{company.authorized_signatory_name}</p>
+              <p className="uppercase text-neutral-900">{company.authorized_signatory_name}</p>
             )}
             {(company.authorized_signatory_phone || company.phone) && (
-              <p className="font-mono font-semibold">
+              <p className="font-mono font-extrabold text-black">
                 {company.authorized_signatory_phone || company.phone}
               </p>
             )}
 
-            <div className="pt-2 min-h-[74px] flex items-center gap-3 relative">
-              {company.signature_url && (
-                <Image
-                  src={company.signature_url}
-                  alt="Owner Signature"
-                  width={130}
-                  height={64}
-                  unoptimized
-                  className="max-h-16 w-auto object-contain"
-                />
-              )}
-              {company.stamp_url && (
-                <Image
-                  src={company.stamp_url}
-                  alt="Company Stamp"
-                  width={110}
-                  height={72}
-                  unoptimized
-                  className="max-h-18 w-auto object-contain opacity-90"
-                />
-              )}
-              {!company.signature_url && !company.stamp_url && (
-                <div className="w-52 border-b border-dashed border-[#9ec6dc] pt-8" />
-              )}
-            </div>
+            {(company.signature_url || company.stamp_url) && (
+              <div className="pt-1 flex items-center gap-2">
+                {company.signature_url && (
+                  <Image
+                    src={company.signature_url}
+                    alt="Owner Signature"
+                    width={140}
+                    height={68}
+                    unoptimized
+                    className="max-h-16 w-auto object-contain"
+                  />
+                )}
+                {company.stamp_url && (
+                  <Image
+                    src={company.stamp_url}
+                    alt="Company Stamp"
+                    width={160}
+                    height={90}
+                    unoptimized
+                    className="max-h-24 w-auto object-contain opacity-95"
+                  />
+                )}
+              </div>
+            )}
           </div>
 
-          <div className="space-y-1.5">
-            <p className="font-bold uppercase text-[#082e49]">
-              Scaffolds Tenant / UKODESHEJWE
-            </p>
-            <p className="font-semibold uppercase">
+          <div className="space-y-1">
+            <p className="text-neutral-900">Scaffolds Tenant / UKODESHEJWE</p>
+            <p className="font-medium text-black">
               {customer.contact_person || customer.name}
             </p>
             {job_site && (
-              <p className="text-[#3d637a]">
-                Site: {job_site.site_name}
-              </p>
+              <p className="text-neutral-700 text-[11px]">{job_site.site_name}</p>
             )}
             {(job_site?.phone || customer.phone) && (
-              <p className="font-mono font-semibold">
-                Tel: {job_site?.phone || customer.phone}
+              <p className="font-mono font-extrabold text-black">
+                Tel:&nbsp;&nbsp;{job_site?.phone || customer.phone}
               </p>
             )}
-
-            <div className="pt-2 min-h-[74px] flex items-center">
-              <div className="w-56 space-y-1 pt-8">
-                <div className="border-b border-dashed border-[#9ec6dc]" />
-                <p className="text-[10px] text-[#557a90]">Tenant Signature &amp; Date</p>
-              </div>
-            </div>
           </div>
         </div>
       </div>
