@@ -261,7 +261,7 @@ class DocumentService
     }
 
     /**
-     * Build Delivery Note payload linked to a physical Dispatch.
+     * Build Delivery Note payload linked to a physical Dispatch (client-template logistics & balance sheet, price-free).
      *
      * @return array<string, mixed>
      */
@@ -273,28 +273,142 @@ class DocumentService
             'rentalOrder.customer:id,name,contact_person,phone,billing_address,tax_id',
             'rentalOrder.jobSite:id,site_name,address,site_contact,phone',
             'rentalOrder.parentOrder:id,order_number',
-            'rentalOrder.items.material:id,code,name,unit,category,specifications,replacement_value',
+            'rentalOrder.items.material:id,code,name,unit,category,specifications,photo_path',
+            'rentalOrder.items.allocations:id,rental_order_item_id,allocated_qty,dispatched_qty,returned_qty',
+            'rentalOrder.dispatches' => fn ($q) => $q->where('id', '<=', $dispatch->id)->with('items')->orderBy('id'),
             'dispatcher:id,name,email',
-            'items.material:id,code,name,specifications,unit,weight_kg,replacement_value',
+            'items.material:id,code,name,specifications,unit,weight_kg,photo_path',
             'items.location:id,code,name',
             'items.supplier:id,name',
         ]);
 
         $order = $dispatch->rentalOrder;
-        $agreement = $this->agreementPayload($order, $settings);
+        $dispatchCarbon = $dispatch->dispatch_date ? Carbon::parse($dispatch->dispatch_date) : now();
+
+        $thisDispatchByMaterial = [];
+        foreach ($dispatch->items as $di) {
+            $thisDispatchByMaterial[$di->material_id] = ($thisDispatchByMaterial[$di->material_id] ?? 0) + (int) $di->quantity;
+        }
+
+        $cumulativeDispatchedByMaterial = [];
+        foreach ($order->dispatches as $pastDispatch) {
+            foreach ($pastDispatch->items as $pdi) {
+                $cumulativeDispatchedByMaterial[$pdi->material_id] =
+                    ($cumulativeDispatchedByMaterial[$pdi->material_id] ?? 0) + (int) $pdi->quantity;
+            }
+        }
+
+        $materialRows = [];
+        foreach ($order->items as $orderItem) {
+            $mat = $orderItem->material;
+            if (! $mat) {
+                continue;
+            }
+
+            if (! isset($materialRows[$mat->id])) {
+                $materialRows[$mat->id] = [
+                    'material_id' => $mat->id,
+                    'code' => $mat->code,
+                    'name' => $mat->name,
+                    'specifications' => $mat->specifications,
+                    'unit' => $mat->unit,
+                    'photo_url' => $mat->photo_path ? url('storage/'.$mat->photo_path) : null,
+                    'ordered_qty' => 0,
+                    'returned_qty' => 0,
+                ];
+            }
+
+            $materialRows[$mat->id]['ordered_qty'] += (int) $orderItem->requested_qty;
+            $materialRows[$mat->id]['returned_qty'] += (int) $orderItem->allocations->sum('returned_qty');
+        }
+
+        foreach ($dispatch->items as $di) {
+            $mat = $di->material;
+            if ($mat && ! isset($materialRows[$mat->id])) {
+                $materialRows[$mat->id] = [
+                    'material_id' => $mat->id,
+                    'code' => $mat->code,
+                    'name' => $mat->name,
+                    'specifications' => $mat->specifications,
+                    'unit' => $mat->unit,
+                    'photo_url' => $mat->photo_path ? url('storage/'.$mat->photo_path) : null,
+                    'ordered_qty' => 0,
+                    'returned_qty' => 0,
+                ];
+            }
+        }
+
+        $deliveryRows = [];
+        $lineNo = 1;
+        foreach ($materialRows as $matId => $row) {
+            $orderedQty = (int) $row['ordered_qty'];
+            $dispatchedTotal = (int) ($cumulativeDispatchedByMaterial[$matId] ?? 0);
+            $thisTripQty = (int) ($thisDispatchByMaterial[$matId] ?? 0);
+            $returnedQty = (int) $row['returned_qty'];
+            $gatepassVariance = $dispatchedTotal - $orderedQty;
+            $remainingFinal = max(0, $dispatchedTotal - $returnedQty);
+
+            $status = $dispatchedTotal < $orderedQty
+                ? 'partial'
+                : ($dispatchedTotal > $orderedQty ? 'over' : 'complete');
+
+            $deliveryRows[] = [
+                'line_no' => $lineNo++,
+                'material_id' => $matId,
+                'code' => $row['code'],
+                'name' => $row['name'],
+                'specifications' => $row['specifications'],
+                'unit' => $row['unit'],
+                'photo_url' => $row['photo_url'],
+                'ordered_qty' => $orderedQty,
+                'this_dispatch_qty' => $thisTripQty,
+                'dispatched_cumulative_qty' => $dispatchedTotal,
+                'gatepass_variance_qty' => $gatepassVariance,
+                'total_owned_qty' => $dispatchedTotal,
+                'returned_qty' => $returnedQty,
+                'remaining_final_qty' => $remainingFinal,
+                'balance_status' => $status,
+            ];
+        }
+
+        $customerName = trim((string) $order->customer->name);
+        $nameParts = preg_split('/\s+/', $customerName) ?: [];
+        $shortCustomerName = strtoupper((string) ($nameParts[0] ?? $customerName));
+
+        $city = 'Kigali';
+        if (! empty($settings->address)) {
+            $cityPart = trim(explode(',', $settings->address)[0] ?? '');
+            if ($cityPart !== '') {
+                $city = $cityPart;
+            }
+        }
 
         return [
             'document_type' => 'delivery_note',
-            'title' => 'Scaffolds Rental Service Summary Agreements & Delivery Note',
+            'title' => 'DELIVERY NOTE',
+            'price_free' => true,
             'document_number' => $dispatch->delivery_note_number,
             'dispatch_number' => $dispatch->dispatch_number,
-            'dispatch_date' => $dispatch->dispatch_date?->format('Y-m-d'),
-            'issued_date_formatted' => ($dispatch->dispatch_date ?? now())->format('l, F j, Y'),
-            'show_prices_default' => true,
+            'dispatch_date' => $dispatchCarbon->format('Y-m-d'),
+            'dispatch_date_long' => $dispatchCarbon->format('l, j F Y'),
+            'dispatch_date_medium' => $dispatchCarbon->format('j F Y'),
+            'dispatch_short_tag' => strtoupper($dispatchCarbon->format('jS M')),
+            'city' => $city,
             'company' => $this->companyBlock($settings),
-            'order' => $agreement['order'],
+            'order' => [
+                'id' => $order->id,
+                'order_number' => $order->order_number,
+                'status' => $order->status->value,
+                'status_label' => $order->status->label(),
+                'start_date' => $order->start_date?->format('Y-m-d'),
+                'expected_return_date' => $order->expected_return_date?->format('Y-m-d'),
+                'return_due_date' => $order->return_due_date?->format('Y-m-d'),
+                'is_extension' => (bool) $order->is_extension,
+                'parent_order_number' => $order->parentOrder?->order_number,
+            ],
             'customer' => [
                 'name' => $order->customer->name,
+                'short_name' => $shortCustomerName,
                 'contact_person' => $order->customer->contact_person,
                 'phone' => $order->customer->phone,
                 'billing_address' => $order->customer->billing_address,
@@ -308,6 +422,7 @@ class DocumentService
             ] : null,
             'logistics' => [
                 'destination' => $dispatch->destination,
+                'project_plot_no' => $dispatch->project_plot_no ?: $order->jobSite?->site_name,
                 'driver_name' => $dispatch->driver_name,
                 'driver_phone' => $dispatch->driver_phone,
                 'vehicle_plate' => $dispatch->vehicle_plate,
@@ -316,12 +431,15 @@ class DocumentService
                 'dispatched_by' => $dispatch->dispatcher?->name,
                 'notes' => $dispatch->notes,
             ],
+            'delivery_rows' => $deliveryRows,
             'items' => $dispatch->items->map(fn ($di) => [
                 'id' => $di->id,
+                'material_id' => $di->material_id,
                 'code' => $di->material->code,
                 'name' => $di->material->name,
                 'specifications' => $di->material->specifications,
                 'unit' => $di->material->unit,
+                'photo_url' => $di->material->photo_path ? url('storage/'.$di->material->photo_path) : null,
                 'source_type' => $di->source_type->value,
                 'source_label' => $di->source_type->label(),
                 'origin' => $di->source_type === AllocationSourceType::Owned
@@ -330,11 +448,6 @@ class DocumentService
                 'quantity' => (int) $di->quantity,
                 'notes' => $di->notes,
             ])->values()->all(),
-            'agreement' => $agreement['breakdown'],
-            'order_items' => $agreement['items'],
-            'replacement_items' => $agreement['replacement_items'],
-            'totals' => $agreement['totals'],
-            'terms' => $agreement['terms'],
             'total_units' => (int) $dispatch->items->sum('quantity'),
             'footer_notes' => $settings->document_footer_notes,
         ];

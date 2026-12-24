@@ -309,40 +309,87 @@ class AgreementBrandingAndReplacementTest extends TestCase
         $this->assertStringNotContainsString('unit_rate', $rawPacklist);
         $this->assertStringNotContainsString('50000', $rawPacklist);
 
-        // Store dispatches and uploads receiver signature
+        // Store executes partial Batch 1 (8 of 13 Props) with Project & Plot No. and uploads receiver signature
+        $prop->update(['photo_path' => 'materials/prop-250.png']);
+
         Sanctum::actingAs($store);
 
-        $dispatchRes = $this->postJson("/api/v1/rental-orders/{$orderId}/dispatch", [
+        $dispatchRes1 = $this->postJson("/api/v1/rental-orders/{$orderId}/dispatch", [
             'dispatch_date' => '2026-03-15',
+            'project_plot_no' => 'Remera Plot 412',
             'driver_name' => 'Jean Mugabo',
             'driver_phone' => '0783460925',
             'vehicle_plate' => 'RA 345 K',
             'receiver_name' => 'MBABAZI VINCENT',
             'items' => [
-                ['order_allocation_id' => $allocPropId, 'quantity' => 13],
-                ['order_allocation_id' => $allocRingId, 'quantity' => 15],
+                ['order_allocation_id' => $allocPropId, 'quantity' => 8],
             ],
         ])->assertCreated();
 
-        $dispatchId = $dispatchRes->json('dispatch.id');
+        $dispatchId1 = $dispatchRes1->json('dispatch.id');
 
-        $sigRes = $this->post("/api/v1/dispatches/{$dispatchId}/receiver-signature", [
+        $sigRes = $this->post("/api/v1/dispatches/{$dispatchId1}/receiver-signature", [
             'signature' => UploadedFile::fake()->image('tenant-sig.png', 180, 90),
         ], ['Accept' => 'application/json'])->assertOk();
 
         $this->assertStringContainsString('/storage/dispatches/signatures/', (string) $sigRes->json('dispatch.receiver_signature_url'));
 
-        $dnRes = $this->getJson("/api/v1/dispatches/{$dispatchId}/delivery-note")
+        // Batch 2 completes remaining 5 Props and 15 Ringlock sets
+        $dispatchRes2 = $this->postJson("/api/v1/rental-orders/{$orderId}/dispatch", [
+            'dispatch_date' => '2026-03-16',
+            'project_plot_no' => 'Remera Plot 412',
+            'driver_name' => 'Jean Mugabo',
+            'vehicle_plate' => 'RA 345 K',
+            'items' => [
+                ['order_allocation_id' => $allocPropId, 'quantity' => 5],
+                ['order_allocation_id' => $allocRingId, 'quantity' => 15],
+            ],
+        ])->assertCreated();
+
+        $dispatchId2 = $dispatchRes2->json('dispatch.id');
+
+        // Historical DN-0001 reflects cumulative balance at Batch 1 (8 of 13 -> gatepass variance -5, partial, price-free)
+        $dn1Res = $this->getJson("/api/v1/dispatches/{$dispatchId1}/delivery-note")
             ->assertOk()
             ->assertJsonPath('document.document_number', 'DN-0001')
-            ->assertJsonPath('document.order.is_extension', true)
-            ->assertJsonPath('document.agreement.daily_rate_total', 130)
-            ->assertJsonPath('document.totals.amount_in_words', 'One thousand five hundred eighty Rwandan francs only')
-            ->assertJsonCount(2, 'document.terms.payment_accounts')
-            ->assertJsonCount(2, 'document.replacement_items');
+            ->assertJsonPath('document.price_free', true)
+            ->assertJsonPath('document.logistics.project_plot_no', 'Remera Plot 412')
+            ->assertJsonPath('document.delivery_rows.0.ordered_qty', 13)
+            ->assertJsonPath('document.delivery_rows.0.dispatched_cumulative_qty', 8)
+            ->assertJsonPath('document.delivery_rows.0.this_dispatch_qty', 8)
+            ->assertJsonPath('document.delivery_rows.0.gatepass_variance_qty', -5)
+            ->assertJsonPath('document.delivery_rows.0.total_owned_qty', 8)
+            ->assertJsonPath('document.delivery_rows.0.returned_qty', 0)
+            ->assertJsonPath('document.delivery_rows.0.remaining_final_qty', 8)
+            ->assertJsonPath('document.delivery_rows.0.balance_status', 'partial')
+            ->assertJsonPath('document.delivery_rows.1.dispatched_cumulative_qty', 0)
+            ->assertJsonPath('document.delivery_rows.1.this_dispatch_qty', 0)
+            ->assertJsonPath('document.delivery_rows.1.gatepass_variance_qty', -15);
 
-        $this->assertNotNull($dnRes->json('document.company.stamp_url'));
-        $this->assertNotNull($dnRes->json('document.company.signature_url'));
-        $this->assertNotNull($dnRes->json('document.logistics.receiver_signature_url'));
+        $this->assertNotNull($dn1Res->json('document.company.stamp_url'));
+        $this->assertNotNull($dn1Res->json('document.company.signature_url'));
+        $this->assertNotNull($dn1Res->json('document.logistics.receiver_signature_url'));
+        $this->assertStringContainsString('/storage/materials/prop-250.png', (string) $dn1Res->json('document.delivery_rows.0.photo_url'));
+
+        // Delivery Note must strictly remain price-free
+        $rawDn1 = $dn1Res->getContent();
+        $this->assertStringNotContainsString('amount_in_words', $rawDn1);
+        $this->assertStringNotContainsString('payment_accounts', $rawDn1);
+        $this->assertStringNotContainsString('replacement_value', $rawDn1);
+        $this->assertStringNotContainsString('1580', $rawDn1);
+        $this->assertStringNotContainsString('50000', $rawDn1);
+
+        // DN-0002 shows cumulative completion (13/13 Props -> complete, +5 this trip; 15/15 Ringlock -> complete)
+        $this->getJson("/api/v1/dispatches/{$dispatchId2}/delivery-note")
+            ->assertOk()
+            ->assertJsonPath('document.document_number', 'DN-0002')
+            ->assertJsonPath('document.delivery_rows.0.dispatched_cumulative_qty', 13)
+            ->assertJsonPath('document.delivery_rows.0.this_dispatch_qty', 5)
+            ->assertJsonPath('document.delivery_rows.0.gatepass_variance_qty', 0)
+            ->assertJsonPath('document.delivery_rows.0.balance_status', 'complete')
+            ->assertJsonPath('document.delivery_rows.1.dispatched_cumulative_qty', 15)
+            ->assertJsonPath('document.delivery_rows.1.this_dispatch_qty', 15)
+            ->assertJsonPath('document.delivery_rows.1.gatepass_variance_qty', 0)
+            ->assertJsonPath('document.delivery_rows.1.balance_status', 'complete');
     }
 }

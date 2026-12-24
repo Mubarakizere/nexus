@@ -76,6 +76,7 @@ class DispatchController extends Controller
         $validated = $request->validate([
             'dispatch_date' => ['required', 'date'],
             'destination' => ['nullable', 'string', 'max:255'],
+            'project_plot_no' => ['nullable', 'string', 'max:160'],
             'driver_name' => ['required', 'string', 'max:120'],
             'driver_phone' => ['nullable', 'string', 'max:40'],
             'vehicle_plate' => ['nullable', 'string', 'max:40'],

@@ -44,6 +44,9 @@ export function DispatchModal({
 
   const [dispatchDate, setDispatchDate] = useState(() => localToday());
   const [destination, setDestination] = useState(() => defaultDestination);
+  const [projectPlotNo, setProjectPlotNo] = useState(
+    () => order.job_site?.site_name ?? ''
+  );
   const [driverName, setDriverName] = useState('');
   const [driverPhone, setDriverPhone] = useState('');
   const [vehiclePlate, setVehiclePlate] = useState('');
@@ -106,6 +109,7 @@ export function DispatchModal({
           body: {
             dispatch_date: dispatchDate,
             destination,
+            project_plot_no: projectPlotNo || null,
             driver_name: driverName,
             driver_phone: driverPhone || null,
             vehicle_plate: vehiclePlate || null,
@@ -246,6 +250,19 @@ export function DispatchModal({
                 required
                 value={destination}
                 onChange={(e) => setDestination(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-[#bcd8e7] px-3 py-2 text-sm text-[#082e49]"
+              />
+            </div>
+
+            <div className="sm:col-span-2 lg:col-span-3">
+              <label className="block text-xs font-medium text-[#082e49]">
+                Project &amp; Plot No. (Optional)
+              </label>
+              <input
+                type="text"
+                value={projectPlotNo}
+                onChange={(e) => setProjectPlotNo(e.target.value)}
+                placeholder="e.g. Kigali Heights Annex · Plot 412"
                 className="mt-1 w-full rounded-lg border border-[#bcd8e7] px-3 py-2 text-sm text-[#082e49]"
               />
             </div>

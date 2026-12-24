@@ -14,6 +14,7 @@ class Dispatch extends Model
         'delivery_note_number',
         'dispatch_date',
         'destination',
+        'project_plot_no',
         'driver_name',
         'driver_phone',
         'vehicle_plate',

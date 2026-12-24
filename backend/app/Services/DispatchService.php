@@ -79,12 +79,18 @@ class DispatchService
                 prefix: $settings->delivery_note_prefix ?: 'DN-',
             );
 
+            $projectPlotNo = trim((string) ($data['project_plot_no'] ?? ''));
+            if ($projectPlotNo === '') {
+                $projectPlotNo = $order->jobSite?->site_name;
+            }
+
             $dispatch = Dispatch::query()->create([
                 'rental_order_id' => $order->id,
                 'dispatch_number' => $dispatchNumber,
                 'delivery_note_number' => $deliveryNoteNumber,
                 'dispatch_date' => $data['dispatch_date'],
                 'destination' => $destination,
+                'project_plot_no' => $projectPlotNo ?: null,
                 'driver_name' => trim($data['driver_name']),
                 'driver_phone' => ! empty($data['driver_phone']) ? trim($data['driver_phone']) : null,
                 'vehicle_plate' => ! empty($data['vehicle_plate']) ? strtoupper(trim($data['vehicle_plate'])) : null,

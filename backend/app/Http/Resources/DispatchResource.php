@@ -27,6 +27,7 @@ class DispatchResource extends JsonResource
             'delivery_note_number' => $this->delivery_note_number,
             'dispatch_date' => $this->dispatch_date?->format('Y-m-d'),
             'destination' => $this->destination,
+            'project_plot_no' => $this->project_plot_no,
             'driver_name' => $this->driver_name,
             'driver_phone' => $this->driver_phone,
             'vehicle_plate' => $this->vehicle_plate,

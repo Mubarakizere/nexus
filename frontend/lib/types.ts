@@ -608,6 +608,7 @@ export interface DispatchRecord {
   delivery_note_number: string;
   dispatch_date: string;
   destination: string;
+  project_plot_no?: string | null;
   driver_name: string;
   driver_phone: string | null;
   vehicle_plate: string | null;
@@ -791,18 +792,50 @@ export interface PacklistDocument {
   };
 }
 
+export interface DeliveryNoteRow {
+  line_no: number;
+  material_id: number;
+  code: string;
+  name: string;
+  specifications: string | null;
+  unit: string;
+  photo_url: string | null;
+  ordered_qty: number;
+  this_dispatch_qty: number;
+  dispatched_cumulative_qty: number;
+  gatepass_variance_qty: number;
+  total_owned_qty: number;
+  returned_qty: number;
+  remaining_final_qty: number;
+  balance_status: 'partial' | 'complete' | 'over';
+}
+
 export interface DeliveryNoteDocument {
   document_type: 'delivery_note';
   title: string;
+  price_free: true;
   document_number: string;
   dispatch_number: string;
   dispatch_date: string;
-  issued_date_formatted: string;
-  show_prices_default: boolean;
+  dispatch_date_long: string;
+  dispatch_date_medium: string;
+  dispatch_short_tag: string;
+  city: string;
   company: DocumentCompanyBlock;
-  order: DocumentOrderMeta;
+  order: {
+    id: number;
+    order_number: string;
+    status: string;
+    status_label: string;
+    start_date: string;
+    expected_return_date: string;
+    return_due_date?: string | null;
+    is_extension?: boolean;
+    parent_order_number?: string | null;
+  };
   customer: {
     name: string;
+    short_name: string;
     contact_person: string | null;
     phone: string | null;
     billing_address: string | null;
@@ -816,6 +849,7 @@ export interface DeliveryNoteDocument {
   } | null;
   logistics: {
     destination: string;
+    project_plot_no: string | null;
     driver_name: string;
     driver_phone: string | null;
     vehicle_plate: string | null;
@@ -824,38 +858,21 @@ export interface DeliveryNoteDocument {
     dispatched_by: string | null;
     notes: string | null;
   };
+  delivery_rows: DeliveryNoteRow[];
   items: Array<{
     id: number;
+    material_id: number;
     code: string;
     name: string;
     specifications: string | null;
     unit: string;
+    photo_url: string | null;
     source_type: AllocationSourceTypeValue;
     source_label: string;
     origin: string;
     quantity: number;
     notes: string | null;
   }>;
-  agreement: DocumentAgreementBreakdown;
-  order_items: DocumentAgreementItem[];
-  replacement_items: ReplacementItemRow[];
-  totals: {
-    currency: string;
-    subtotal: number;
-    delivery_charge: number;
-    discount_amount: number;
-    tax_rate: number;
-    tax_amount: number;
-    total_amount: number;
-    deposit_amount: number;
-    amount_in_words: string;
-  };
-  terms: {
-    payment_terms_days: number;
-    payment_accounts: PaymentAccountItem[];
-    clauses: AgreementClauses;
-    footer_notes: string | null;
-  };
   total_units: number;
   footer_notes: string | null;
 }
