@@ -1,16 +1,19 @@
 'use client';
 
 import Image from 'next/image';
-import { useState } from 'react';
+import { FormEvent, useState } from 'react';
+import { useAuth } from '@/components/auth-provider';
 import { useToast } from '@/components/toast-provider';
-import { ApiError, apiRequest } from '@/lib/api';
+import { API_BASE_URL, ApiError, apiRequest, getStoredToken } from '@/lib/api';
 import type {
   DeliveryNoteDocument,
   PacklistDocument,
   ProformaDocument,
+  WhatsappShareResponse,
 } from '@/lib/types';
 
 type ActiveDocument = ProformaDocument | PacklistDocument | DeliveryNoteDocument;
+type SharePanelMode = 'email' | 'whatsapp' | null;
 
 export function DocumentViewerModal({
   document: initialDoc,
@@ -23,9 +26,197 @@ export function DocumentViewerModal({
   onClose: () => void;
   onIssued?: (doc: ActiveDocument) => void;
 }) {
+  const { companySettings } = useAuth();
   const toast = useToast();
   const [doc, setDoc] = useState<ActiveDocument>(initialDoc);
   const [issuing, setIssuing] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+
+  const [sharePanel, setSharePanel] = useState<SharePanelMode>(null);
+  const [emailTo, setEmailTo] = useState('');
+  const [emailSubject, setEmailSubject] = useState('');
+  const [emailBody, setEmailBody] = useState('');
+  const [sendingEmail, setSendingEmail] = useState(false);
+
+  const [waPhone, setWaPhone] = useState('');
+  const [waMessage, setWaMessage] = useState('');
+  const [waIncludePdfLink, setWaIncludePdfLink] = useState(true);
+  const [waPrepared, setWaPrepared] = useState<WhatsappShareResponse | null>(null);
+  const [waBusy, setWaBusy] = useState(false);
+
+  const waMode = companySettings?.whatsapp_config?.mode ?? 'wa_link';
+  const canSendWaApi = waMode === 'cloud_api' || waMode === 'webhook';
+
+  const getApiDocBasePath = (targetDoc: ActiveDocument): string => {
+    if (targetDoc.document_type === 'proforma') {
+      return `/rental-orders/${targetDoc.order.id}/documents/proforma`;
+    }
+    if (targetDoc.document_type === 'packlist') {
+      return `/rental-orders/${targetDoc.order.id}/documents/packlist`;
+    }
+    return `/dispatches/${targetDoc.dispatch_id ?? targetDoc.order.id}/delivery-note`;
+  };
+
+  const handleDownloadPdf = async () => {
+    setDownloadingPdf(true);
+    try {
+      const token = getStoredToken();
+      const response = await fetch(`${API_BASE_URL}${getApiDocBasePath(doc)}/pdf`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!response.ok) {
+        throw new Error(`Download failed (${response.status}).`);
+      }
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const anchor = window.document.createElement('a');
+      anchor.href = url;
+      const safeNum =
+        doc.document_number !== 'PREVIEW'
+          ? doc.document_number
+          : `${doc.order.order_number}-${doc.document_type}`;
+      anchor.download = `${safeNum}.pdf`;
+      window.document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success(`Downloaded ${safeNum}.pdf`);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Unable to download PDF.');
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
+
+  const openEmailPanel = () => {
+    if (sharePanel === 'email') {
+      setSharePanel(null);
+      return;
+    }
+    setEmailTo(doc.customer.email ?? '');
+    setEmailSubject(
+      `${doc.title} (${doc.document_number}) — ${doc.company.company_name}`
+    );
+    setEmailBody('');
+    setSharePanel('email');
+  };
+
+  const handleSendEmail = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!emailTo.trim()) return;
+    setSendingEmail(true);
+    try {
+      const res = await apiRequest<{ message: string }>(
+        `${getApiDocBasePath(doc)}/email`,
+        {
+          method: 'POST',
+          body: {
+            recipient_email: emailTo.trim(),
+            subject: emailSubject.trim() || null,
+            message: emailBody.trim() || null,
+          },
+        }
+      );
+      toast.success(res.message);
+      setSharePanel(null);
+    } catch (err: unknown) {
+      toast.error(err instanceof ApiError ? err.message : 'Unable to send email.');
+    } finally {
+      setSendingEmail(false);
+    }
+  };
+
+  const prepareWhatsapp = async (
+    targetPhone: string,
+    includeLink: boolean,
+    customMsg = ''
+  ) => {
+    setWaBusy(true);
+    try {
+      const res = await apiRequest<WhatsappShareResponse>(
+        `${getApiDocBasePath(doc)}/whatsapp`,
+        {
+          method: 'POST',
+          body: {
+            phone: targetPhone || null,
+            message: customMsg || null,
+            include_pdf_link: includeLink,
+            send_via_api: false,
+          },
+        }
+      );
+      setWaPrepared(res);
+      setWaMessage(res.formatted_message);
+      if (res.normalized_phone && !targetPhone) {
+        setWaPhone(res.normalized_phone);
+      }
+      return res;
+    } catch (err: unknown) {
+      toast.error(
+        err instanceof ApiError ? err.message : 'Unable to prepare WhatsApp share.'
+      );
+      return null;
+    } finally {
+      setWaBusy(false);
+    }
+  };
+
+  const openWhatsappPanel = () => {
+    if (sharePanel === 'whatsapp') {
+      setSharePanel(null);
+      return;
+    }
+    const defaultPhone = doc.job_site?.phone || doc.customer.phone || '';
+    setWaPhone(defaultPhone);
+    setWaIncludePdfLink(true);
+    setSharePanel('whatsapp');
+    void prepareWhatsapp(defaultPhone, true, '');
+  };
+
+  const handleOpenWaChat = async () => {
+    const res = await prepareWhatsapp(waPhone, waIncludePdfLink, waMessage);
+    if (res?.whatsapp_url) {
+      window.open(res.whatsapp_url, '_blank', 'noopener,noreferrer');
+      toast.info('Opened WhatsApp share window.');
+    }
+  };
+
+  const handleSendWaApi = async () => {
+    setWaBusy(true);
+    try {
+      const res = await apiRequest<WhatsappShareResponse>(
+        `${getApiDocBasePath(doc)}/whatsapp`,
+        {
+          method: 'POST',
+          body: {
+            phone: waPhone || null,
+            message: waMessage || null,
+            include_pdf_link: waIncludePdfLink,
+            send_via_api: true,
+          },
+        }
+      );
+      setWaPrepared(res);
+      toast.success(res.message);
+      setSharePanel(null);
+    } catch (err: unknown) {
+      toast.error(
+        err instanceof ApiError ? err.message : 'WhatsApp API delivery failed.'
+      );
+    } finally {
+      setWaBusy(false);
+    }
+  };
+
+  const handleCopyWaMessage = async () => {
+    if (!waMessage.trim()) return;
+    try {
+      await navigator.clipboard.writeText(waMessage);
+      toast.success('WhatsApp message copied.');
+    } catch {
+      toast.error('Clipboard copy blocked by browser.');
+    }
+  };
 
   const handleIssueOfficial = async () => {
     if (doc.document_type === 'delivery_note') return;
@@ -942,10 +1133,40 @@ export function DocumentViewerModal({
               )}
             <button
               type="button"
+              disabled={downloadingPdf}
+              onClick={() => void handleDownloadPdf()}
+              className="rounded-lg border border-[#bcd8e7] bg-white px-3 py-1.5 text-xs font-semibold text-[#0a3654] hover:border-[#0d9488] disabled:opacity-50 cursor-pointer"
+            >
+              {downloadingPdf ? 'Generating PDF...' : 'Download PDF'}
+            </button>
+            <button
+              type="button"
+              onClick={openEmailPanel}
+              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                sharePanel === 'email'
+                  ? 'border-[#0a3654] bg-[#0a3654] text-white'
+                  : 'border-[#bcd8e7] bg-white text-[#0a3654] hover:border-[#0d9488]'
+              }`}
+            >
+              Send Email
+            </button>
+            <button
+              type="button"
+              onClick={openWhatsappPanel}
+              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                sharePanel === 'whatsapp'
+                  ? 'border-[#0f766e] bg-[#0f766e] text-white'
+                  : 'border-[#14b8a6]/50 bg-[#eefcf9] text-[#0f766e] hover:border-[#0d9488]'
+              }`}
+            >
+              WhatsApp
+            </button>
+            <button
+              type="button"
               onClick={() => window.print()}
               className="rounded-lg bg-[#0a3654] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0e4d73] cursor-pointer"
             >
-              Print / PDF
+              Print
             </button>
             <button
               type="button"
@@ -956,6 +1177,170 @@ export function DocumentViewerModal({
             </button>
           </div>
         </div>
+
+        {sharePanel === 'email' && (
+          <form
+            onSubmit={handleSendEmail}
+            className="border-b border-[#cbe2ee] bg-[#eef7fc] px-5 py-4 space-y-3 print:hidden"
+          >
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-semibold text-[#082e49]">
+                Email {doc.document_number} (PDF attached automatically)
+              </p>
+              <button
+                type="button"
+                onClick={() => setSharePanel(null)}
+                className="text-xs text-[#557a90] hover:text-[#082e49] cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-medium text-[#0a3654] mb-1">
+                  Recipient Email
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={emailTo}
+                  onChange={(e) => setEmailTo(e.target.value)}
+                  placeholder="client@company.com"
+                  className="w-full rounded-lg border border-[#bcd8e7] bg-white px-3 py-1.5 text-xs text-[#082e49]"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-[#0a3654] mb-1">
+                  Subject
+                </label>
+                <input
+                  type="text"
+                  value={emailSubject}
+                  onChange={(e) => setEmailSubject(e.target.value)}
+                  className="w-full rounded-lg border border-[#bcd8e7] bg-white px-3 py-1.5 text-xs text-[#082e49]"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-[#0a3654] mb-1">
+                Optional Custom Message (blank uses standard summary)
+              </label>
+              <textarea
+                rows={2}
+                value={emailBody}
+                onChange={(e) => setEmailBody(e.target.value)}
+                placeholder="Optional note for recipient..."
+                className="w-full rounded-lg border border-[#bcd8e7] bg-white px-3 py-1.5 text-xs text-[#082e49]"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setSharePanel(null)}
+                className="rounded-lg border border-[#bcd8e7] bg-white px-3 py-1.5 text-xs text-[#3d637a] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={sendingEmail}
+                className="rounded-lg bg-[#0a3654] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#0e4d73] disabled:opacity-50 cursor-pointer"
+              >
+                {sendingEmail ? 'Sending Email...' : 'Send Email with PDF'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {sharePanel === 'whatsapp' && (
+          <div className="border-b border-[#cbe2ee] bg-[#eefcf9] px-5 py-4 space-y-3 print:hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-[#082e49]">
+                Share {doc.document_number} via WhatsApp
+              </p>
+              <button
+                type="button"
+                onClick={() => setSharePanel(null)}
+                className="text-xs text-[#557a90] hover:text-[#082e49] cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3 items-end">
+              <div>
+                <label className="block text-[11px] font-medium text-[#0a3654] mb-1">
+                  Client / Receiver Phone Number
+                </label>
+                <input
+                  type="text"
+                  value={waPhone}
+                  onChange={(e) => setWaPhone(e.target.value)}
+                  placeholder="+250 788..."
+                  className="w-full rounded-lg border border-[#bcd8e7] bg-white px-3 py-1.5 font-mono text-xs text-[#082e49]"
+                />
+              </div>
+              <label className="flex items-center gap-2 text-xs text-[#082e49] pb-1.5">
+                <input
+                  type="checkbox"
+                  checked={waIncludePdfLink}
+                  onChange={(e) => {
+                    const next = e.target.checked;
+                    setWaIncludePdfLink(next);
+                    void prepareWhatsapp(waPhone, next, '');
+                  }}
+                  className="h-4 w-4 rounded border-[#bcd8e7] accent-[#0d9488]"
+                />
+                <span>Include 7-day signed PDF download link</span>
+              </label>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-medium text-[#0a3654] mb-1">
+                WhatsApp Message Preview
+              </label>
+              <textarea
+                rows={4}
+                value={waMessage}
+                onChange={(e) => setWaMessage(e.target.value)}
+                className="w-full rounded-lg border border-[#bcd8e7] bg-white px-3 py-1.5 font-mono text-xs text-[#082e49]"
+              />
+              {waPrepared?.pdf_url && (
+                <p className="mt-1 text-[11px] text-[#0f766e] truncate">
+                  Signed PDF Link ready: {waPrepared.pdf_url}
+                </p>
+              )}
+            </div>
+
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => void handleCopyWaMessage()}
+                className="rounded-lg border border-[#bcd8e7] bg-white px-3 py-1.5 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
+              >
+                Copy Text
+              </button>
+              <button
+                type="button"
+                disabled={waBusy}
+                onClick={() => void handleOpenWaChat()}
+                className="rounded-lg bg-[#14b8a6] px-4 py-1.5 text-xs font-semibold text-[#04282b] hover:bg-[#2dd4bf] disabled:opacity-50 cursor-pointer"
+              >
+                {waBusy ? 'Preparing...' : 'Open WhatsApp Chat'}
+              </button>
+              {canSendWaApi && (
+                <button
+                  type="button"
+                  disabled={waBusy}
+                  onClick={() => void handleSendWaApi()}
+                  className="rounded-lg bg-[#0a3654] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#0e4d73] disabled:opacity-50 cursor-pointer"
+                >
+                  {waBusy ? 'Sending...' : 'Send Automatically (API)'}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         <div className="flex-1 overflow-y-auto p-6 sm:p-8 print:overflow-visible print:p-0">
           {doc.document_type === 'packlist'

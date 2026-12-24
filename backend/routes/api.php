@@ -27,6 +27,12 @@ Route::prefix('v1')->group(function () {
 
     Route::post('/auth/login', [AuthController::class, 'login']);
 
+    Route::get('/shared-documents/{kind}/{recordId}/pdf', [OrderDocumentController::class, 'signedPdf'])
+        ->middleware('signed')
+        ->whereIn('kind', ['proforma', 'packlist', 'delivery-note'])
+        ->whereNumber('recordId')
+        ->name('api.documents.signed-pdf');
+
     Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::get('/auth/me', [AuthController::class, 'me']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
@@ -38,6 +44,7 @@ Route::prefix('v1')->group(function () {
 
         Route::middleware('role:admin')->group(function () {
             Route::put('/company-settings', [CompanySettingController::class, 'update']);
+            Route::post('/company-settings/test-email', [CompanySettingController::class, 'testEmail']);
             Route::post('/company-settings/media/{type}', [CompanySettingController::class, 'uploadMedia'])
                 ->whereIn('type', ['logo', 'stamp', 'signature']);
             Route::delete('/company-settings/media/{type}', [CompanySettingController::class, 'deleteMedia'])
@@ -101,18 +108,27 @@ Route::prefix('v1')->group(function () {
             Route::get('/rental-orders', [RentalOrderController::class, 'index']);
             Route::get('/rental-orders/{rentalOrder}', [RentalOrderController::class, 'show']);
             Route::get('/rental-orders/{rentalOrder}/documents/packlist', [OrderDocumentController::class, 'packlist']);
+            Route::get('/rental-orders/{rentalOrder}/documents/packlist/pdf', [OrderDocumentController::class, 'packlistPdf']);
             Route::get('/dispatches', [DispatchController::class, 'index']);
             Route::get('/dispatches/{dispatch}', [DispatchController::class, 'show']);
             Route::get('/dispatches/{dispatch}/delivery-note', [OrderDocumentController::class, 'deliveryNote']);
+            Route::get('/dispatches/{dispatch}/delivery-note/pdf', [OrderDocumentController::class, 'deliveryNotePdf']);
+            Route::post('/dispatches/{dispatch}/delivery-note/email', [OrderDocumentController::class, 'deliveryNoteEmail']);
+            Route::post('/dispatches/{dispatch}/delivery-note/whatsapp', [OrderDocumentController::class, 'deliveryNoteWhatsapp']);
         });
 
         Route::middleware('role:admin,manager,sales,finance')->group(function () {
             Route::get('/rental-orders/{rentalOrder}/documents/proforma', [OrderDocumentController::class, 'proforma']);
             Route::post('/rental-orders/{rentalOrder}/proforma', [OrderDocumentController::class, 'issueProforma']);
+            Route::get('/rental-orders/{rentalOrder}/documents/proforma/pdf', [OrderDocumentController::class, 'proformaPdf']);
+            Route::post('/rental-orders/{rentalOrder}/documents/proforma/email', [OrderDocumentController::class, 'proformaEmail']);
+            Route::post('/rental-orders/{rentalOrder}/documents/proforma/whatsapp', [OrderDocumentController::class, 'proformaWhatsapp']);
         });
 
         Route::middleware('role:admin,manager,sales,store')->group(function () {
             Route::post('/rental-orders/{rentalOrder}/packlist', [OrderDocumentController::class, 'issuePacklist']);
+            Route::post('/rental-orders/{rentalOrder}/documents/packlist/email', [OrderDocumentController::class, 'packlistEmail']);
+            Route::post('/rental-orders/{rentalOrder}/documents/packlist/whatsapp', [OrderDocumentController::class, 'packlistWhatsapp']);
         });
 
         Route::middleware('role:admin,manager,store')->group(function () {

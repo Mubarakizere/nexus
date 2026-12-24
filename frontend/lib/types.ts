@@ -35,6 +35,38 @@ export interface AgreementClauses {
   loss_clause: string;
 }
 
+export interface MailConfig {
+  mode: 'system_default' | 'smtp';
+  host: string | null;
+  port: number;
+  encryption: 'tls' | 'ssl' | 'none';
+  username: string | null;
+  from_address: string | null;
+  from_name: string | null;
+  has_password: boolean;
+}
+
+export interface WhatsappConfig {
+  mode: 'wa_link' | 'cloud_api' | 'webhook';
+  default_country_code: string;
+  business_phone: string | null;
+  message_template: string;
+  cloud_phone_number_id: string | null;
+  webhook_url: string | null;
+  has_api_token: boolean;
+}
+
+export interface WhatsappShareResponse {
+  message: string;
+  delivery_status: string;
+  mode: 'wa_link' | 'cloud_api' | 'webhook';
+  normalized_phone: string;
+  formatted_message: string;
+  whatsapp_url: string;
+  pdf_url: string | null;
+  filename: string;
+}
+
 export interface CompanySettings {
   id: number;
   company_name: string;
@@ -60,6 +92,8 @@ export interface CompanySettings {
   default_payment_terms_days: number;
   payment_accounts?: PaymentAccountItem[] | null;
   agreement_clauses?: AgreementClauses | null;
+  mail_config?: MailConfig | null;
+  whatsapp_config?: WhatsappConfig | null;
   document_footer_notes: string | null;
   logo_url?: string | null;
   stamp_url?: string | null;
@@ -758,6 +792,7 @@ export interface PacklistDocument {
     name: string;
     contact_person: string | null;
     phone: string | null;
+    email?: string | null;
   };
   job_site: {
     site_name: string;
@@ -818,6 +853,7 @@ export interface DeliveryNoteDocument {
   title: string;
   price_free: true;
   document_number: string;
+  dispatch_id?: number;
   dispatch_number: string;
   dispatch_date: string;
   dispatch_date_long: string;
@@ -841,6 +877,7 @@ export interface DeliveryNoteDocument {
     short_name: string;
     contact_person: string | null;
     phone: string | null;
+    email?: string | null;
     billing_address: string | null;
     tax_id: string | null;
   };

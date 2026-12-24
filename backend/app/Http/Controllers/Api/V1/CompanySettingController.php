@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\CompanySetting;
 use App\Services\AuditLogger;
+use App\Services\DocumentDeliveryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -68,8 +69,66 @@ class CompanySettingController extends Controller
             'agreement_clauses.transport_clause' => ['nullable', 'string', 'max:1000'],
             'agreement_clauses.extension_clause' => ['nullable', 'string', 'max:1000'],
             'agreement_clauses.loss_clause' => ['nullable', 'string', 'max:1000'],
+            'mail_config' => ['nullable', 'array'],
+            'mail_config.mode' => ['nullable', Rule::in(['system_default', 'smtp'])],
+            'mail_config.host' => ['nullable', 'string', 'max:255'],
+            'mail_config.port' => ['nullable', 'integer', 'min:1', 'max:65535'],
+            'mail_config.encryption' => ['nullable', Rule::in(['tls', 'ssl', 'none'])],
+            'mail_config.username' => ['nullable', 'string', 'max:255'],
+            'mail_config.password' => ['nullable', 'string', 'max:500'],
+            'mail_config.clear_password' => ['nullable', 'boolean'],
+            'mail_config.from_address' => ['nullable', 'email', 'max:255'],
+            'mail_config.from_name' => ['nullable', 'string', 'max:255'],
+            'whatsapp_config' => ['nullable', 'array'],
+            'whatsapp_config.mode' => ['nullable', Rule::in(['wa_link', 'cloud_api', 'webhook'])],
+            'whatsapp_config.default_country_code' => ['nullable', 'string', 'max:10'],
+            'whatsapp_config.business_phone' => ['nullable', 'string', 'max:40'],
+            'whatsapp_config.message_template' => ['nullable', 'string', 'max:2000'],
+            'whatsapp_config.cloud_phone_number_id' => ['nullable', 'string', 'max:100'],
+            'whatsapp_config.webhook_url' => ['nullable', 'url', 'max:500'],
+            'whatsapp_config.api_token' => ['nullable', 'string', 'max:1000'],
+            'whatsapp_config.clear_api_token' => ['nullable', 'boolean'],
             'document_footer_notes' => ['nullable', 'string', 'max:2000'],
         ]);
+
+        $mailInput = $validated['mail_config'] ?? null;
+        $whatsappInput = $validated['whatsapp_config'] ?? null;
+        unset($validated['mail_config'], $validated['whatsapp_config']);
+
+        if (is_array($mailInput)) {
+            $existingMail = is_array($settings->mail_settings) ? $settings->mail_settings : CompanySetting::defaultMailSettings();
+            $clearPwd = (bool) ($mailInput['clear_password'] ?? false);
+            $newPwd = trim((string) ($mailInput['password'] ?? ''));
+
+            $validated['mail_settings'] = [
+                'mode' => $mailInput['mode'] ?? ($existingMail['mode'] ?? 'system_default'),
+                'host' => array_key_exists('host', $mailInput) ? trim((string) $mailInput['host']) ?: null : ($existingMail['host'] ?? null),
+                'port' => isset($mailInput['port']) ? (int) $mailInput['port'] : (int) ($existingMail['port'] ?? 587),
+                'encryption' => $mailInput['encryption'] ?? ($existingMail['encryption'] ?? 'tls'),
+                'username' => array_key_exists('username', $mailInput) ? trim((string) $mailInput['username']) ?: null : ($existingMail['username'] ?? null),
+                'password' => $clearPwd ? null : ($newPwd !== '' ? $newPwd : ($existingMail['password'] ?? null)),
+                'from_address' => array_key_exists('from_address', $mailInput) ? trim((string) $mailInput['from_address']) ?: null : ($existingMail['from_address'] ?? null),
+                'from_name' => array_key_exists('from_name', $mailInput) ? trim((string) $mailInput['from_name']) ?: null : ($existingMail['from_name'] ?? null),
+            ];
+        }
+
+        if (is_array($whatsappInput)) {
+            $existingWa = is_array($settings->whatsapp_settings) ? $settings->whatsapp_settings : CompanySetting::defaultWhatsappSettings();
+            $clearToken = (bool) ($whatsappInput['clear_api_token'] ?? false);
+            $newToken = trim((string) ($whatsappInput['api_token'] ?? ''));
+
+            $validated['whatsapp_settings'] = [
+                'mode' => $whatsappInput['mode'] ?? ($existingWa['mode'] ?? 'wa_link'),
+                'default_country_code' => trim((string) ($whatsappInput['default_country_code'] ?? ($existingWa['default_country_code'] ?? '+250'))) ?: '+250',
+                'business_phone' => array_key_exists('business_phone', $whatsappInput) ? trim((string) $whatsappInput['business_phone']) ?: null : ($existingWa['business_phone'] ?? null),
+                'message_template' => array_key_exists('message_template', $whatsappInput)
+                    ? (trim((string) $whatsappInput['message_template']) ?: CompanySetting::defaultWhatsappSettings()['message_template'])
+                    : ($existingWa['message_template'] ?? CompanySetting::defaultWhatsappSettings()['message_template']),
+                'cloud_phone_number_id' => array_key_exists('cloud_phone_number_id', $whatsappInput) ? trim((string) $whatsappInput['cloud_phone_number_id']) ?: null : ($existingWa['cloud_phone_number_id'] ?? null),
+                'webhook_url' => array_key_exists('webhook_url', $whatsappInput) ? trim((string) $whatsappInput['webhook_url']) ?: null : ($existingWa['webhook_url'] ?? null),
+                'api_token' => $clearToken ? null : ($newToken !== '' ? $newToken : ($existingWa['api_token'] ?? null)),
+            ];
+        }
 
         $validated['currency'] = strtoupper(trim($validated['currency']));
 
@@ -94,13 +153,24 @@ class CompanySettingController extends Controller
             ];
         }
 
-        $oldValues = $settings->only(array_keys($validated));
+        $auditKeys = array_values(array_diff(array_keys($validated), ['mail_settings', 'whatsapp_settings']));
+        $oldValues = $settings->only($auditKeys);
+        $oldMailConfig = $settings->mail_config;
+        $oldWaConfig = $settings->whatsapp_config;
 
         $settings->fill($validated);
         $settings->updated_by = $request->user()->id;
         $settings->save();
 
-        $newValues = $settings->only(array_keys($validated));
+        $newValues = $settings->only($auditKeys);
+        if (array_key_exists('mail_settings', $validated)) {
+            $oldValues['mail_config'] = $oldMailConfig;
+            $newValues['mail_config'] = $settings->mail_config;
+        }
+        if (array_key_exists('whatsapp_settings', $validated)) {
+            $oldValues['whatsapp_config'] = $oldWaConfig;
+            $newValues['whatsapp_config'] = $settings->whatsapp_config;
+        }
 
         $this->auditLogger->log(
             action: 'company_settings.updated',
@@ -114,6 +184,19 @@ class CompanySettingController extends Controller
         return response()->json([
             'message' => 'Company settings updated.',
             'company_settings' => $settings->fresh()->load('updater:id,name,email'),
+        ]);
+    }
+
+    public function testEmail(Request $request, DocumentDeliveryService $delivery): JsonResponse
+    {
+        $validated = $request->validate([
+            'recipient_email' => ['required', 'email', 'max:255'],
+        ]);
+
+        $delivery->sendTestEmail($validated['recipient_email'], $request->user(), $request);
+
+        return response()->json([
+            'message' => sprintf('Test email sent to %s.', $validated['recipient_email']),
         ]);
     }
 

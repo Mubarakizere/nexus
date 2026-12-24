@@ -6,7 +6,13 @@ import { AppShell } from '@/components/app-shell';
 import { useAuth } from '@/components/auth-provider';
 import { useToast } from '@/components/toast-provider';
 import { ApiError, apiRequest } from '@/lib/api';
-import type { AgreementClauses, CompanySettings, PaymentAccountItem } from '@/lib/types';
+import type {
+  AgreementClauses,
+  CompanySettings,
+  MailConfig,
+  PaymentAccountItem,
+  WhatsappConfig,
+} from '@/lib/types';
 
 const DEFAULT_CLAUSES: AgreementClauses = {
   transport_clause:
@@ -15,6 +21,28 @@ const DEFAULT_CLAUSES: AgreementClauses = {
     'Extended time period will be billed additionally based on daily rates stated on this agreement.',
   loss_clause:
     'In case any item listed for rental is lost or unreturned, the tenant pays full replacement price as stated below.',
+};
+
+const DEFAULT_MAIL: MailConfig = {
+  mode: 'system_default',
+  host: '',
+  port: 587,
+  encryption: 'tls',
+  username: '',
+  from_address: '',
+  from_name: '',
+  has_password: false,
+};
+
+const DEFAULT_WHATSAPP: WhatsappConfig = {
+  mode: 'wa_link',
+  default_country_code: '+250',
+  business_phone: '',
+  message_template:
+    'Hello {customer_name},\n\nPlease find your {document_type} ({document_number}) for Order {order_number} from {company_name}.\n{summary}\n{pdf_line}\nThank you.',
+  cloud_phone_number_id: '',
+  webhook_url: '',
+  has_api_token: false,
 };
 
 type MediaKind = 'logo' | 'stamp' | 'signature';
@@ -27,6 +55,12 @@ export default function CompanySettingsPage() {
   const [form, setForm] = useState<CompanySettings | null>(companySettings);
   const [saving, setSaving] = useState(false);
   const [uploadingMedia, setUploadingMedia] = useState<MediaKind | null>(null);
+  const [smtpPassword, setSmtpPassword] = useState('');
+  const [clearSmtpPassword, setClearSmtpPassword] = useState(false);
+  const [waApiToken, setWaApiToken] = useState('');
+  const [clearWaApiToken, setClearWaApiToken] = useState(false);
+  const [testEmailTarget, setTestEmailTarget] = useState('');
+  const [sendingTestEmail, setSendingTestEmail] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -37,9 +71,58 @@ export default function CompanySettingsPage() {
       .then((res) => {
         setForm(res.company_settings);
         setCompanySettings(res.company_settings);
+        setTestEmailTarget((prev) => prev || res.company_settings.email || user.email);
       })
       .catch((err: Error) => setError(err.message));
   }, [user, setCompanySettings]);
+
+  const mailCfg: MailConfig = {
+    ...DEFAULT_MAIL,
+    ...(form?.mail_config ?? {}),
+  };
+
+  const waCfg: WhatsappConfig = {
+    ...DEFAULT_WHATSAPP,
+    ...(form?.whatsapp_config ?? {}),
+  };
+
+  const patchMailConfig = (patch: Partial<MailConfig>) => {
+    if (!form) return;
+    setForm({
+      ...form,
+      mail_config: { ...mailCfg, ...patch },
+    });
+  };
+
+  const patchWhatsappConfig = (patch: Partial<WhatsappConfig>) => {
+    if (!form) return;
+    setForm({
+      ...form,
+      whatsapp_config: { ...waCfg, ...patch },
+    });
+  };
+
+  const handleSendTestEmail = async () => {
+    if (!testEmailTarget.trim()) {
+      toast.error('Enter a recipient email to test.');
+      return;
+    }
+    setSendingTestEmail(true);
+    try {
+      const res = await apiRequest<{ message: string }>(
+        '/company-settings/test-email',
+        {
+          method: 'POST',
+          body: { recipient_email: testEmailTarget.trim() },
+        }
+      );
+      toast.success(res.message);
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : 'Unable to send test email.');
+    } finally {
+      setSendingTestEmail(false);
+    }
+  };
 
   const paymentAccounts: PaymentAccountItem[] = form?.payment_accounts ?? [];
   const clauses: AgreementClauses = {
@@ -175,12 +258,37 @@ export default function CompanySettingsPage() {
           default_payment_terms_days: Number(form.default_payment_terms_days),
           payment_accounts: cleanedAccounts,
           agreement_clauses: clauses,
+          mail_config: {
+            mode: mailCfg.mode,
+            host: mailCfg.host || null,
+            port: Number(mailCfg.port) || 587,
+            encryption: mailCfg.encryption,
+            username: mailCfg.username || null,
+            password: smtpPassword.trim() || undefined,
+            clear_password: clearSmtpPassword,
+            from_address: mailCfg.from_address || null,
+            from_name: mailCfg.from_name || null,
+          },
+          whatsapp_config: {
+            mode: waCfg.mode,
+            default_country_code: waCfg.default_country_code || '+250',
+            business_phone: waCfg.business_phone || null,
+            message_template: waCfg.message_template,
+            cloud_phone_number_id: waCfg.cloud_phone_number_id || null,
+            webhook_url: waCfg.webhook_url || null,
+            api_token: waApiToken.trim() || undefined,
+            clear_api_token: clearWaApiToken,
+          },
           document_footer_notes: form.document_footer_notes,
         },
       });
 
       setForm(response.company_settings);
       setCompanySettings(response.company_settings);
+      setSmtpPassword('');
+      setClearSmtpPassword(false);
+      setWaApiToken('');
+      setClearWaApiToken(false);
       setMessage('Company settings saved.');
       toast.success('Company settings updated.');
     } catch (err) {
@@ -750,6 +858,350 @@ export default function CompanySettingsPage() {
                 placeholder="Extra notes displayed on invoices or delivery notes..."
                 className={inputClass}
               />
+            </div>
+          </section>
+
+          <section className="rounded-xl border border-[#cbe2ee] bg-white p-6 space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold text-[#082e49]">
+                  Email Delivery Settings (SMTP)
+                </h2>
+                <p className="text-xs text-[#557a90]">
+                  Configure company SMTP credentials so staff can email PDF Agreements, Packlists, and Delivery Notes straight to clients.
+                </p>
+              </div>
+              {canEdit && (
+                <div className="flex items-center gap-2">
+                  <input
+                    type="email"
+                    value={testEmailTarget}
+                    onChange={(e) => setTestEmailTarget(e.target.value)}
+                    placeholder="Test recipient email..."
+                    className="w-48 rounded-lg border border-[#bcd8e7] bg-[#f7fbfe] px-2.5 py-1.5 text-xs text-[#082e49]"
+                  />
+                  <button
+                    type="button"
+                    disabled={sendingTestEmail}
+                    onClick={() => void handleSendTestEmail()}
+                    className="rounded-lg border border-[#bcd8e7] bg-[#eef7fc] px-3 py-1.5 text-xs font-semibold text-[#0a3654] hover:border-[#0d9488] cursor-pointer disabled:opacity-50"
+                  >
+                    {sendingTestEmail ? 'Sending...' : 'Send Test Email'}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="grid sm:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                  Email Sending Mode
+                </label>
+                <select
+                  disabled={!canEdit}
+                  value={mailCfg.mode}
+                  onChange={(e) =>
+                    patchMailConfig({ mode: e.target.value as MailConfig['mode'] })
+                  }
+                  className={inputClass}
+                >
+                  <option value="system_default">System Default (.env Mailer)</option>
+                  <option value="smtp">Custom Company SMTP</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                  From Email Address
+                </label>
+                <input
+                  type="email"
+                  disabled={!canEdit}
+                  value={mailCfg.from_address ?? ''}
+                  onChange={(e) => patchMailConfig({ from_address: e.target.value })}
+                  placeholder="billing@nexus.rw"
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                  From Display Name
+                </label>
+                <input
+                  type="text"
+                  disabled={!canEdit}
+                  value={mailCfg.from_name ?? ''}
+                  onChange={(e) => patchMailConfig({ from_name: e.target.value })}
+                  placeholder={form.company_name}
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            {mailCfg.mode === 'smtp' && (
+              <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 rounded-xl border border-[#e1f0f8] bg-[#f4fafe] p-4">
+                <div className="lg:col-span-2">
+                  <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                    SMTP Host
+                  </label>
+                  <input
+                    type="text"
+                    disabled={!canEdit}
+                    value={mailCfg.host ?? ''}
+                    onChange={(e) => patchMailConfig({ host: e.target.value })}
+                    placeholder="smtp.gmail.com"
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                    Port
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={65535}
+                    disabled={!canEdit}
+                    value={mailCfg.port}
+                    onChange={(e) =>
+                      patchMailConfig({ port: Number(e.target.value) || 587 })
+                    }
+                    className={`${inputClass} font-mono`}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                    Encryption
+                  </label>
+                  <select
+                    disabled={!canEdit}
+                    value={mailCfg.encryption}
+                    onChange={(e) =>
+                      patchMailConfig({
+                        encryption: e.target.value as MailConfig['encryption'],
+                      })
+                    }
+                    className={inputClass}
+                  >
+                    <option value="tls">STARTTLS (587)</option>
+                    <option value="ssl">SSL / SMTPS (465)</option>
+                    <option value="none">None</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                    SMTP Username
+                  </label>
+                  <input
+                    type="text"
+                    disabled={!canEdit}
+                    value={mailCfg.username ?? ''}
+                    onChange={(e) => patchMailConfig({ username: e.target.value })}
+                    placeholder="user@company.com"
+                    className={inputClass}
+                  />
+                </div>
+                <div className="sm:col-span-2 lg:col-span-5 flex flex-wrap items-end gap-3">
+                  <div className="flex-1 min-w-[220px]">
+                    <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                      SMTP Password / App Password{' '}
+                      {mailCfg.has_password && !clearSmtpPassword && (
+                        <span className="ml-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
+                          Saved
+                        </span>
+                      )}
+                    </label>
+                    <input
+                      type="password"
+                      disabled={!canEdit}
+                      value={smtpPassword}
+                      onChange={(e) => {
+                        setSmtpPassword(e.target.value);
+                        setClearSmtpPassword(false);
+                      }}
+                      placeholder={
+                        mailCfg.has_password
+                          ? 'Leave blank to keep existing password'
+                          : 'Enter SMTP password or app password'
+                      }
+                      className={inputClass}
+                    />
+                  </div>
+                  {canEdit && mailCfg.has_password && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSmtpPassword('');
+                        setClearSmtpPassword((v) => !v);
+                      }}
+                      className={`rounded-lg border px-3 py-2 text-xs font-medium cursor-pointer ${
+                        clearSmtpPassword
+                          ? 'border-rose-400 bg-rose-50 text-rose-800'
+                          : 'border-rose-200 bg-white text-rose-700'
+                      }`}
+                    >
+                      {clearSmtpPassword ? 'Will Clear Password on Save' : 'Clear Password'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </section>
+
+          <section className="rounded-xl border border-[#cbe2ee] bg-white p-6 space-y-4">
+            <div>
+              <h2 className="text-base font-semibold text-[#082e49]">
+                WhatsApp Document Sharing Settings
+              </h2>
+              <p className="text-xs text-[#557a90]">
+                Choose instant WhatsApp Web links or connect Meta Cloud API / custom webhook for direct automated sends.
+              </p>
+            </div>
+
+            <div className="grid sm:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                  WhatsApp Mode
+                </label>
+                <select
+                  disabled={!canEdit}
+                  value={waCfg.mode}
+                  onChange={(e) =>
+                    patchWhatsappConfig({ mode: e.target.value as WhatsappConfig['mode'] })
+                  }
+                  className={inputClass}
+                >
+                  <option value="wa_link">WhatsApp App / Web Link (Free)</option>
+                  <option value="cloud_api">Meta WhatsApp Business Cloud API</option>
+                  <option value="webhook">Custom WhatsApp Gateway Webhook</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                  Default Country Code
+                </label>
+                <input
+                  type="text"
+                  disabled={!canEdit}
+                  value={waCfg.default_country_code}
+                  onChange={(e) =>
+                    patchWhatsappConfig({ default_country_code: e.target.value })
+                  }
+                  placeholder="+250"
+                  className={`${inputClass} font-mono`}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                  Business WhatsApp Phone
+                </label>
+                <input
+                  type="text"
+                  disabled={!canEdit}
+                  value={waCfg.business_phone ?? ''}
+                  onChange={(e) =>
+                    patchWhatsappConfig({ business_phone: e.target.value })
+                  }
+                  placeholder="+250 789 741 770"
+                  className={`${inputClass} font-mono`}
+                />
+              </div>
+            </div>
+
+            {(waCfg.mode === 'cloud_api' || waCfg.mode === 'webhook') && (
+              <div className="grid sm:grid-cols-2 gap-3 rounded-xl border border-[#e1f0f8] bg-[#f4fafe] p-4">
+                {waCfg.mode === 'cloud_api' ? (
+                  <div>
+                    <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                      Meta Phone Number ID
+                    </label>
+                    <input
+                      type="text"
+                      disabled={!canEdit}
+                      value={waCfg.cloud_phone_number_id ?? ''}
+                      onChange={(e) =>
+                        patchWhatsappConfig({ cloud_phone_number_id: e.target.value })
+                      }
+                      placeholder="e.g. 102938475612345"
+                      className={`${inputClass} font-mono`}
+                    />
+                  </div>
+                ) : (
+                  <div>
+                    <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                      Webhook Endpoint URL
+                    </label>
+                    <input
+                      type="url"
+                      disabled={!canEdit}
+                      value={waCfg.webhook_url ?? ''}
+                      onChange={(e) =>
+                        patchWhatsappConfig({ webhook_url: e.target.value })
+                      }
+                      placeholder="https://api.your-gateway.rw/whatsapp/send"
+                      className={inputClass}
+                    />
+                  </div>
+                )}
+                <div className="flex items-end gap-2">
+                  <div className="flex-1">
+                    <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                      API Access Token{' '}
+                      {waCfg.has_api_token && !clearWaApiToken && (
+                        <span className="ml-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
+                          Saved
+                        </span>
+                      )}
+                    </label>
+                    <input
+                      type="password"
+                      disabled={!canEdit}
+                      value={waApiToken}
+                      onChange={(e) => {
+                        setWaApiToken(e.target.value);
+                        setClearWaApiToken(false);
+                      }}
+                      placeholder={
+                        waCfg.has_api_token
+                          ? 'Leave blank to keep existing token'
+                          : 'Bearer token'
+                      }
+                      className={inputClass}
+                    />
+                  </div>
+                  {canEdit && waCfg.has_api_token && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWaApiToken('');
+                        setClearWaApiToken((v) => !v);
+                      }}
+                      className="rounded-lg border border-rose-200 bg-white px-2.5 py-2 text-xs text-rose-700 cursor-pointer"
+                    >
+                      {clearWaApiToken ? 'Clearing' : 'Clear'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                Default WhatsApp Message Template
+              </label>
+              <textarea
+                rows={4}
+                disabled={!canEdit}
+                value={waCfg.message_template}
+                onChange={(e) =>
+                  patchWhatsappConfig({ message_template: e.target.value })
+                }
+                className={`${inputClass} font-mono text-xs`}
+              />
+              <p className="mt-1 text-[11px] text-[#557a90]">
+                Tokens: <code>{'{customer_name}'}</code>, <code>{'{document_type}'}</code>,{' '}
+                <code>{'{document_number}'}</code>, <code>{'{order_number}'}</code>,{' '}
+                <code>{'{company_name}'}</code>, <code>{'{summary}'}</code>, <code>{'{pdf_line}'}</code>
+              </p>
             </div>
 
             {canEdit && (

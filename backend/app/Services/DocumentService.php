@@ -159,7 +159,7 @@ class DocumentService
     {
         $settings = CompanySetting::current();
         $order->load([
-            'customer:id,name,contact_person,phone,billing_address',
+            'customer:id,name,contact_person,phone,email,billing_address',
             'jobSite:id,site_name,address,site_contact,phone,delivery_notes',
             'items.material',
             'items.allocations.location:id,code,name',
@@ -246,6 +246,7 @@ class DocumentService
                 'name' => $order->customer->name,
                 'contact_person' => $order->customer->contact_person,
                 'phone' => $order->customer->phone,
+                'email' => $order->customer->email,
             ],
             'job_site' => $order->jobSite ? [
                 'site_name' => $order->jobSite->site_name,
@@ -273,7 +274,7 @@ class DocumentService
         $settings = CompanySetting::current();
 
         $dispatch->load([
-            'rentalOrder.customer:id,name,contact_person,phone,billing_address,tax_id',
+            'rentalOrder.customer:id,name,contact_person,phone,email,billing_address,tax_id',
             'rentalOrder.jobSite:id,site_name,address,site_contact,phone',
             'rentalOrder.parentOrder:id,order_number',
             'rentalOrder.items.material:id,code,name,unit,category,specifications,photo_path',
@@ -383,6 +384,7 @@ class DocumentService
             'title' => 'DELIVERY NOTE',
             'price_free' => true,
             'document_number' => $dispatch->delivery_note_number,
+            'dispatch_id' => $dispatch->id,
             'dispatch_number' => $dispatch->dispatch_number,
             'dispatch_date' => $dispatchCarbon->format('Y-m-d'),
             'dispatch_date_long' => $dispatchCarbon->format('l, j F Y'),
@@ -406,6 +408,7 @@ class DocumentService
                 'short_name' => $shortCustomerName,
                 'contact_person' => $order->customer->contact_person,
                 'phone' => $order->customer->phone,
+                'email' => $order->customer->email,
                 'billing_address' => $order->customer->billing_address,
                 'tax_id' => $order->customer->tax_id,
             ],
