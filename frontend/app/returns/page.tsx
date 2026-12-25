@@ -342,6 +342,11 @@ export default function ReturnsPage() {
                         Good: {ri.good_units ?? 0} · Damaged: {ri.damaged_units ?? 0} ·
                         Repair: {ri.under_repair_units ?? 0} · Lost: {ri.lost_units ?? 0}
                       </p>
+                      {(ri.total_repair_fee > 0 || ri.total_replacement_fee > 0) && (
+                        <p className="font-mono text-rose-700 font-semibold">
+                          Fees: {(ri.total_repair_fee + ri.total_replacement_fee).toLocaleString()}
+                        </p>
+                      )}
                       <div className="flex justify-end border-t border-[#e1f0f8] pt-2">
                         <button
                           type="button"
@@ -360,28 +365,31 @@ export default function ReturnsPage() {
                 <table className="w-full table-fixed text-left text-sm">
                   <thead className="border-b border-[#cbe2ee] bg-[#f4fafe] text-xs font-mono uppercase text-[#557a90]">
                     <tr>
-                      <th className="w-[18%] px-3 py-2.5">Return #</th>
-                      <th className="w-[24%] px-3 py-2.5">Order &amp; Customer</th>
-                      <th className="w-[28%] px-3 py-2.5">Condition Breakdown</th>
-                      <th className="w-[14%] px-3 py-2.5 text-right">Units</th>
-                      <th className="w-[16%] px-3 py-2.5 text-right">Action</th>
+                      <th className="w-[16%] px-3 py-2.5">Return #</th>
+                      <th className="w-[22%] px-3 py-2.5">Order &amp; Customer</th>
+                      <th className="w-[24%] px-3 py-2.5">Condition Breakdown</th>
+                      <th className="w-[10%] px-3 py-2.5 text-right">Units</th>
+                      <th className="w-[14%] px-3 py-2.5 text-right">Fees</th>
+                      <th className="w-[14%] px-3 py-2.5 text-right">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#e1f0f8]">
                     {loading ? (
                       <tr>
-                        <td colSpan={5} className="px-3 py-6 text-center text-[#557a90]">
+                        <td colSpan={6} className="px-3 py-6 text-center text-[#557a90]">
                           Loading inspections...
                         </td>
                       </tr>
                     ) : inspections.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="px-3 py-6 text-center text-[#557a90]">
+                        <td colSpan={6} className="px-3 py-6 text-center text-[#557a90]">
                           No return inspections recorded yet.
                         </td>
                       </tr>
                     ) : (
-                      inspections.map((ri) => (
+                      inspections.map((ri) => {
+                        const feeTotal = ri.total_repair_fee + ri.total_replacement_fee;
+                        return (
                         <tr key={ri.id} className="hover:bg-[#f4fafe]">
                           <td className="px-3 py-2.5">
                             <p className="font-mono font-semibold text-[#082e49]">
@@ -408,6 +416,9 @@ export default function ReturnsPage() {
                           <td className="px-3 py-2.5 text-right font-mono font-semibold text-[#082e49]">
                             {ri.total_returned_units}
                           </td>
+                          <td className="px-3 py-2.5 text-right font-mono text-xs font-semibold text-rose-700">
+                            {feeTotal > 0 ? feeTotal.toLocaleString() : '—'}
+                          </td>
                           <td className="px-3 py-2.5 text-right">
                             <button
                               type="button"
@@ -418,7 +429,8 @@ export default function ReturnsPage() {
                             </button>
                           </td>
                         </tr>
-                      ))
+                        );
+                      })
                     )}
                   </tbody>
                 </table>
@@ -520,9 +532,12 @@ export default function ReturnsPage() {
         <ReturnInspectionModal
           order={inspectingOrder}
           onClose={() => setInspectingOrder(null)}
-          onRecorded={() => {
+          onRecorded={(ri) => {
             setInspectingOrder(null);
+            setTab('inspections');
+            setPage(1);
             setReloadNonce((n) => n + 1);
+            void openClosingReport(ri.rental_order_id);
           }}
         />
       )}
