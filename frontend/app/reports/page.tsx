@@ -437,7 +437,7 @@ export default function ReportsPage() {
   return (
     <AppShell
       title="Management Reports"
-      subtitle="7 operational & financial reports with live filtering, print layout, and CSV export"
+      subtitle="Live operational reports, filters & CSV export"
       actions={
         canViewReports && (
           <div className="flex items-center gap-2">
@@ -499,37 +499,37 @@ export default function ReportsPage() {
           </div>
 
           {/* Interactive Filters Toolbar */}
-          <div className="rounded-xl border border-[#cbe2ee] bg-white p-3.5 flex flex-wrap items-end gap-3 print:hidden">
+          <div className="rounded-xl border border-[#cbe2ee] bg-white p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-3 items-end print:hidden">
             {activeKey !== 'stock-status' && (
               <>
-                <label className="block space-y-1 text-xs">
-                  <span className="text-[#557a90]">From Date</span>
+                <label className="flex flex-col gap-1.5 min-w-0">
+                  <span className="text-[11px] font-medium text-[#557a90]">From Date</span>
                   <input
                     type="date"
                     value={dateFrom}
                     onChange={(e) => setDateFrom(e.target.value)}
-                    className="rounded-lg border border-[#bcd8e7] px-2.5 py-1.5 text-xs text-[#082e49]"
+                    className="h-9 w-full min-w-0 rounded-lg border border-[#bcd8e7] bg-white px-2.5 text-xs text-[#082e49] focus:border-[#0d9488] focus:outline-none"
                   />
                 </label>
-                <label className="block space-y-1 text-xs">
-                  <span className="text-[#557a90]">To Date</span>
+                <label className="flex flex-col gap-1.5 min-w-0">
+                  <span className="text-[11px] font-medium text-[#557a90]">To Date</span>
                   <input
                     type="date"
                     value={dateTo}
                     onChange={(e) => setDateTo(e.target.value)}
-                    className="rounded-lg border border-[#bcd8e7] px-2.5 py-1.5 text-xs text-[#082e49]"
+                    className="h-9 w-full min-w-0 rounded-lg border border-[#bcd8e7] bg-white px-2.5 text-xs text-[#082e49] focus:border-[#0d9488] focus:outline-none"
                   />
                 </label>
               </>
             )}
 
             {activeKey !== 'stock-status' && (
-              <label className="block space-y-1 text-xs">
-                <span className="text-[#557a90]">Customer</span>
+              <label className="flex flex-col gap-1.5 min-w-0">
+                <span className="text-[11px] font-medium text-[#557a90]">Customer</span>
                 <select
                   value={customerId}
                   onChange={(e) => setCustomerId(e.target.value)}
-                  className="rounded-lg border border-[#bcd8e7] bg-white px-2.5 py-1.5 text-xs text-[#082e49] max-w-[180px]"
+                  className="h-9 w-full min-w-0 rounded-lg border border-[#bcd8e7] bg-white px-2.5 text-xs text-[#082e49] focus:border-[#0d9488] focus:outline-none"
                 >
                   <option value="">All Customers</option>
                   {customers.map((c) => (
@@ -542,12 +542,12 @@ export default function ReportsPage() {
             )}
 
             {activeKey === 'owned-vs-supplier' && (
-              <label className="block space-y-1 text-xs">
-                <span className="text-[#557a90]">Supplier</span>
+              <label className="flex flex-col gap-1.5 min-w-0">
+                <span className="text-[11px] font-medium text-[#557a90]">Supplier</span>
                 <select
                   value={supplierId}
                   onChange={(e) => setSupplierId(e.target.value)}
-                  className="rounded-lg border border-[#bcd8e7] bg-white px-2.5 py-1.5 text-xs text-[#082e49] max-w-[180px]"
+                  className="h-9 w-full min-w-0 rounded-lg border border-[#bcd8e7] bg-white px-2.5 text-xs text-[#082e49] focus:border-[#0d9488] focus:outline-none"
                 >
                   <option value="">All Suppliers</option>
                   {suppliers.map((s) => (
@@ -560,12 +560,12 @@ export default function ReportsPage() {
             )}
 
             {activeKey === 'stock-status' && (
-              <label className="block space-y-1 text-xs">
-                <span className="text-[#557a90]">Yard / Location</span>
+              <label className="flex flex-col gap-1.5 min-w-0">
+                <span className="text-[11px] font-medium text-[#557a90]">Yard / Location</span>
                 <select
                   value={locationId}
                   onChange={(e) => setLocationId(e.target.value)}
-                  className="rounded-lg border border-[#bcd8e7] bg-white px-2.5 py-1.5 text-xs text-[#082e49]"
+                  className="h-9 w-full min-w-0 rounded-lg border border-[#bcd8e7] bg-white px-2.5 text-xs text-[#082e49] focus:border-[#0d9488] focus:outline-none"
                 >
                   <option value="">All Locations</option>
                   {locations.map((loc) => (
@@ -578,12 +578,12 @@ export default function ReportsPage() {
             )}
 
             {activeKey === 'customer-returns' && (
-              <label className="block space-y-1 text-xs">
-                <span className="text-[#557a90]">Urgency</span>
+              <label className="flex flex-col gap-1.5 min-w-0">
+                <span className="text-[11px] font-medium text-[#557a90]">Urgency</span>
                 <select
                   value={urgency}
                   onChange={(e) => setUrgency(e.target.value)}
-                  className="rounded-lg border border-[#bcd8e7] bg-white px-2.5 py-1.5 text-xs text-[#082e49]"
+                  className="h-9 w-full min-w-0 rounded-lg border border-[#bcd8e7] bg-white px-2.5 text-xs text-[#082e49] focus:border-[#0d9488] focus:outline-none"
                 >
                   <option value="">All Due</option>
                   <option value="overdue">Overdue Only</option>
@@ -594,12 +594,12 @@ export default function ReportsPage() {
             )}
 
             {activeKey === 'rentals-revenue' && (
-              <label className="block space-y-1 text-xs">
-                <span className="text-[#557a90]">Group Period</span>
+              <label className="flex flex-col gap-1.5 min-w-0">
+                <span className="text-[11px] font-medium text-[#557a90]">Group Period</span>
                 <select
                   value={groupBy}
                   onChange={(e) => setGroupBy(e.target.value as 'month' | 'day')}
-                  className="rounded-lg border border-[#bcd8e7] bg-white px-2.5 py-1.5 text-xs text-[#082e49]"
+                  className="h-9 w-full min-w-0 rounded-lg border border-[#bcd8e7] bg-white px-2.5 text-xs text-[#082e49] focus:border-[#0d9488] focus:outline-none"
                 >
                   <option value="month">Monthly</option>
                   <option value="day">Daily</option>
@@ -608,25 +608,27 @@ export default function ReportsPage() {
             )}
 
             {activeKey !== 'rentals-revenue' && (
-              <label className="block space-y-1 text-xs flex-1 min-w-[160px]">
-                <span className="text-[#557a90]">Quick Search</span>
+              <label className="flex flex-col gap-1.5 min-w-0">
+                <span className="text-[11px] font-medium text-[#557a90]">Quick Search</span>
                 <input
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Order #, customer, code, invoice..."
-                  className="w-full rounded-lg border border-[#bcd8e7] px-2.5 py-1.5 text-xs text-[#082e49]"
+                  placeholder="Order #, customer, code..."
+                  className="h-9 w-full min-w-0 rounded-lg border border-[#bcd8e7] bg-white px-2.5 text-xs text-[#082e49] focus:border-[#0d9488] focus:outline-none"
                 />
               </label>
             )}
 
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="rounded-lg border border-[#bcd8e7] px-3 py-1.5 text-xs font-medium text-[#3d637a] hover:border-[#0d9488] cursor-pointer"
-            >
-              Reset
-            </button>
+            <div className="flex items-end">
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="h-9 w-full rounded-lg border border-[#bcd8e7] bg-[#f4fafe] px-3 text-xs font-semibold text-[#0a3654] hover:border-[#0d9488] hover:bg-white cursor-pointer transition-colors"
+              >
+                Reset Filters
+              </button>
+            </div>
           </div>
 
           {error && (
