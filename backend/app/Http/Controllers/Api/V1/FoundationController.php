@@ -20,6 +20,7 @@ use App\Models\RentalOrder;
 use App\Models\ReturnInspection;
 use App\Models\StockBalance;
 use App\Models\Supplier;
+use App\Models\SystemNotification;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -102,10 +103,29 @@ class FoundationController extends Controller
                         RentalOrderStatus::PartiallyReturned->value,
                     ])
                     ->count(),
+                'overdue_returns_count' => RentalOrder::query()
+                    ->whereIn('status', [
+                        RentalOrderStatus::Dispatched->value,
+                        RentalOrderStatus::PartiallyReturned->value,
+                    ])
+                    ->whereDate('expected_return_date', '<', today()->format('Y-m-d'))
+                    ->count(),
                 'invoices_count' => Invoice::query()->count(),
                 'unpaid_invoices_count' => Invoice::query()
                     ->where('balance_due', '>', 0)
                     ->where('status', '!=', InvoiceStatus::Paid->value)
+                    ->count(),
+                'overdue_invoices_count' => Invoice::query()
+                    ->where('balance_due', '>', 0)
+                    ->where(function ($q) {
+                        $todayStr = today()->format('Y-m-d');
+                        $q->where('status', InvoiceStatus::Overdue->value)
+                            ->orWhereDate('due_date', '<', $todayStr);
+                    })
+                    ->count(),
+                'unread_notifications_count' => SystemNotification::query()
+                    ->where('user_id', $request->user()->id)
+                    ->whereNull('read_at')
                     ->count(),
                 'outstanding_balance' => round((float) Invoice::query()->sum('balance_due'), 2),
                 'collected_revenue' => round((float) Invoice::query()->sum('paid_amount'), 2),

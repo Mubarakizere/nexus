@@ -41,6 +41,14 @@ export default function DashboardPage() {
       title="Dashboard"
       actions={
         <div className="flex items-center gap-2">
+          {hasPermission('view_management_control') && (
+            <Link
+              href="/control"
+              className="rounded-lg border border-[#cbe2ee] bg-white px-3 py-1.5 text-xs font-semibold text-[#0a3654] hover:border-[#0d9488] transition-colors"
+            >
+              Control Center
+            </Link>
+          )}
           <Link
             href="/inventory"
             className="rounded-lg bg-[#14b8a6] px-3 py-1.5 text-xs font-semibold text-[#04282b] hover:bg-[#2dd4bf] transition-colors"
@@ -70,62 +78,84 @@ export default function DashboardPage() {
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="rounded-xl border border-[#cbe2ee] bg-white p-5">
             <p className="text-xs font-mono uppercase tracking-wider text-[#557a90]">
-              Available Stock
+              Q1 · Available Stock
             </p>
             <p className="mt-2 text-2xl sm:text-3xl font-semibold tracking-tight text-[#082e49]">
               {overview ? overview.stats.total_available_units.toLocaleString() : '—'}
             </p>
             <p className="mt-1 text-xs text-[#557a90]">
               {overview
-                ? `${overview.stats.active_materials_count} items · ${overview.stats.locations_count} yards`
+                ? `${overview.stats.low_stock_materials_count} low stock · ${overview.stats.total_damaged_units} dmg/repair`
                 : 'Loading...'}
             </p>
           </div>
 
           <div className="rounded-xl border border-[#cbe2ee] bg-white p-5">
             <p className="text-xs font-mono uppercase tracking-wider text-[#557a90]">
-              Low Stock
+              Q2 · Active Rentals
             </p>
             <p className="mt-2 text-2xl sm:text-3xl font-semibold tracking-tight text-[#082e49]">
-              {overview ? overview.stats.low_stock_materials_count : '—'}
+              {overview ? overview.stats.active_orders_count : '—'}
             </p>
             <p className="mt-1 text-xs text-[#557a90]">
               {overview
-                ? `${overview.stats.total_damaged_units} damaged/repair`
+                ? `${overview.stats.mixed_orders_count} mixed · ${(overview.stats.total_out_units ?? 0).toLocaleString()} out on site`
                 : 'Loading...'}
             </p>
           </div>
 
           <div className="rounded-xl border border-[#cbe2ee] bg-white p-5">
             <p className="text-xs font-mono uppercase tracking-wider text-[#557a90]">
-              {hasPermission('manage_invoices') ? 'Outstanding Balance' : 'Currency'}
+              Q3 · Due Returns
             </p>
-            <p className="mt-2 text-2xl sm:text-3xl font-semibold tracking-tight text-[#082e49]">
-              {hasPermission('manage_invoices') && overview
-                ? `${(overview.stats.outstanding_balance ?? 0).toLocaleString()} ${activeSettings?.currency ?? 'RWF'}`
-                : activeSettings?.currency ?? 'RWF'}
+            <p
+              className={`mt-2 text-2xl sm:text-3xl font-semibold tracking-tight ${
+                (overview?.stats.overdue_returns_count ?? 0) > 0
+                  ? 'text-rose-700'
+                  : 'text-[#082e49]'
+              }`}
+            >
+              {overview ? (overview.stats.pending_returns_count ?? 0) : '—'}
             </p>
             <p className="mt-1 text-xs text-[#557a90]">
-              {hasPermission('manage_invoices') && overview
-                ? `${overview.stats.unpaid_invoices_count ?? 0} unpaid · ${(overview.stats.collected_revenue ?? 0).toLocaleString()} paid`
-                : `Tax ${activeSettings?.tax_rate ?? 0}% · ${activeSettings?.default_payment_terms_days ?? 14}d`}
+              {overview
+                ? `${overview.stats.overdue_returns_count ?? 0} overdue · ${overview.stats.unread_notifications_count ?? 0} unread alerts`
+                : 'Loading...'}
             </p>
           </div>
 
-          <div className="rounded-xl border border-[#cbe2ee] bg-white p-5">
-            <p className="text-xs font-mono uppercase tracking-wider text-[#557a90]">
-              Staff
-            </p>
-            <div className="mt-2 flex items-center justify-between gap-2">
-              <span className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#082e49]">
-                {overview ? overview.stats.active_users : '—'}
-              </span>
-              {user && <RoleBadge role={user.role} label={user.role_label} />}
+          {hasPermission('manage_invoices') ? (
+            <div className="rounded-xl border border-[#cbe2ee] bg-white p-5">
+              <p className="text-xs font-mono uppercase tracking-wider text-[#557a90]">
+                Q4 · Receivables
+              </p>
+              <p className="mt-2 text-xl sm:text-2xl font-semibold tracking-tight text-[#082e49]">
+                {overview
+                  ? `${(overview.stats.outstanding_balance ?? 0).toLocaleString()} ${activeSettings?.currency ?? 'RWF'}`
+                  : '—'}
+              </p>
+              <p className="mt-1 text-xs text-[#557a90]">
+                {overview
+                  ? `${overview.stats.overdue_invoices_count ?? 0} overdue INV- · ${(overview.stats.collected_revenue ?? 0).toLocaleString()} paid`
+                  : 'Loading...'}
+              </p>
             </div>
-            <p className="mt-1 text-xs text-[#557a90]">
-              {overview ? `${overview.stats.suppliers_count} active suppliers` : 'Loading...'}
-            </p>
-          </div>
+          ) : (
+            <div className="rounded-xl border border-[#cbe2ee] bg-white p-5">
+              <p className="text-xs font-mono uppercase tracking-wider text-[#557a90]">
+                Staff &amp; Rules
+              </p>
+              <div className="mt-2 flex items-center justify-between gap-2">
+                <span className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#082e49]">
+                  {overview ? overview.stats.active_users : '—'}
+                </span>
+                {user && <RoleBadge role={user.role} label={user.role_label} />}
+              </div>
+              <p className="mt-1 text-xs text-[#557a90]">
+                {overview ? `${overview.stats.suppliers_count} active suppliers` : 'Loading...'}
+              </p>
+            </div>
+          )}
         </section>
 
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -189,6 +219,14 @@ export default function DashboardPage() {
               >
                 Invoices &amp; Receipts →
               </Link>
+              {hasPermission('view_management_control') && (
+                <Link
+                  href="/control"
+                  className="rounded-lg border border-[#d6eaf5] bg-[#f4fafe] px-3.5 py-3 text-xs font-semibold text-[#082e49] hover:border-[#0d9488] transition-colors"
+                >
+                  Control Center →
+                </Link>
+              )}
               {hasPermission('manage_users') && (
                 <Link
                   href="/settings/users"

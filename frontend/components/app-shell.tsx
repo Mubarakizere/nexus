@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/components/auth-provider';
 import { SpotlightSearchModal } from '@/components/global-search';
+import { NotificationBell } from '@/components/notification-bell';
 import { useToast } from '@/components/toast-provider';
 
 interface NavItem {
@@ -80,7 +81,11 @@ const NAV_GROUPS: NavGroup[] = [
         href: '/invoices',
         anyPermissions: ['manage_orders', 'manage_invoices'],
       },
-      { label: 'Control', badge: 'Day 8' },
+      {
+        label: 'Control',
+        href: '/control',
+        permission: 'view_management_control',
+      },
       { label: 'Reports', badge: 'Day 9' },
     ],
   },
@@ -432,6 +437,8 @@ export function AppShell({
               </Link>
 
               {actions}
+
+              <NotificationBell />
 
               <div className="hidden sm:block h-5 w-px bg-[#cbe2ee]" />
 

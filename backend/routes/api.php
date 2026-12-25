@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\AvailabilityController;
 use App\Http\Controllers\Api\V1\CompanySettingController;
+use App\Http\Controllers\Api\V1\ControlCenterController;
 use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\DispatchController;
 use App\Http\Controllers\Api\V1\FoundationController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\Api\V1\JobSiteController;
 use App\Http\Controllers\Api\V1\LocationController;
 use App\Http\Controllers\Api\V1\MaterialCategoryController;
 use App\Http\Controllers\Api\V1\MaterialController;
+use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\OrderDocumentController;
 use App\Http\Controllers\Api\V1\PurchaseController;
 use App\Http\Controllers\Api\V1\RatePlanController;
@@ -44,6 +46,11 @@ Route::prefix('v1')->group(function () {
         Route::get('/search', SearchController::class);
         Route::get('/company-settings', [CompanySettingController::class, 'show']);
 
+        Route::get('/notifications/summary', [NotificationController::class, 'summary']);
+        Route::get('/notifications', [NotificationController::class, 'index']);
+        Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllRead']);
+        Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markRead']);
+
         Route::middleware('role:admin')->group(function () {
             Route::put('/company-settings', [CompanySettingController::class, 'update']);
             Route::post('/company-settings/test-email', [CompanySettingController::class, 'testEmail']);
@@ -59,6 +66,8 @@ Route::prefix('v1')->group(function () {
 
         Route::middleware('role:admin,manager')->group(function () {
             Route::get('/audit-logs', [AuditLogController::class, 'index']);
+            Route::post('/notifications/scan', [NotificationController::class, 'scan']);
+            Route::get('/control-center', [ControlCenterController::class, 'index']);
         });
 
         Route::middleware('role:admin,manager,store,sales')->group(function () {

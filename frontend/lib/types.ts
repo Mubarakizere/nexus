@@ -314,8 +314,11 @@ export interface FoundationOverview {
     dispatches_count?: number;
     return_inspections_count?: number;
     pending_returns_count?: number;
+    overdue_returns_count?: number;
     invoices_count?: number;
     unpaid_invoices_count?: number;
+    overdue_invoices_count?: number;
+    unread_notifications_count?: number;
     outstanding_balance?: number;
     collected_revenue?: number;
   };
@@ -1308,5 +1311,165 @@ export interface PaymentReceiptDocument {
     reference_no: string | null;
     notes: string | null;
     recorder_name: string | null;
+  };
+}
+
+export type NotificationCategoryValue =
+  | 'customer_return'
+  | 'supplier_return'
+  | 'invoice_due'
+  | 'low_stock'
+  | 'damage_loss';
+
+export type NotificationSeverityValue = 'info' | 'warning' | 'critical';
+
+export interface SystemNotificationItem {
+  id: number;
+  category: NotificationCategoryValue;
+  category_label: string;
+  severity: NotificationSeverityValue;
+  severity_label: string;
+  title: string;
+  message: string;
+  entity_type: string | null;
+  entity_id: number | null;
+  action_href: string | null;
+  is_read: boolean;
+  read_at: string | null;
+  metadata: Record<string, unknown>;
+  created_at: string | null;
+}
+
+export interface NotificationSummaryResponse {
+  unread_count: number;
+  critical_count: number;
+  items: SystemNotificationItem[];
+}
+
+export interface ControlCenterResponse {
+  window_days: number;
+  generated_at: string;
+  summary: {
+    available_units: number;
+    out_units: number;
+    low_stock_count: number;
+    damaged_repair_units: number;
+    lost_units: number;
+    active_orders_count: number;
+    mixed_orders_count: number;
+    draft_orders_count: number;
+    pending_proformas_count: number;
+    pending_packlists_count: number;
+    pending_dispatch_count: number;
+    overdue_customer_returns_count: number;
+    due_soon_customer_returns_count: number;
+    overdue_supplier_returns_count: number;
+    due_soon_supplier_returns_count: number;
+    unpaid_or_partial_invoices_count: number;
+    overdue_invoices_count: number;
+    outstanding_balance: number;
+    overdue_balance: number;
+    orders_needing_final_invoice_count: number;
+    damage_loss_inspections_count: number;
+  };
+  worklists: {
+    pending_documents_and_drafts: Array<{
+      id: number;
+      order_number: string;
+      customer_name: string;
+      customer_phone: string | null;
+      job_site_name: string | null;
+      status: RentalOrderStatusValue;
+      status_label: string;
+      start_date: string | null;
+      expected_return_date: string | null;
+      proforma_number: string | null;
+      packlist_number: string | null;
+      remaining_to_dispatch_qty: number;
+      total_amount: number;
+      currency: string;
+      is_mixed_source: boolean;
+      flags: string[];
+    }>;
+    customer_return_deadlines: Array<{
+      id: number;
+      order_number: string;
+      customer_name: string;
+      customer_phone: string | null;
+      job_site_name: string | null;
+      status_label: string;
+      expected_return_date: string;
+      days_delta: number;
+      urgency: 'overdue' | 'due_soon' | 'upcoming';
+      remaining_to_return_qty: number;
+      dispatched_total_qty: number;
+    }>;
+    supplier_return_deadlines: Array<{
+      allocation_id: number;
+      order_id: number;
+      order_number: string;
+      customer_name: string;
+      supplier_name: string;
+      supplier_phone: string | null;
+      material_name: string;
+      material_code: string;
+      unit: string;
+      remaining_supplier_return_qty: number;
+      delivery_mode_label: string;
+      supplier_return_due_date: string | null;
+      days_delta: number;
+      urgency: 'overdue' | 'due_soon' | 'upcoming';
+      supplier_total_cost: number;
+    }>;
+    receivables_and_invoices: Array<{
+      id: number;
+      rental_order_id: number;
+      invoice_number: string;
+      order_number: string;
+      customer_name: string;
+      customer_phone: string | null;
+      due_date: string | null;
+      status: InvoiceStatusValue;
+      status_label: string;
+      total_amount: number;
+      paid_amount: number;
+      balance_due: number;
+      currency: string;
+    }>;
+    orders_needing_final_invoice: Array<{
+      id: number;
+      order_number: string;
+      customer_name: string;
+      status: RentalOrderStatusValue;
+      status_label: string;
+      expected_return_date: string | null;
+      total_amount: number;
+      currency: string;
+    }>;
+    stock_and_damage_exceptions: Array<{
+      material_id: number;
+      code: string;
+      name: string;
+      unit: string;
+      available_qty: number;
+      low_stock_threshold: number;
+      damaged_qty: number;
+      under_repair_qty: number;
+      lost_qty: number;
+      is_low_stock: boolean;
+    }>;
+    damage_loss_inspections: Array<{
+      id: number;
+      rental_order_id: number;
+      return_number: string;
+      return_date: string | null;
+      order_number: string;
+      customer_name: string;
+      damaged_qty: number;
+      under_repair_qty: number;
+      lost_qty: number;
+      total_repair_fee: number;
+      total_replacement_fee: number;
+    }>;
   };
 }

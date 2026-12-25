@@ -227,6 +227,8 @@ class ReturnInspectionService
                 request: $request,
             );
 
+            app(NotificationService::class)->recordReturnDamageLossAlert($inspection);
+
             return $inspection;
         });
     }
