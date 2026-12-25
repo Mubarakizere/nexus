@@ -8,7 +8,9 @@ import { API_BASE_URL, ApiError, apiRequest, getStoredToken } from '@/lib/api';
 import type {
   ClosingReportDocument,
   DeliveryNoteDocument,
+  FinalInvoiceDocument,
   PacklistDocument,
+  PaymentReceiptDocument,
   ProformaDocument,
   WhatsappShareResponse,
 } from '@/lib/types';
@@ -17,7 +19,9 @@ type ActiveDocument =
   | ProformaDocument
   | PacklistDocument
   | DeliveryNoteDocument
-  | ClosingReportDocument;
+  | ClosingReportDocument
+  | FinalInvoiceDocument
+  | PaymentReceiptDocument;
 type SharePanelMode = 'email' | 'whatsapp' | null;
 
 export function DocumentViewerModal({
@@ -61,6 +65,12 @@ export function DocumentViewerModal({
     }
     if (targetDoc.document_type === 'closing_report') {
       return `/rental-orders/${targetDoc.order.id}/documents/closing-report`;
+    }
+    if (targetDoc.document_type === 'final_invoice') {
+      return `/invoices/${targetDoc.invoice_id}/document`;
+    }
+    if (targetDoc.document_type === 'payment_receipt') {
+      return `/payments/${targetDoc.payment_id}/receipt`;
     }
     return `/dispatches/${targetDoc.dispatch_id ?? targetDoc.order.id}/delivery-note`;
   };
@@ -174,7 +184,8 @@ export function DocumentViewerModal({
       setSharePanel(null);
       return;
     }
-    const defaultPhone = doc.job_site?.phone || doc.customer.phone || '';
+    const sitePhone = 'job_site' in doc ? doc.job_site?.phone : null;
+    const defaultPhone = sitePhone || doc.customer.phone || '';
     setWaPhone(defaultPhone);
     setWaIncludePdfLink(true);
     setSharePanel('whatsapp');
@@ -227,7 +238,14 @@ export function DocumentViewerModal({
   };
 
   const handleIssueOfficial = async () => {
-    if (doc.document_type === 'delivery_note' || doc.document_type === 'closing_report') return;
+    if (
+      doc.document_type === 'delivery_note' ||
+      doc.document_type === 'closing_report' ||
+      doc.document_type === 'final_invoice' ||
+      doc.document_type === 'payment_receipt'
+    ) {
+      return;
+    }
     setIssuing(true);
     try {
       const endpoint =
@@ -1321,6 +1339,412 @@ export function DocumentViewerModal({
     );
   };
 
+  const renderFinalInvoice = (inv: FinalInvoiceDocument) => {
+    const company = inv.company;
+    const statusClass =
+      inv.status === 'paid'
+        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+        : inv.status === 'overdue'
+          ? 'bg-rose-50 text-rose-700 border-rose-200'
+          : inv.status === 'partial'
+            ? 'bg-amber-50 text-amber-800 border-amber-200'
+            : 'bg-[#eef7fc] text-[#0a3654] border-[#cbe2ee]';
+
+    return (
+      <div className="space-y-5 text-[#082e49]">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-[#0a3654] pb-4">
+          <div className="flex items-start gap-3">
+            {company.logo_url && (
+              <Image
+                src={company.logo_url}
+                alt={company.company_name}
+                width={64}
+                height={56}
+                unoptimized
+                className="h-12 w-auto object-contain"
+              />
+            )}
+            <div>
+              <p className="text-lg font-bold tracking-tight">{company.company_name}</p>
+              <p className="text-xs text-[#557a90]">
+                {[company.address, company.phone, company.email].filter(Boolean).join(' · ')}
+              </p>
+              {company.tax_id && (
+                <p className="text-[11px] font-mono text-[#557a90]">TIN: {company.tax_id}</p>
+              )}
+            </div>
+          </div>
+          <div className="text-right space-y-1">
+            <p className="text-xs font-mono uppercase tracking-wider text-[#0d9488]">
+              Final Rental Invoice
+            </p>
+            <p className="text-lg font-mono font-bold text-[#0a3654]">{inv.document_number}</p>
+            <div className="flex items-center justify-end gap-2">
+              <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${statusClass}`}>
+                {inv.status_label}
+              </span>
+              <span className="text-xs text-[#557a90]">{inv.issue_date_medium}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid sm:grid-cols-2 gap-3 rounded-xl border border-[#cbe2ee] bg-[#f4fafe] p-3.5 text-xs">
+          <div className="space-y-0.5">
+            <p className="font-mono text-[10px] uppercase text-[#557a90]">Bill To Client</p>
+            <p className="font-semibold">{inv.customer.name}</p>
+            {inv.customer.contact_person && (
+              <p className="text-[#3d637a]">Attn: {inv.customer.contact_person}</p>
+            )}
+            {inv.customer.phone && <p className="text-[#3d637a]">Tel: {inv.customer.phone}</p>}
+            {inv.customer.billing_address && (
+              <p className="text-[#557a90]">{inv.customer.billing_address}</p>
+            )}
+          </div>
+          <div className="space-y-0.5">
+            <p className="font-mono text-[10px] uppercase text-[#557a90]">Order &amp; Settlement</p>
+            <p className="font-semibold">
+              Order: <span className="font-mono">{inv.order.order_number}</span>
+            </p>
+            {inv.job_site && (
+              <p className="text-[#3d637a]">Site: {inv.job_site.site_name}</p>
+            )}
+            <p className="text-[#3d637a]">
+              Period: {inv.order.start_date} → {inv.order.expected_return_date} (
+              {inv.order.duration_days}d)
+            </p>
+            {inv.due_date_formatted && (
+              <p className="text-[#3d637a]">Due Date: {inv.due_date_formatted}</p>
+            )}
+          </div>
+        </div>
+
+        <div className="overflow-x-auto rounded-xl border border-[#cbe2ee]">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-[#0a3654] text-white">
+              <tr>
+                <th className="px-3 py-2">#</th>
+                <th className="px-3 py-2">Charge Description</th>
+                <th className="px-3 py-2 text-right">Qty</th>
+                <th className="px-3 py-2 text-right">Unit Price</th>
+                <th className="px-3 py-2 text-right">Days</th>
+                <th className="px-3 py-2 text-right">Line Total ({inv.totals.currency})</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#e1f0f8]">
+              {inv.invoice_items.map((item, idx) => (
+                <tr key={item.id}>
+                  <td className="px-3 py-2 font-mono">{idx + 1}</td>
+                  <td className="px-3 py-2 font-medium">{item.description}</td>
+                  <td className="px-3 py-2 text-right font-mono">{item.quantity}</td>
+                  <td className="px-3 py-2 text-right font-mono">
+                    {item.unit_price.toLocaleString()}
+                  </td>
+                  <td className="px-3 py-2 text-right font-mono">{item.duration_days}</td>
+                  <td className="px-3 py-2 text-right font-mono font-semibold">
+                    {item.line_total.toLocaleString()}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="grid sm:grid-cols-2 gap-4 items-start">
+          <div className="space-y-2 rounded-xl border border-[#cbe2ee] bg-[#f4fafe] p-3.5 text-xs">
+            <p className="font-mono text-[10px] uppercase text-[#557a90]">
+              Total In Words &amp; Terms
+            </p>
+            <p className="font-medium capitalize text-[#082e49]">{inv.totals.amount_in_words}</p>
+            <p className="text-[11px] text-[#3d637a]">
+              Balance in words: <span className="capitalize">{inv.totals.balance_in_words}</span>
+            </p>
+            {inv.terms.payment_lines && inv.terms.payment_lines.length > 0 && (
+              <div className="border-t border-[#cbe2ee] pt-2 space-y-1 text-[11px] text-[#3d637a]">
+                <p className="font-semibold text-[#082e49]">Payment Accounts</p>
+                {inv.terms.payment_lines.map((line, i) => (
+                  <p key={i}>{line}</p>
+                ))}
+              </div>
+            )}
+            {inv.notes && (
+              <p className="border-t border-[#cbe2ee] pt-2 text-[11px] text-[#557a90]">
+                Note: {inv.notes}
+              </p>
+            )}
+          </div>
+
+          <div className="rounded-xl border border-[#cbe2ee] bg-white p-3.5 text-xs space-y-1.5">
+            <div className="flex justify-between">
+              <span className="text-[#557a90]">Rental Subtotal</span>
+              <span className="font-mono">{inv.totals.subtotal.toLocaleString()} {inv.totals.currency}</span>
+            </div>
+            {inv.totals.late_fee > 0 && (
+              <div className="flex justify-between">
+                <span className="text-[#557a90]">Late / Extension Fee</span>
+                <span className="font-mono">{inv.totals.late_fee.toLocaleString()} {inv.totals.currency}</span>
+              </div>
+            )}
+            {inv.totals.delivery_charge > 0 && (
+              <div className="flex justify-between">
+                <span className="text-[#557a90]">Delivery Charge</span>
+                <span className="font-mono">{inv.totals.delivery_charge.toLocaleString()} {inv.totals.currency}</span>
+              </div>
+            )}
+            {inv.totals.repair_fee > 0 && (
+              <div className="flex justify-between text-amber-800">
+                <span>Damage Repair Fee</span>
+                <span className="font-mono">{inv.totals.repair_fee.toLocaleString()} {inv.totals.currency}</span>
+              </div>
+            )}
+            {inv.totals.replacement_fee > 0 && (
+              <div className="flex justify-between text-rose-700">
+                <span>Lost Replacement Fee</span>
+                <span className="font-mono">{inv.totals.replacement_fee.toLocaleString()} {inv.totals.currency}</span>
+              </div>
+            )}
+            {inv.totals.discount_amount > 0 && (
+              <div className="flex justify-between text-emerald-700">
+                <span>Discount</span>
+                <span className="font-mono">-{inv.totals.discount_amount.toLocaleString()} {inv.totals.currency}</span>
+              </div>
+            )}
+            {inv.totals.tax_amount > 0 && (
+              <div className="flex justify-between">
+                <span className="text-[#557a90]">VAT / Tax ({inv.totals.tax_rate}%)</span>
+                <span className="font-mono">{inv.totals.tax_amount.toLocaleString()} {inv.totals.currency}</span>
+              </div>
+            )}
+            {inv.totals.deposit_applied > 0 && (
+              <div className="flex justify-between text-emerald-700">
+                <span>Less Security Deposit</span>
+                <span className="font-mono">-{inv.totals.deposit_applied.toLocaleString()} {inv.totals.currency}</span>
+              </div>
+            )}
+            <div className="border-t border-[#cbe2ee] pt-2 flex justify-between font-bold text-sm">
+              <span>Net Invoice Total</span>
+              <span className="font-mono">{inv.totals.total_amount.toLocaleString()} {inv.totals.currency}</span>
+            </div>
+            <div className="flex justify-between text-emerald-700">
+              <span>Total Paid</span>
+              <span className="font-mono">-{inv.totals.paid_amount.toLocaleString()} {inv.totals.currency}</span>
+            </div>
+            <div className="border-t-2 border-[#0a3654] pt-2 flex justify-between font-bold text-sm text-[#0a3654]">
+              <span>BALANCE DUE</span>
+              <span className="font-mono">{inv.totals.balance_due.toLocaleString()} {inv.totals.currency}</span>
+            </div>
+          </div>
+        </div>
+
+        {inv.payments.length > 0 && (
+          <div className="space-y-1.5">
+            <h4 className="font-mono text-[10px] uppercase tracking-wider text-[#557a90]">
+              Recorded Payments
+            </h4>
+            <div className="overflow-x-auto rounded-xl border border-[#cbe2ee]">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#eef7fc] text-[#082e49]">
+                  <tr>
+                    <th className="px-3 py-1.5">Receipt #</th>
+                    <th className="px-3 py-1.5">Date</th>
+                    <th className="px-3 py-1.5">Method</th>
+                    <th className="px-3 py-1.5">Reference</th>
+                    <th className="px-3 py-1.5 text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#e1f0f8]">
+                  {inv.payments.map((pay) => (
+                    <tr key={pay.id}>
+                      <td className="px-3 py-1.5 font-mono font-semibold text-[#0a3654]">
+                        {pay.receipt_number}
+                      </td>
+                      <td className="px-3 py-1.5 font-mono">{pay.payment_date ?? '—'}</td>
+                      <td className="px-3 py-1.5">{pay.payment_method_label}</td>
+                      <td className="px-3 py-1.5 font-mono">{pay.reference_no ?? '—'}</td>
+                      <td className="px-3 py-1.5 text-right font-mono font-semibold text-emerald-700">
+                        {pay.amount.toLocaleString()} {inv.totals.currency}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        <div className="grid sm:grid-cols-2 gap-6 pt-3 border-t border-[#cbe2ee] text-xs">
+          <div>
+            <p className="font-semibold">{company.company_name}</p>
+            <div className="mt-2 flex items-center gap-3 min-h-[56px]">
+              {company.signature_url && (
+                <Image
+                  src={company.signature_url}
+                  alt="Signature"
+                  width={120}
+                  height={56}
+                  unoptimized
+                  className="max-h-14 w-auto object-contain"
+                />
+              )}
+              {company.stamp_url && (
+                <Image
+                  src={company.stamp_url}
+                  alt="Stamp"
+                  width={110}
+                  height={64}
+                  unoptimized
+                  className="max-h-16 w-auto object-contain"
+                />
+              )}
+            </div>
+          </div>
+          <div>
+            <p className="font-semibold">Client Acknowledgment</p>
+            <div className="mt-8 w-56 border-b border-dashed border-[#9ec6dc]" />
+            <p className="mt-1 text-[10px] text-[#557a90]">Name, Signature &amp; Date</p>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const renderPaymentReceipt = (rec: PaymentReceiptDocument) => {
+    const company = rec.company;
+
+    return (
+      <div className="space-y-5 text-[#082e49]">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-[#0a3654] pb-4">
+          <div className="flex items-start gap-3">
+            {company.logo_url && (
+              <Image
+                src={company.logo_url}
+                alt={company.company_name}
+                width={64}
+                height={56}
+                unoptimized
+                className="h-12 w-auto object-contain"
+              />
+            )}
+            <div>
+              <p className="text-lg font-bold tracking-tight">{company.company_name}</p>
+              <p className="text-xs text-[#557a90]">
+                {[company.address, company.phone, company.email].filter(Boolean).join(' · ')}
+              </p>
+              {company.tax_id && (
+                <p className="text-[11px] font-mono text-[#557a90]">TIN: {company.tax_id}</p>
+              )}
+            </div>
+          </div>
+          <div className="text-right space-y-1">
+            <p className="text-xs font-mono uppercase tracking-wider text-[#0d9488]">
+              Official Payment Receipt
+            </p>
+            <p className="text-lg font-mono font-bold text-[#0a3654]">{rec.document_number}</p>
+            <p className="text-xs text-[#557a90]">
+              {rec.city}, {rec.payment_date_medium}
+            </p>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-[#14b8a6]/40 bg-[#f0fdfa] p-5 text-center space-y-1.5">
+          <p className="font-mono text-[10px] uppercase tracking-wider text-[#0f766e]">
+            Amount Received From {rec.customer.name}
+          </p>
+          <p className="font-mono text-2xl sm:text-3xl font-bold text-[#082e49]">
+            {rec.payment.amount.toLocaleString()} {rec.invoice.currency}
+          </p>
+          <p className="text-xs font-medium capitalize text-[#0f766e]">
+            {rec.payment.amount_in_words}
+          </p>
+        </div>
+
+        <div className="grid sm:grid-cols-2 gap-4 rounded-xl border border-[#cbe2ee] bg-[#f4fafe] p-4 text-xs">
+          <div className="space-y-1">
+            <p className="font-mono text-[10px] uppercase text-[#557a90]">Payment Channel</p>
+            <p>
+              Method: <strong>{rec.payment.payment_method_label}</strong>
+            </p>
+            {rec.payment.payment_account_label && (
+              <p>Account: {rec.payment.payment_account_label}</p>
+            )}
+            <p>
+              Reference: <span className="font-mono">{rec.payment.reference_no ?? '—'}</span>
+            </p>
+            {rec.payment.recorder_name && <p>Received By: {rec.payment.recorder_name}</p>}
+          </div>
+          <div className="space-y-1">
+            <p className="font-mono text-[10px] uppercase text-[#557a90]">Invoice Settlement Summary</p>
+            <p>
+              Invoice: <span className="font-mono font-semibold">{rec.invoice.invoice_number}</span>{' '}
+              ({rec.invoice.status_label})
+            </p>
+            <p>
+              Order: <span className="font-mono">{rec.invoice.order_number}</span>
+            </p>
+            <p>
+              Invoice Total:{' '}
+              <span className="font-mono">
+                {rec.invoice.total_amount.toLocaleString()} {rec.invoice.currency}
+              </span>
+            </p>
+            <p>
+              Cumulative Paid:{' '}
+              <span className="font-mono font-semibold text-emerald-700">
+                {rec.invoice.paid_amount.toLocaleString()} {rec.invoice.currency}
+              </span>
+            </p>
+            <p>
+              Remaining Balance:{' '}
+              <span className="font-mono font-bold text-[#0a3654]">
+                {rec.invoice.balance_due.toLocaleString()} {rec.invoice.currency}
+              </span>
+            </p>
+          </div>
+        </div>
+
+        {rec.payment.notes && (
+          <div className="rounded-xl border border-[#cbe2ee] bg-white px-4 py-2.5 text-xs text-[#3d637a]">
+            <strong>Notes:</strong> {rec.payment.notes}
+          </div>
+        )}
+
+        <div className="grid sm:grid-cols-2 gap-6 pt-3 border-t border-[#cbe2ee] text-xs">
+          <div>
+            <p className="font-semibold">{company.company_name}</p>
+            <div className="mt-2 flex items-center gap-3 min-h-[56px]">
+              {company.signature_url && (
+                <Image
+                  src={company.signature_url}
+                  alt="Signature"
+                  width={120}
+                  height={56}
+                  unoptimized
+                  className="max-h-14 w-auto object-contain"
+                />
+              )}
+              {company.stamp_url && (
+                <Image
+                  src={company.stamp_url}
+                  alt="Stamp"
+                  width={110}
+                  height={64}
+                  unoptimized
+                  className="max-h-16 w-auto object-contain"
+                />
+              )}
+            </div>
+          </div>
+          <div>
+            <p className="font-semibold">Payer / Client Confirmation</p>
+            <div className="mt-8 w-56 border-b border-dashed border-[#9ec6dc]" />
+            <p className="mt-1 text-[10px] text-[#557a90]">
+              {rec.customer.contact_person || rec.customer.name}
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div
       className="fixed inset-0 z-[60] flex items-center justify-center bg-[#041c2c]/70 p-2 sm:p-6 print:static print:inset-auto print:bg-white print:p-0 print:block"
@@ -1577,7 +2001,11 @@ export function DocumentViewerModal({
               ? renderDeliveryNote(doc)
               : doc.document_type === 'closing_report'
                 ? renderClosingReport(doc)
-                : renderClientAgreement(doc)}
+                : doc.document_type === 'final_invoice'
+                  ? renderFinalInvoice(doc)
+                  : doc.document_type === 'payment_receipt'
+                    ? renderPaymentReceipt(doc)
+                    : renderClientAgreement(doc)}
         </div>
       </div>
     </div>

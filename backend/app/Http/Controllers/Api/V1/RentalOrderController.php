@@ -27,6 +27,7 @@ class RentalOrderController extends Controller
                 'customer:id,name,contact_person,phone',
                 'jobSite:id,site_name,address,site_contact,phone',
                 'items.allocations',
+                'invoices:id,rental_order_id,invoice_number,status,total_amount,paid_amount,balance_due,currency,due_date',
             ])
             ->withCount('items')
             ->latest('id');
@@ -105,6 +106,7 @@ class RentalOrderController extends Controller
             'returnInspections.items.material:id,code,name,unit,replacement_value',
             'returnInspections.items.location:id,code,name',
             'returnInspections.items.supplier:id,name',
+            'invoices',
             'creator:id,name,email',
             'confirmer:id,name,email',
         ]);

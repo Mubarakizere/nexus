@@ -314,6 +314,10 @@ export interface FoundationOverview {
     dispatches_count?: number;
     return_inspections_count?: number;
     pending_returns_count?: number;
+    invoices_count?: number;
+    unpaid_invoices_count?: number;
+    outstanding_balance?: number;
+    collected_revenue?: number;
   };
   company_settings: CompanySettings;
   recent_activity: AuditLogEntry[];
@@ -333,6 +337,8 @@ export type GlobalSearchGroupKey =
   | 'proformas'
   | 'dispatches'
   | 'return_inspections'
+  | 'invoices'
+  | 'payments'
   | 'users'
   | 'audit_logs';
 
@@ -629,6 +635,17 @@ export interface RentalOrderSummary {
   items?: RentalOrderItemRow[];
   dispatches?: DispatchRecord[];
   return_inspections?: ReturnInspectionRecord[];
+  invoices?: Array<{
+    id: number;
+    invoice_number: string;
+    status: InvoiceStatusValue;
+    status_label: string;
+    total_amount: number;
+    paid_amount: number;
+    balance_due: number;
+    currency: string;
+    due_date: string | null;
+  }>;
 }
 
 export interface DispatchItemRecord {
@@ -1079,5 +1096,217 @@ export interface ClosingReportDocument {
     total_repair_fee: number;
     total_replacement_fee: number;
     currency: string;
+  };
+}
+
+export type InvoiceStatusValue = 'unpaid' | 'partial' | 'paid' | 'overdue';
+
+export type PaymentMethodValue =
+  | 'mobile_money'
+  | 'bank_transfer'
+  | 'cash'
+  | 'cheque';
+
+export interface InvoiceItemRow {
+  id: number;
+  rental_order_item_id: number | null;
+  material_id: number | null;
+  item_type: string;
+  description: string;
+  quantity: number;
+  unit_price: number;
+  duration_days: number;
+  line_total: number;
+  notes: string | null;
+}
+
+export interface PaymentRecord {
+  id: number;
+  receipt_number: string;
+  invoice_id: number;
+  invoice_number?: string | null;
+  order_number?: string | null;
+  currency?: string;
+  customer_id: number;
+  customer_name?: string | null;
+  payment_date: string;
+  amount: number;
+  payment_method: PaymentMethodValue;
+  payment_method_label: string;
+  payment_account_label: string | null;
+  reference_no: string | null;
+  notes: string | null;
+  recorder: { id: number; name: string; email: string } | null;
+  created_at: string | null;
+}
+
+export interface InvoiceSummary {
+  id: number;
+  invoice_number: string;
+  rental_order_id: number;
+  order_number?: string | null;
+  customer_id: number;
+  customer: {
+    id: number;
+    name: string;
+    contact_person: string | null;
+    phone: string | null;
+    email: string | null;
+  } | null;
+  issue_date: string;
+  due_date: string;
+  subtotal: number;
+  late_fee: number;
+  delivery_charge: number;
+  repair_fee: number;
+  replacement_fee: number;
+  discount_amount: number;
+  tax_rate: number;
+  tax_amount: number;
+  deposit_applied: number;
+  total_amount: number;
+  paid_amount: number;
+  balance_due: number;
+  currency: string;
+  status: InvoiceStatusValue;
+  status_label: string;
+  is_overdue: boolean;
+  notes: string | null;
+  issuer: { id: number; name: string; email: string } | null;
+  payments_count: number;
+  items?: InvoiceItemRow[];
+  payments?: PaymentRecord[];
+  created_at: string | null;
+}
+
+export interface InvoicePreview {
+  rental_order_id: number;
+  order_number: string;
+  existing_invoice_id: number | null;
+  existing_invoice_number: string | null;
+  issue_date: string;
+  due_date: string;
+  late_days: number;
+  daily_equivalent: number;
+  subtotal: number;
+  late_fee: number;
+  delivery_charge: number;
+  repair_fee: number;
+  replacement_fee: number;
+  discount_amount: number;
+  tax_rate: number;
+  tax_amount: number;
+  deposit_applied: number;
+  total_amount: number;
+  currency: string;
+}
+
+export interface FinalInvoiceDocument {
+  document_type: 'final_invoice';
+  title: string;
+  invoice_id: number;
+  document_number: string;
+  issue_date: string;
+  issue_date_medium: string;
+  due_date: string | null;
+  due_date_formatted: string | null;
+  status: InvoiceStatusValue;
+  status_label: string;
+  city: string;
+  company: DocumentCompanyBlock;
+  order: DocumentOrderMeta;
+  customer: {
+    name: string;
+    contact_person: string | null;
+    phone: string | null;
+    email: string | null;
+    billing_address: string | null;
+    tax_id: string | null;
+  };
+  job_site: {
+    site_name: string;
+    address: string | null;
+    site_contact: string | null;
+    phone: string | null;
+  } | null;
+  invoice_items: Array<{
+    id: number;
+    item_type: string;
+    description: string;
+    quantity: number;
+    unit_price: number;
+    duration_days: number;
+    line_total: number;
+  }>;
+  payments: Array<{
+    id: number;
+    receipt_number: string;
+    payment_date: string | null;
+    amount: number;
+    payment_method_label: string;
+    reference_no: string | null;
+  }>;
+  totals: {
+    currency: string;
+    subtotal: number;
+    late_fee: number;
+    delivery_charge: number;
+    repair_fee: number;
+    replacement_fee: number;
+    discount_amount: number;
+    tax_rate: number;
+    tax_amount: number;
+    deposit_applied: number;
+    total_amount: number;
+    paid_amount: number;
+    balance_due: number;
+    amount_in_words: string;
+    balance_in_words: string;
+  };
+  terms: {
+    payment_lines?: string[];
+    clauses?: string[];
+  };
+  notes: string | null;
+}
+
+export interface PaymentReceiptDocument {
+  document_type: 'payment_receipt';
+  title: string;
+  payment_id: number;
+  document_number: string;
+  payment_date: string;
+  payment_date_medium: string;
+  city: string;
+  company: DocumentCompanyBlock;
+  order: {
+    id: number;
+    order_number: string;
+  };
+  customer: {
+    name: string;
+    contact_person: string | null;
+    phone: string | null;
+    email: string | null;
+  };
+  invoice: {
+    id: number;
+    invoice_number: string;
+    order_number: string;
+    total_amount: number;
+    paid_amount: number;
+    balance_due: number;
+    currency: string;
+    status_label: string;
+  };
+  payment: {
+    amount: number;
+    amount_in_words: string;
+    payment_method: PaymentMethodValue;
+    payment_method_label: string;
+    payment_account_label: string | null;
+    reference_no: string | null;
+    notes: string | null;
+    recorder_name: string | null;
   };
 }

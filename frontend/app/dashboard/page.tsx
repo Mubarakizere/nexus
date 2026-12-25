@@ -98,13 +98,17 @@ export default function DashboardPage() {
 
           <div className="rounded-xl border border-[#cbe2ee] bg-white p-5">
             <p className="text-xs font-mono uppercase tracking-wider text-[#557a90]">
-              Currency
+              {hasPermission('manage_invoices') ? 'Outstanding Balance' : 'Currency'}
             </p>
             <p className="mt-2 text-2xl sm:text-3xl font-semibold tracking-tight text-[#082e49]">
-              {activeSettings?.currency ?? 'RWF'}
+              {hasPermission('manage_invoices') && overview
+                ? `${(overview.stats.outstanding_balance ?? 0).toLocaleString()} ${activeSettings?.currency ?? 'RWF'}`
+                : activeSettings?.currency ?? 'RWF'}
             </p>
             <p className="mt-1 text-xs text-[#557a90]">
-              Tax {activeSettings?.tax_rate ?? 0}% · {activeSettings?.default_payment_terms_days ?? 14}d
+              {hasPermission('manage_invoices') && overview
+                ? `${overview.stats.unpaid_invoices_count ?? 0} unpaid · ${(overview.stats.collected_revenue ?? 0).toLocaleString()} paid`
+                : `Tax ${activeSettings?.tax_rate ?? 0}% · ${activeSettings?.default_payment_terms_days ?? 14}d`}
             </p>
           </div>
 
@@ -183,7 +187,7 @@ export default function DashboardPage() {
                 href="/invoices"
                 className="rounded-lg border border-[#d6eaf5] bg-[#f4fafe] px-3.5 py-3 text-xs font-semibold text-[#082e49] hover:border-[#0d9488] transition-colors"
               >
-                Invoices &amp; PF- →
+                Invoices &amp; Receipts →
               </Link>
               {hasPermission('manage_users') && (
                 <Link

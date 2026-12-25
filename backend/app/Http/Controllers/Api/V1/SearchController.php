@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Customer;
 use App\Models\Dispatch;
+use App\Models\Invoice;
 use App\Models\JobSite;
 use App\Models\Location;
 use App\Models\Material;
 use App\Models\MaterialCategory;
+use App\Models\Payment;
 use App\Models\Purchase;
 use App\Models\RatePlan;
 use App\Models\RentalOrder;
@@ -382,6 +384,63 @@ class SearchController extends Controller
 
             if ($returns !== []) {
                 $groups[] = ['key' => 'return_inspections', 'label' => 'Return Inspections', 'items' => $returns];
+            }
+        }
+
+        if ($user->hasPermission('manage_invoices')) {
+            $invoices = Invoice::query()
+                ->with(['customer:id,name', 'rentalOrder:id,order_number'])
+                ->where(function ($q) use ($query) {
+                    $q->where('invoice_number', 'like', "%{$query}%")
+                        ->orWhere('notes', 'like', "%{$query}%")
+                        ->orWhereHas('customer', fn ($c) => $c->where('name', 'like', "%{$query}%"))
+                        ->orWhereHas('rentalOrder', fn ($ro) => $ro->where('order_number', 'like', "%{$query}%"));
+                })
+                ->latest('id')
+                ->limit(self::PER_GROUP_LIMIT)
+                ->get()
+                ->map(fn (Invoice $inv) => [
+                    'id' => $inv->id,
+                    'title' => $inv->invoice_number,
+                    'subtitle' => collect([
+                        $inv->rentalOrder?->order_number,
+                        $inv->customer?->name,
+                    ])->filter()->implode(' · '),
+                    'meta' => sprintf('Bal: %s %s', number_format($inv->balance_due), $inv->currency),
+                    'href' => '/invoices',
+                ])
+                ->all();
+
+            if ($invoices !== []) {
+                $groups[] = ['key' => 'invoices', 'label' => 'Final Invoices', 'items' => $invoices];
+            }
+
+            $payments = Payment::query()
+                ->with(['customer:id,name', 'invoice:id,invoice_number,currency'])
+                ->where(function ($q) use ($query) {
+                    $q->where('receipt_number', 'like', "%{$query}%")
+                        ->orWhere('reference_no', 'like', "%{$query}%")
+                        ->orWhereHas('customer', fn ($c) => $c->where('name', 'like', "%{$query}%"))
+                        ->orWhereHas('invoice', fn ($inv) => $inv->where('invoice_number', 'like', "%{$query}%"));
+                })
+                ->latest('id')
+                ->limit(self::PER_GROUP_LIMIT)
+                ->get()
+                ->map(fn (Payment $pay) => [
+                    'id' => $pay->id,
+                    'title' => $pay->receipt_number,
+                    'subtitle' => collect([
+                        $pay->invoice?->invoice_number,
+                        $pay->customer?->name,
+                        $pay->payment_method->label(),
+                    ])->filter()->implode(' · '),
+                    'meta' => sprintf('%s %s', number_format($pay->amount), $pay->invoice?->currency ?? 'RWF'),
+                    'href' => '/invoices',
+                ])
+                ->all();
+
+            if ($payments !== []) {
+                $groups[] = ['key' => 'payments', 'label' => 'Payment Receipts', 'items' => $payments];
             }
         }
 

@@ -6,6 +6,8 @@ use App\Enums\AllocationSourceType;
 use App\Enums\RatePeriodType;
 use App\Models\CompanySetting;
 use App\Models\Dispatch;
+use App\Models\Invoice;
+use App\Models\Payment;
 use App\Models\RentalOrder;
 use App\Models\User;
 use App\Support\CurrencyWords;
@@ -724,6 +726,157 @@ class DocumentService
                 'total_repair_fee' => round(array_sum(array_column($itemsList, 'repair_fee')), 2),
                 'total_replacement_fee' => round(array_sum(array_column($itemsList, 'replacement_fee')), 2),
                 'currency' => $order->currency,
+            ],
+        ];
+    }
+
+    /**
+     * Build Final Invoice document payload (supports invoice statement, payments, and balance due).
+     *
+     * @return array<string, mixed>
+     */
+    public function finalInvoicePayload(Invoice $invoice): array
+    {
+        $settings = CompanySetting::current();
+
+        $invoice->load([
+            'customer:id,name,contact_person,phone,email,billing_address,tax_id',
+            'rentalOrder.jobSite:id,site_name,address,site_contact,phone',
+            'rentalOrder.items.material:id,code,name,unit,specifications,replacement_value',
+            'items.material:id,code,name,unit',
+            'payments.recorder:id,name,email',
+        ]);
+
+        $order = $invoice->rentalOrder;
+        $agreement = $this->agreementPayload($order, $settings);
+        $issueCarbon = $invoice->issue_date ? Carbon::parse($invoice->issue_date) : now();
+        $isOverdue = $invoice->isEffectivelyOverdue();
+        $effectiveLabel = $isOverdue ? 'Overdue' : $invoice->status->label();
+
+        return [
+            'document_type' => 'final_invoice',
+            'title' => 'FINAL RENTAL INVOICE & STATEMENT',
+            'invoice_id' => $invoice->id,
+            'document_number' => $invoice->invoice_number,
+            'issue_date' => $issueCarbon->format('Y-m-d'),
+            'issue_date_medium' => $issueCarbon->format('j F Y'),
+            'due_date' => $invoice->due_date?->format('Y-m-d'),
+            'due_date_formatted' => $invoice->due_date ? Carbon::parse($invoice->due_date)->format('l, F j, Y') : null,
+            'status' => $isOverdue ? 'overdue' : $invoice->status->value,
+            'status_label' => $effectiveLabel,
+            'city' => $this->companyCity($settings),
+            'company' => $this->companyBlock($settings),
+            'order' => $agreement['order'],
+            'customer' => [
+                'name' => $invoice->customer->name,
+                'contact_person' => $invoice->customer->contact_person,
+                'phone' => $invoice->customer->phone,
+                'email' => $invoice->customer->email,
+                'billing_address' => $invoice->customer->billing_address,
+                'tax_id' => $invoice->customer->tax_id,
+            ],
+            'job_site' => $order->jobSite ? [
+                'site_name' => $order->jobSite->site_name,
+                'address' => $order->jobSite->address,
+                'site_contact' => $order->jobSite->site_contact,
+                'phone' => $order->jobSite->phone,
+            ] : null,
+            'invoice_items' => $invoice->items->map(fn ($item) => [
+                'id' => $item->id,
+                'item_type' => $item->item_type,
+                'description' => $item->description,
+                'quantity' => (float) $item->quantity,
+                'unit_price' => (float) $item->unit_price,
+                'duration_days' => (int) $item->duration_days,
+                'line_total' => (float) $item->line_total,
+            ])->values()->all(),
+            'payments' => $invoice->payments->map(fn ($pay) => [
+                'id' => $pay->id,
+                'receipt_number' => $pay->receipt_number,
+                'payment_date' => $pay->payment_date?->format('Y-m-d'),
+                'amount' => (float) $pay->amount,
+                'payment_method_label' => $pay->payment_method->label(),
+                'reference_no' => $pay->reference_no,
+            ])->values()->all(),
+            'totals' => [
+                'currency' => $invoice->currency,
+                'subtotal' => (float) $invoice->subtotal,
+                'late_fee' => (float) $invoice->late_fee,
+                'delivery_charge' => (float) $invoice->delivery_charge,
+                'repair_fee' => (float) $invoice->repair_fee,
+                'replacement_fee' => (float) $invoice->replacement_fee,
+                'discount_amount' => (float) $invoice->discount_amount,
+                'tax_rate' => (float) $invoice->tax_rate,
+                'tax_amount' => (float) $invoice->tax_amount,
+                'deposit_applied' => (float) $invoice->deposit_applied,
+                'total_amount' => (float) $invoice->total_amount,
+                'paid_amount' => (float) $invoice->paid_amount,
+                'balance_due' => (float) $invoice->balance_due,
+                'amount_in_words' => CurrencyWords::toWords((float) $invoice->total_amount, $invoice->currency),
+                'balance_in_words' => CurrencyWords::toWords((float) $invoice->balance_due, $invoice->currency),
+            ],
+            'terms' => $agreement['terms'],
+            'notes' => $invoice->notes,
+        ];
+    }
+
+    /**
+     * Build Official Payment Receipt payload.
+     *
+     * @return array<string, mixed>
+     */
+    public function paymentReceiptPayload(Payment $payment): array
+    {
+        $settings = CompanySetting::current();
+
+        $payment->load([
+            'invoice.rentalOrder:id,order_number',
+            'customer:id,name,contact_person,phone,email,billing_address,tax_id',
+            'recorder:id,name,email',
+        ]);
+
+        $invoice = $payment->invoice;
+        $payCarbon = $payment->payment_date ? Carbon::parse($payment->payment_date) : now();
+        $isOverdue = $invoice->isEffectivelyOverdue();
+
+        return [
+            'document_type' => 'payment_receipt',
+            'title' => 'OFFICIAL PAYMENT RECEIPT',
+            'payment_id' => $payment->id,
+            'document_number' => $payment->receipt_number,
+            'payment_date' => $payCarbon->format('Y-m-d'),
+            'payment_date_medium' => $payCarbon->format('j F Y'),
+            'city' => $this->companyCity($settings),
+            'company' => $this->companyBlock($settings),
+            'order' => [
+                'id' => $invoice->rental_order_id,
+                'order_number' => $invoice->rentalOrder?->order_number ?? '',
+            ],
+            'customer' => [
+                'name' => $payment->customer->name,
+                'contact_person' => $payment->customer->contact_person,
+                'phone' => $payment->customer->phone,
+                'email' => $payment->customer->email,
+            ],
+            'invoice' => [
+                'id' => $invoice->id,
+                'invoice_number' => $invoice->invoice_number,
+                'order_number' => $invoice->rentalOrder?->order_number ?? '',
+                'total_amount' => (float) $invoice->total_amount,
+                'paid_amount' => (float) $invoice->paid_amount,
+                'balance_due' => (float) $invoice->balance_due,
+                'currency' => $invoice->currency,
+                'status_label' => $isOverdue ? 'Overdue' : $invoice->status->label(),
+            ],
+            'payment' => [
+                'amount' => (float) $payment->amount,
+                'amount_in_words' => CurrencyWords::toWords((float) $payment->amount, $invoice->currency),
+                'payment_method' => $payment->payment_method->value,
+                'payment_method_label' => $payment->payment_method->label(),
+                'payment_account_label' => $payment->payment_account_label,
+                'reference_no' => $payment->reference_no,
+                'notes' => $payment->notes,
+                'recorder_name' => $payment->recorder?->name,
             ],
         ];
     }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\InvoiceStatus;
 use App\Enums\RentalOrderStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
@@ -10,6 +11,7 @@ use App\Models\AuditLog;
 use App\Models\CompanySetting;
 use App\Models\Customer;
 use App\Models\Dispatch;
+use App\Models\Invoice;
 use App\Models\JobSite;
 use App\Models\Location;
 use App\Models\Material;
@@ -100,6 +102,13 @@ class FoundationController extends Controller
                         RentalOrderStatus::PartiallyReturned->value,
                     ])
                     ->count(),
+                'invoices_count' => Invoice::query()->count(),
+                'unpaid_invoices_count' => Invoice::query()
+                    ->where('balance_due', '>', 0)
+                    ->where('status', '!=', InvoiceStatus::Paid->value)
+                    ->count(),
+                'outstanding_balance' => round((float) Invoice::query()->sum('balance_due'), 2),
+                'collected_revenue' => round((float) Invoice::query()->sum('paid_amount'), 2),
             ],
             'company_settings' => CompanySetting::current(),
             'recent_activity' => $recentActivity,

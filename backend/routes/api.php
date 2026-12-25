@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\CompanySettingController;
 use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\DispatchController;
 use App\Http\Controllers\Api\V1\FoundationController;
+use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\JobSiteController;
 use App\Http\Controllers\Api\V1\LocationController;
 use App\Http\Controllers\Api\V1\MaterialCategoryController;
@@ -30,7 +31,7 @@ Route::prefix('v1')->group(function () {
 
     Route::get('/shared-documents/{kind}/{recordId}/pdf', [OrderDocumentController::class, 'signedPdf'])
         ->middleware('signed')
-        ->whereIn('kind', ['proforma', 'packlist', 'delivery-note', 'closing-report'])
+        ->whereIn('kind', ['proforma', 'packlist', 'delivery-note', 'closing-report', 'final-invoice', 'payment-receipt'])
         ->whereNumber('recordId')
         ->name('api.documents.signed-pdf');
 
@@ -174,6 +175,26 @@ Route::prefix('v1')->group(function () {
             Route::post('/rate-plans', [RatePlanController::class, 'store']);
             Route::put('/rate-plans/{ratePlan}', [RatePlanController::class, 'update']);
             Route::delete('/rate-plans/{ratePlan}', [RatePlanController::class, 'destroy']);
+        });
+
+        Route::middleware('role:admin,manager,finance')->group(function () {
+            Route::get('/invoices', [InvoiceController::class, 'index']);
+            Route::get('/invoices/{invoice}', [InvoiceController::class, 'show']);
+            Route::get('/rental-orders/{rentalOrder}/invoice-preview', [InvoiceController::class, 'previewForOrder']);
+            Route::post('/rental-orders/{rentalOrder}/invoices', [InvoiceController::class, 'storeForOrder']);
+
+            Route::get('/payments', [InvoiceController::class, 'payments']);
+            Route::post('/invoices/{invoice}/payments', [InvoiceController::class, 'recordPayment']);
+
+            Route::get('/invoices/{invoice}/document', [OrderDocumentController::class, 'finalInvoice']);
+            Route::get('/invoices/{invoice}/document/pdf', [OrderDocumentController::class, 'finalInvoicePdf']);
+            Route::post('/invoices/{invoice}/document/email', [OrderDocumentController::class, 'finalInvoiceEmail']);
+            Route::post('/invoices/{invoice}/document/whatsapp', [OrderDocumentController::class, 'finalInvoiceWhatsapp']);
+
+            Route::get('/payments/{payment}/receipt', [OrderDocumentController::class, 'paymentReceipt']);
+            Route::get('/payments/{payment}/receipt/pdf', [OrderDocumentController::class, 'paymentReceiptPdf']);
+            Route::post('/payments/{payment}/receipt/email', [OrderDocumentController::class, 'paymentReceiptEmail']);
+            Route::post('/payments/{payment}/receipt/whatsapp', [OrderDocumentController::class, 'paymentReceiptWhatsapp']);
         });
     });
 });

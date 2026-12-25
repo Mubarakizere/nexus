@@ -5,7 +5,9 @@ namespace App\Services;
 use App\Mail\DocumentShareMail;
 use App\Models\CompanySetting;
 use App\Models\Dispatch;
+use App\Models\Invoice;
 use App\Models\Material;
+use App\Models\Payment;
 use App\Models\RentalOrder;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -90,6 +92,34 @@ class DocumentDeliveryService
             $customerName = $doc['customer']['name'];
             $customerEmail = $doc['customer']['email'] ?? null;
             $customerPhone = $doc['job_site']['phone'] ?? ($doc['customer']['phone'] ?? null);
+            $orderNumber = $doc['order']['order_number'];
+            $receiverSigPath = null;
+            $materialIds = [];
+        } elseif ($kind === 'final-invoice') {
+            $invoice = Invoice::query()->findOrFail($recordId);
+            $doc = $this->documentService->finalInvoicePayload($invoice);
+            $view = 'documents.final-invoice';
+            $orientation = 'portrait';
+            $auditable = $invoice;
+            $label = 'Final Rental Invoice';
+            $docNum = $doc['document_number'];
+            $customerName = $doc['customer']['name'];
+            $customerEmail = $doc['customer']['email'] ?? null;
+            $customerPhone = $doc['job_site']['phone'] ?? ($doc['customer']['phone'] ?? null);
+            $orderNumber = $doc['order']['order_number'];
+            $receiverSigPath = null;
+            $materialIds = [];
+        } elseif ($kind === 'payment-receipt') {
+            $payment = Payment::query()->findOrFail($recordId);
+            $doc = $this->documentService->paymentReceiptPayload($payment);
+            $view = 'documents.payment-receipt';
+            $orientation = 'portrait';
+            $auditable = $payment;
+            $label = 'Official Payment Receipt';
+            $docNum = $doc['document_number'];
+            $customerName = $doc['customer']['name'];
+            $customerEmail = $doc['customer']['email'] ?? null;
+            $customerPhone = $doc['customer']['phone'] ?? null;
             $orderNumber = $doc['order']['order_number'];
             $receiverSigPath = null;
             $materialIds = [];
@@ -367,6 +397,27 @@ class DocumentDeliveryService
                 (int) $doc['summary']['total_damaged'],
                 (int) $doc['summary']['total_lost'],
                 (int) $doc['summary']['total_remaining_out'],
+            );
+        } elseif ($kind === 'final-invoice') {
+            $summary = sprintf(
+                'Total: %s %s | Paid: %s %s | Balance Due: %s %s (Due: %s)',
+                number_format((float) $doc['totals']['total_amount']),
+                $doc['totals']['currency'],
+                number_format((float) $doc['totals']['paid_amount']),
+                $doc['totals']['currency'],
+                number_format((float) $doc['totals']['balance_due']),
+                $doc['totals']['currency'],
+                $doc['due_date'],
+            );
+        } elseif ($kind === 'payment-receipt') {
+            $summary = sprintf(
+                'Paid: %s %s for %s (%s) | Remaining Balance: %s %s',
+                number_format((float) $doc['payment']['amount']),
+                $doc['invoice']['currency'],
+                $doc['invoice']['invoice_number'],
+                $doc['payment']['payment_method_label'],
+                number_format((float) $doc['invoice']['balance_due']),
+                $doc['invoice']['currency'],
             );
         } else {
             $summary = sprintf(

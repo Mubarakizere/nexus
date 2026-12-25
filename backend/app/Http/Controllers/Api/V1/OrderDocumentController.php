@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Dispatch;
+use App\Models\Invoice;
+use App\Models\Payment;
 use App\Models\RentalOrder;
 use App\Services\AuditLogger;
 use App\Services\DocumentDeliveryService;
@@ -123,6 +125,50 @@ class OrderDocumentController extends Controller
     public function closingReportWhatsapp(Request $request, RentalOrder $rentalOrder): JsonResponse
     {
         return $this->sendWhatsappResponse($request, 'closing-report', $rentalOrder->id);
+    }
+
+    public function finalInvoice(Invoice $invoice): JsonResponse
+    {
+        return response()->json([
+            'document' => $this->documentService->finalInvoicePayload($invoice),
+        ]);
+    }
+
+    public function finalInvoicePdf(Request $request, Invoice $invoice): Response
+    {
+        return $this->downloadPdfResponse('final-invoice', $invoice->id, $request);
+    }
+
+    public function finalInvoiceEmail(Request $request, Invoice $invoice): JsonResponse
+    {
+        return $this->sendEmailResponse($request, 'final-invoice', $invoice->id);
+    }
+
+    public function finalInvoiceWhatsapp(Request $request, Invoice $invoice): JsonResponse
+    {
+        return $this->sendWhatsappResponse($request, 'final-invoice', $invoice->id);
+    }
+
+    public function paymentReceipt(Payment $payment): JsonResponse
+    {
+        return response()->json([
+            'document' => $this->documentService->paymentReceiptPayload($payment),
+        ]);
+    }
+
+    public function paymentReceiptPdf(Request $request, Payment $payment): Response
+    {
+        return $this->downloadPdfResponse('payment-receipt', $payment->id, $request);
+    }
+
+    public function paymentReceiptEmail(Request $request, Payment $payment): JsonResponse
+    {
+        return $this->sendEmailResponse($request, 'payment-receipt', $payment->id);
+    }
+
+    public function paymentReceiptWhatsapp(Request $request, Payment $payment): JsonResponse
+    {
+        return $this->sendWhatsappResponse($request, 'payment-receipt', $payment->id);
     }
 
     public function signedPdf(string $kind, int $recordId): Response

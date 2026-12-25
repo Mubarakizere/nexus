@@ -126,6 +126,17 @@ class RentalOrderResource extends JsonResource
             'updated_at' => $this->updated_at?->toISOString(),
             'dispatches' => $this->whenLoaded('dispatches', fn () => DispatchResource::collection($this->dispatches)->resolve($request)),
             'return_inspections' => $this->whenLoaded('returnInspections', fn () => ReturnInspectionResource::collection($this->returnInspections)->resolve($request)),
+            'invoices' => $this->whenLoaded('invoices', fn () => $this->invoices->map(fn ($inv) => [
+                'id' => $inv->id,
+                'invoice_number' => $inv->invoice_number,
+                'status' => $inv->isEffectivelyOverdue() ? 'overdue' : $inv->status->value,
+                'status_label' => $inv->isEffectivelyOverdue() ? 'Overdue' : $inv->status->label(),
+                'total_amount' => (float) $inv->total_amount,
+                'paid_amount' => (float) $inv->paid_amount,
+                'balance_due' => (float) $inv->balance_due,
+                'currency' => $inv->currency,
+                'due_date' => $inv->due_date?->format('Y-m-d'),
+            ])->values()->all()),
             'items' => $this->whenLoaded('items', fn () => $this->items->map(fn (RentalOrderItem $item) => [
                 'id' => $item->id,
                 'material_id' => $item->material_id,

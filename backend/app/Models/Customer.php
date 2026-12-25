@@ -39,4 +39,14 @@ class Customer extends Model
     {
         return $this->hasMany(RentalOrder::class)->latest('id');
     }
+
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class)->latest('id');
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class)->latest('id');
+    }
 }

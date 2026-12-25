@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { useAuth } from '@/components/auth-provider';
+import { FinalInvoiceModal } from '@/components/invoices/final-invoice-modal';
+import { RecordPaymentModal } from '@/components/invoices/record-payment-modal';
 import { DispatchModal } from '@/components/orders/dispatch-modal';
 import { DocumentViewerModal } from '@/components/orders/document-viewer-modal';
 import { ReturnInspectionModal } from '@/components/returns/return-inspection-modal';
@@ -11,7 +13,10 @@ import type {
   ClosingReportDocument,
   DeliveryNoteDocument,
   DispatchRecord,
+  FinalInvoiceDocument,
+  InvoiceSummary,
   PacklistDocument,
+  PaymentReceiptDocument,
   ProformaDocument,
   RentalOrderSummary,
 } from '@/lib/types';
@@ -21,7 +26,9 @@ type ViewerDoc =
   | ProformaDocument
   | PacklistDocument
   | DeliveryNoteDocument
-  | ClosingReportDocument;
+  | ClosingReportDocument
+  | FinalInvoiceDocument
+  | PaymentReceiptDocument;
 
 export function OrderDetailModal({
   order,
@@ -45,9 +52,12 @@ export function OrderDetailModal({
   const [activeDocument, setActiveDocument] = useState<ViewerDoc | null>(null);
   const [dispatchModalOpen, setDispatchModalOpen] = useState(false);
   const [returnModalOpen, setReturnModalOpen] = useState(false);
+  const [finalInvoiceModalOpen, setFinalInvoiceModalOpen] = useState(false);
+  const [paymentInvoiceTarget, setPaymentInvoiceTarget] = useState<InvoiceSummary | null>(null);
 
   const canDispatch = hasPermission('manage_dispatch');
   const canRecordReturns = hasPermission('manage_returns');
+  const canManageInvoices = hasPermission('manage_invoices');
   const canViewProforma = hasRole('admin', 'manager', 'sales', 'finance');
   const canIssuePacklist = hasRole('admin', 'manager', 'sales', 'store');
 
@@ -153,6 +163,43 @@ export function OrderDetailModal({
     }
   };
 
+  const openFinalInvoiceDoc = async (invoiceId: number) => {
+    setLoadingDoc(true);
+    try {
+      const res = await apiRequest<{ document: FinalInvoiceDocument }>(
+        `/invoices/${invoiceId}/document`
+      );
+      setActiveDocument(res.document);
+    } catch (err: unknown) {
+      toast.error(
+        err instanceof ApiError ? err.message : 'Failed to load final invoice.'
+      );
+    } finally {
+      setLoadingDoc(false);
+    }
+  };
+
+  const openPaymentModal = async (invoiceId: number) => {
+    setLoadingDoc(true);
+    try {
+      const res = await apiRequest<{ invoice: InvoiceSummary }>(`/invoices/${invoiceId}`);
+      setPaymentInvoiceTarget(res.invoice);
+    } catch (err: unknown) {
+      toast.error(
+        err instanceof ApiError ? err.message : 'Failed to load invoice balance.'
+      );
+    } finally {
+      setLoadingDoc(false);
+    }
+  };
+
+  const existingInvoice = order.invoices?.[0] ?? null;
+  const canIssueFinalInvoice =
+    canManageInvoices &&
+    !existingInvoice &&
+    order.status !== 'draft' &&
+    order.status !== 'cancelled';
+
   const canEdit = canManage && (order.status === 'draft' || order.status === 'confirmed');
   const canConfirm = canManage && order.status === 'draft';
   const canCancel = canManage && (order.status === 'draft' || order.status === 'confirmed');
@@ -237,6 +284,25 @@ export function OrderDetailModal({
                   className="rounded-lg border border-[#cbe2ee] bg-[#eef7fc] px-2.5 py-1.5 text-xs font-semibold text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
                 >
                   Closing Report
+                </button>
+              )}
+              {canManageInvoices && existingInvoice && (
+                <button
+                  type="button"
+                  disabled={loadingDoc}
+                  onClick={() => void openFinalInvoiceDoc(existingInvoice.id)}
+                  className="rounded-lg border border-[#14b8a6]/50 bg-[#f0fdfa] px-2.5 py-1.5 font-mono text-xs font-semibold text-[#0f766e] hover:border-[#0d9488] cursor-pointer"
+                >
+                  {existingInvoice.invoice_number}
+                </button>
+              )}
+              {canIssueFinalInvoice && (
+                <button
+                  type="button"
+                  onClick={() => setFinalInvoiceModalOpen(true)}
+                  className="rounded-lg border border-[#0a3654]/30 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
+                >
+                  + Final Invoice
                 </button>
               )}
               {canCreateDispatch && (
@@ -444,6 +510,48 @@ export function OrderDetailModal({
                     {order.notes}
                   </div>
                 )}
+
+                {canManageInvoices && existingInvoice && (
+                  <div className="rounded-xl border border-[#14b8a6]/40 bg-[#f0fdfa] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div>
+                      <p className="font-mono font-bold text-[#082e49]">
+                        Final Invoice {existingInvoice.invoice_number} ·{' '}
+                        <span className="font-sans font-semibold text-[#0f766e]">
+                          {existingInvoice.status_label}
+                        </span>
+                      </p>
+                      <p className="mt-0.5 text-[#3d637a] font-mono">
+                        Billed: {existingInvoice.total_amount.toLocaleString()}{' '}
+                        {existingInvoice.currency} · Paid:{' '}
+                        {existingInvoice.paid_amount.toLocaleString()} · Balance:{' '}
+                        <strong className="text-[#0a3654]">
+                          {existingInvoice.balance_due.toLocaleString()}{' '}
+                          {existingInvoice.currency}
+                        </strong>
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        disabled={loadingDoc}
+                        onClick={() => void openFinalInvoiceDoc(existingInvoice.id)}
+                        className="rounded-lg border border-[#bcd8e7] bg-white px-3 py-1.5 font-semibold text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
+                      >
+                        Open Invoice
+                      </button>
+                      {existingInvoice.balance_due > 0 && (
+                        <button
+                          type="button"
+                          disabled={loadingDoc}
+                          onClick={() => void openPaymentModal(existingInvoice.id)}
+                          className="rounded-lg bg-[#14b8a6] px-3 py-1.5 font-semibold text-[#04282b] hover:bg-[#2dd4bf] cursor-pointer"
+                        >
+                          + Record Payment
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
               </>
             ) : tab === 'dispatches' ? (
               <div className="space-y-3">
@@ -635,6 +743,37 @@ export function OrderDetailModal({
             setReturnModalOpen(false);
             setTab('returns');
             void refreshOrder();
+          }}
+        />
+      )}
+
+      {finalInvoiceModalOpen && (
+        <FinalInvoiceModal
+          order={order}
+          onClose={() => setFinalInvoiceModalOpen(false)}
+          onIssued={(inv) => {
+            setFinalInvoiceModalOpen(false);
+            void refreshOrder();
+            void openFinalInvoiceDoc(inv.id);
+          }}
+        />
+      )}
+
+      {paymentInvoiceTarget && (
+        <RecordPaymentModal
+          invoice={paymentInvoiceTarget}
+          onClose={() => setPaymentInvoiceTarget(null)}
+          onRecorded={async (payment) => {
+            setPaymentInvoiceTarget(null);
+            void refreshOrder();
+            try {
+              const res = await apiRequest<{ document: PaymentReceiptDocument }>(
+                `/payments/${payment.id}/receipt`
+              );
+              setActiveDocument(res.document);
+            } catch {
+              // Toast already confirmed payment creation
+            }
           }}
         />
       )}
