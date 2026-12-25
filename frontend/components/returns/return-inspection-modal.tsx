@@ -26,6 +26,7 @@ interface ReturnLineInput {
   damaged_qty: string;
   under_repair_qty: string;
   lost_qty: string;
+  auto_balance_good: boolean;
   repair_fee: string;
   replacement_fee: string;
   notes: string;
@@ -70,6 +71,7 @@ export function ReturnInspectionModal({
           damaged_qty: '0',
           under_repair_qty: '0',
           lost_qty: '0',
+          auto_balance_good: true,
           repair_fee: '0',
           replacement_fee: '0',
           notes: '',
@@ -83,18 +85,47 @@ export function ReturnInspectionModal({
     setLines((prev) =>
       prev.map((row) => {
         if (row.order_allocation_id !== allocId) return row;
-        const next = { ...row, ...patch };
+        const next: ReturnLineInput = { ...row, ...patch };
+
+        if (patch.returned_good_qty !== undefined && patch.auto_balance_good !== true) {
+          next.auto_balance_good = false;
+        }
+
+        const damaged = Number.parseInt(next.damaged_qty, 10) || 0;
+        const underRepair = Number.parseInt(next.under_repair_qty, 10) || 0;
+        const lost = Number.parseInt(next.lost_qty, 10) || 0;
+
+        if (next.auto_balance_good) {
+          next.returned_good_qty = String(
+            Math.max(0, next.remaining_out - (damaged + underRepair + lost))
+          );
+        }
+
         if (patch.lost_qty !== undefined && row.unit_replacement_value > 0) {
-          const lost = Number.parseInt(patch.lost_qty, 10) || 0;
           next.replacement_fee = String(lost * row.unit_replacement_value);
         }
+
         return next;
       })
     );
+    setFormError(null);
   };
+
+  const hasOverLimit = lines.some((l) => {
+    const sum =
+      (Number.parseInt(l.returned_good_qty, 10) || 0) +
+      (Number.parseInt(l.damaged_qty, 10) || 0) +
+      (Number.parseInt(l.under_repair_qty, 10) || 0) +
+      (Number.parseInt(l.lost_qty, 10) || 0);
+    return sum > l.remaining_out;
+  });
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (hasOverLimit) {
+      setFormError('Accounted total cannot exceed outstanding units on site.');
+      return;
+    }
 
     const payloadItems = lines
       .map((l) => ({
@@ -246,13 +277,45 @@ export function ReturnInspectionModal({
                           </span>
                         </p>
                       </div>
-                      <span
-                        className={`font-mono font-semibold ${
-                          overLimit ? 'text-rose-700' : 'text-[#0f766e]'
-                        }`}
-                      >
-                        Accounted: {enteredSum} / {line.remaining_out}
+                      <div className="flex flex-wrap items-center gap-2">
+                        {!line.auto_balance_good && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateLine(line.order_allocation_id, {
+                                auto_balance_good: true,
+                              })
+                            }
+                            className="rounded border border-[#bcd8e7] bg-white px-2 py-0.5 text-[11px] font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
+                          >
+                            Auto-balance Good
+                          </button>
+                        )}
+                        <span
+                          className={`font-mono font-semibold ${
+                            overLimit ? 'text-rose-700' : 'text-[#0f766e]'
+                          }`}
+                        >
+                          Accounted: {enteredSum} / {line.remaining_out}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#557a90]">
+                      <span>
+                        {line.auto_balance_good
+                          ? 'Good (Yard) auto-adjusts as Damaged, Repair, or Lost changes (edit Good directly for partial return).'
+                          : `Partial / manual Good mode · Remaining out after return: ${Math.max(
+                              0,
+                              line.remaining_out - enteredSum
+                            )} ${line.unit}`}
                       </span>
+                      {line.unit_replacement_value > 0 && (
+                        <span className="font-mono">
+                          Lost rate: {line.unit_replacement_value.toLocaleString()}{' '}
+                          {order.currency}/{line.unit}
+                        </span>
+                      )}
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
@@ -375,7 +438,7 @@ export function ReturnInspectionModal({
             </button>
             <button
               type="submit"
-              disabled={saving || lines.length === 0}
+              disabled={saving || lines.length === 0 || hasOverLimit}
               className="rounded-lg bg-[#14b8a6] px-4 py-2 text-sm font-semibold text-[#04282b] hover:bg-[#2dd4bf] disabled:opacity-50 cursor-pointer"
             >
               {saving ? 'Recording...' : 'Confirm Return Inspection'}
