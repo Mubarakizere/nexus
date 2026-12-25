@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\V1\OrderDocumentController;
 use App\Http\Controllers\Api\V1\PurchaseController;
 use App\Http\Controllers\Api\V1\RatePlanController;
 use App\Http\Controllers\Api\V1\RentalOrderController;
+use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\ReturnInspectionController;
 use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\StockController;
@@ -204,6 +205,29 @@ Route::prefix('v1')->group(function () {
             Route::get('/payments/{payment}/receipt/pdf', [OrderDocumentController::class, 'paymentReceiptPdf']);
             Route::post('/payments/{payment}/receipt/email', [OrderDocumentController::class, 'paymentReceiptEmail']);
             Route::post('/payments/{payment}/receipt/whatsapp', [OrderDocumentController::class, 'paymentReceiptWhatsapp']);
+        });
+
+        Route::middleware('role:admin,manager,sales,finance')->group(function () {
+            Route::get('/reports/{reportKey}', [ReportController::class, 'show'])
+                ->whereIn('reportKey', [
+                    'rentals-revenue',
+                    'customer-balances',
+                    'customer-returns',
+                    'stock-status',
+                    'owned-vs-supplier',
+                    'invoice-ageing',
+                    'damage-loss',
+                ]);
+            Route::get('/reports/{reportKey}/csv', [ReportController::class, 'exportCsv'])
+                ->whereIn('reportKey', [
+                    'rentals-revenue',
+                    'customer-balances',
+                    'customer-returns',
+                    'stock-status',
+                    'owned-vs-supplier',
+                    'invoice-ageing',
+                    'damage-loss',
+                ]);
         });
     });
 });

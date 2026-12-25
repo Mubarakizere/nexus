@@ -1473,3 +1473,26 @@ export interface ControlCenterResponse {
     }>;
   };
 }
+
+export type ReportKeyValue =
+  | 'rentals-revenue'
+  | 'customer-balances'
+  | 'customer-returns'
+  | 'stock-status'
+  | 'owned-vs-supplier'
+  | 'invoice-ageing'
+  | 'damage-loss';
+
+export interface ReportColumn {
+  key: string;
+  label: string;
+}
+
+export interface ManagementReportResponse {
+  report_key: ReportKeyValue;
+  title: string;
+  filters: Record<string, unknown>;
+  summary: Record<string, unknown>;
+  columns: ReportColumn[];
+  rows: Array<Record<string, string | number | boolean | null>>;
+}

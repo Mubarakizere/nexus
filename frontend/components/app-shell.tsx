@@ -86,7 +86,11 @@ const NAV_GROUPS: NavGroup[] = [
         href: '/control',
         permission: 'view_management_control',
       },
-      { label: 'Reports', badge: 'Day 9' },
+      {
+        label: 'Reports',
+        href: '/reports',
+        permission: 'view_reports',
+      },
     ],
   },
   {
