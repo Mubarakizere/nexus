@@ -301,6 +301,7 @@ export interface FoundationOverview {
     total_available_units: number;
     total_out_units?: number;
     total_damaged_units: number;
+    total_lost_units?: number;
     low_stock_materials_count: number;
     suppliers_count: number;
     locations_count: number;
@@ -311,6 +312,8 @@ export interface FoundationOverview {
     active_orders_count: number;
     mixed_orders_count: number;
     dispatches_count?: number;
+    return_inspections_count?: number;
+    pending_returns_count?: number;
   };
   company_settings: CompanySettings;
   recent_activity: AuditLogEntry[];
@@ -329,6 +332,7 @@ export type GlobalSearchGroupKey =
   | 'rental_orders'
   | 'proformas'
   | 'dispatches'
+  | 'return_inspections'
   | 'users'
   | 'audit_logs';
 
@@ -524,12 +528,17 @@ export interface OrderAllocationItem {
   allocated_qty: number;
   dispatched_qty: number;
   returned_qty: number;
+  remaining_to_return_qty?: number;
+  supplier_returned_qty?: number;
+  remaining_supplier_return_qty?: number;
   supplier_unit_cost: number | null;
   supplier_total_cost: number | null;
   supplier_return_due_date: string | null;
   delivery_mode: SupplierDeliveryModeValue | null;
   delivery_mode_label: string | null;
   supplier_status: string;
+  supplier_returned_at?: string | null;
+  supplier_return_notes?: string | null;
   notes: string | null;
 }
 
@@ -542,6 +551,7 @@ export interface RentalOrderItemRow {
     name: string;
     unit: string;
     category: string;
+    replacement_value?: number | null;
   } | null;
   requested_qty: number;
   rate_plan_id: number | null;
@@ -605,6 +615,8 @@ export interface RentalOrderSummary {
   supplier_total_qty: number;
   dispatched_total_qty?: number;
   remaining_to_dispatch_qty?: number;
+  returned_total_qty?: number;
+  remaining_to_return_qty?: number;
   supplier_total_cost: number;
   items_count: number;
   notes: string | null;
@@ -616,6 +628,7 @@ export interface RentalOrderSummary {
   updated_at: string | null;
   items?: RentalOrderItemRow[];
   dispatches?: DispatchRecord[];
+  return_inspections?: ReturnInspectionRecord[];
 }
 
 export interface DispatchItemRecord {
@@ -915,4 +928,156 @@ export interface DeliveryNoteDocument {
   }>;
   total_units: number;
   footer_notes: string | null;
+}
+
+export interface ReturnInspectionItemRecord {
+  id: number;
+  rental_order_item_id: number;
+  order_allocation_id: number;
+  material_id: number;
+  material: {
+    id: number;
+    code: string;
+    name: string;
+    unit: string;
+    replacement_value?: number | null;
+  } | null;
+  source_type: AllocationSourceTypeValue;
+  source_label: string;
+  location_id: number | null;
+  location: { id: number; code: string; name: string } | null;
+  supplier_id: number | null;
+  supplier: { id: number; name: string } | null;
+  returned_good_qty: number;
+  damaged_qty: number;
+  under_repair_qty: number;
+  lost_qty: number;
+  total_accounted_qty: number;
+  repair_fee: number;
+  replacement_fee: number;
+  notes: string | null;
+}
+
+export interface ReturnInspectionRecord {
+  id: number;
+  rental_order_id: number;
+  order_number?: string | null;
+  customer_name?: string | null;
+  return_number: string;
+  return_date: string;
+  total_repair_fee: number;
+  total_replacement_fee: number;
+  total_returned_units: number;
+  good_units: number | null;
+  damaged_units: number | null;
+  under_repair_units: number | null;
+  lost_units: number | null;
+  notes: string | null;
+  inspector: { id: number; name: string; email: string } | null;
+  items?: ReturnInspectionItemRecord[];
+  created_at: string | null;
+}
+
+export interface SupplierReturnRow {
+  id: number;
+  rental_order_id: number;
+  order_number: string;
+  order_status: string;
+  customer_name: string | null;
+  supplier_id: number | null;
+  supplier_name: string | null;
+  supplier_phone: string | null;
+  material_id: number;
+  material_code: string | null;
+  material_name: string | null;
+  unit: string | null;
+  allocated_qty: number;
+  dispatched_qty: number;
+  returned_from_customer_qty: number;
+  supplier_returned_qty: number;
+  remaining_supplier_return_qty: number;
+  supplier_return_due_date: string | null;
+  supplier_status: string;
+  supplier_returned_at: string | null;
+  supplier_return_notes: string | null;
+}
+
+export interface ClosingReportDocument {
+  document_type: 'closing_report';
+  title: string;
+  document_number: string;
+  issued_date_formatted: string;
+  city: string;
+  company: DocumentCompanyBlock;
+  order: {
+    id: number;
+    order_number: string;
+    status: string;
+    status_label: string;
+    start_date: string;
+    expected_return_date: string;
+    currency: string;
+  };
+  customer: {
+    name: string;
+    contact_person: string | null;
+    phone: string | null;
+    email?: string | null;
+  };
+  job_site: {
+    site_name: string;
+    address: string | null;
+    site_contact: string | null;
+    phone: string | null;
+  } | null;
+  items: Array<{
+    material_id: number;
+    code: string;
+    name: string;
+    unit: string;
+    ordered_qty: number;
+    dispatched_qty: number;
+    returned_good_qty: number;
+    damaged_qty: number;
+    under_repair_qty: number;
+    lost_qty: number;
+    total_returned_qty: number;
+    remaining_out_qty: number;
+    repair_fee: number;
+    replacement_fee: number;
+  }>;
+  inspections: Array<{
+    id: number;
+    return_number: string;
+    return_date: string;
+    inspector_name: string | null;
+    total_units: number;
+    total_repair_fee: number;
+    total_replacement_fee: number;
+    notes: string | null;
+  }>;
+  supplier_obligations: Array<{
+    allocation_id: number;
+    supplier_name: string;
+    material_name: string;
+    dispatched_qty: number;
+    returned_from_customer_qty: number;
+    supplier_returned_qty: number;
+    remaining_supplier_return_qty: number;
+    supplier_return_due_date: string | null;
+    supplier_status: string;
+  }>;
+  summary: {
+    total_ordered: number;
+    total_dispatched: number;
+    total_good: number;
+    total_damaged: number;
+    total_under_repair: number;
+    total_lost: number;
+    total_returned: number;
+    total_remaining_out: number;
+    total_repair_fee: number;
+    total_replacement_fee: number;
+    currency: string;
+  };
 }

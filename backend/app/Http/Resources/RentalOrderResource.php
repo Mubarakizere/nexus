@@ -21,6 +21,7 @@ class RentalOrderResource extends JsonResource
         $ownedQty = 0;
         $supplierQty = 0;
         $dispatchedQty = 0;
+        $returnedQty = 0;
         $supplierCost = 0.0;
 
         if ($this->relationLoaded('items')) {
@@ -30,6 +31,7 @@ class RentalOrderResource extends JsonResource
                 }
                 foreach ($item->allocations as $alloc) {
                     $dispatchedQty += (int) $alloc->dispatched_qty;
+                    $returnedQty += (int) $alloc->returned_qty;
                     if ($alloc->source_type === AllocationSourceType::Owned) {
                         $ownedQty += (int) $alloc->allocated_qty;
                     } else {
@@ -103,6 +105,8 @@ class RentalOrderResource extends JsonResource
             'supplier_total_qty' => $supplierQty,
             'dispatched_total_qty' => $dispatchedQty,
             'remaining_to_dispatch_qty' => max(0, ($ownedQty + $supplierQty) - $dispatchedQty),
+            'returned_total_qty' => $returnedQty,
+            'remaining_to_return_qty' => max(0, $dispatchedQty - $returnedQty),
             'supplier_total_cost' => round($supplierCost, 2),
             'items_count' => $this->whenCounted('items', fn () => $this->items_count, fn () => $this->relationLoaded('items') ? $this->items->count() : 0),
             'notes' => $this->notes,
@@ -121,6 +125,7 @@ class RentalOrderResource extends JsonResource
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
             'dispatches' => $this->whenLoaded('dispatches', fn () => DispatchResource::collection($this->dispatches)->resolve($request)),
+            'return_inspections' => $this->whenLoaded('returnInspections', fn () => ReturnInspectionResource::collection($this->returnInspections)->resolve($request)),
             'items' => $this->whenLoaded('items', fn () => $this->items->map(fn (RentalOrderItem $item) => [
                 'id' => $item->id,
                 'material_id' => $item->material_id,
@@ -130,6 +135,7 @@ class RentalOrderResource extends JsonResource
                     'name' => $item->material->name,
                     'unit' => $item->material->unit,
                     'category' => $item->material->category,
+                    'replacement_value' => $item->material->replacement_value,
                 ] : null,
                 'requested_qty' => (int) $item->requested_qty,
                 'rate_plan_id' => $item->rate_plan_id,
@@ -161,12 +167,17 @@ class RentalOrderResource extends JsonResource
                         'allocated_qty' => (int) $alloc->allocated_qty,
                         'dispatched_qty' => (int) $alloc->dispatched_qty,
                         'returned_qty' => (int) $alloc->returned_qty,
+                        'remaining_to_return_qty' => $alloc->remainingToReturnQty(),
+                        'supplier_returned_qty' => (int) $alloc->supplier_returned_qty,
+                        'remaining_supplier_return_qty' => $alloc->remainingSupplierReturnQty(),
                         'supplier_unit_cost' => $alloc->supplier_unit_cost,
                         'supplier_total_cost' => $alloc->supplier_total_cost,
                         'supplier_return_due_date' => $alloc->supplier_return_due_date?->format('Y-m-d'),
                         'delivery_mode' => $alloc->delivery_mode?->value,
                         'delivery_mode_label' => $alloc->delivery_mode?->label(),
                         'supplier_status' => $alloc->supplier_status,
+                        'supplier_returned_at' => $alloc->supplier_returned_at?->toISOString(),
+                        'supplier_return_notes' => $alloc->supplier_return_notes,
                         'notes' => $alloc->notes,
                     ])->values()->all()
                     : [],

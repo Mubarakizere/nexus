@@ -15,6 +15,7 @@ use App\Models\Location;
 use App\Models\Material;
 use App\Models\RatePlan;
 use App\Models\RentalOrder;
+use App\Models\ReturnInspection;
 use App\Models\StockBalance;
 use App\Models\Supplier;
 use App\Models\User;
@@ -72,6 +73,7 @@ class FoundationController extends Controller
                 'total_out_units' => (int) StockBalance::query()->sum('out_qty'),
                 'total_damaged_units' => (int) StockBalance::query()->sum('damaged_qty')
                     + (int) StockBalance::query()->sum('under_repair_qty'),
+                'total_lost_units' => (int) StockBalance::query()->sum('lost_qty'),
                 'low_stock_materials_count' => $lowStockMaterialsCount,
                 'suppliers_count' => Supplier::query()->where('is_active', true)->count(),
                 'locations_count' => Location::query()->where('is_active', true)->count(),
@@ -91,6 +93,13 @@ class FoundationController extends Controller
                     ->whereNotIn('status', [RentalOrderStatus::Cancelled->value, RentalOrderStatus::Closed->value])
                     ->count(),
                 'dispatches_count' => Dispatch::query()->count(),
+                'return_inspections_count' => ReturnInspection::query()->count(),
+                'pending_returns_count' => RentalOrder::query()
+                    ->whereIn('status', [
+                        RentalOrderStatus::Dispatched->value,
+                        RentalOrderStatus::PartiallyReturned->value,
+                    ])
+                    ->count(),
             ],
             'company_settings' => CompanySetting::current(),
             'recent_activity' => $recentActivity,

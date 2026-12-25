@@ -6,13 +6,18 @@ import { useAuth } from '@/components/auth-provider';
 import { useToast } from '@/components/toast-provider';
 import { API_BASE_URL, ApiError, apiRequest, getStoredToken } from '@/lib/api';
 import type {
+  ClosingReportDocument,
   DeliveryNoteDocument,
   PacklistDocument,
   ProformaDocument,
   WhatsappShareResponse,
 } from '@/lib/types';
 
-type ActiveDocument = ProformaDocument | PacklistDocument | DeliveryNoteDocument;
+type ActiveDocument =
+  | ProformaDocument
+  | PacklistDocument
+  | DeliveryNoteDocument
+  | ClosingReportDocument;
 type SharePanelMode = 'email' | 'whatsapp' | null;
 
 export function DocumentViewerModal({
@@ -53,6 +58,9 @@ export function DocumentViewerModal({
     }
     if (targetDoc.document_type === 'packlist') {
       return `/rental-orders/${targetDoc.order.id}/documents/packlist`;
+    }
+    if (targetDoc.document_type === 'closing_report') {
+      return `/rental-orders/${targetDoc.order.id}/documents/closing-report`;
     }
     return `/dispatches/${targetDoc.dispatch_id ?? targetDoc.order.id}/delivery-note`;
   };
@@ -219,7 +227,7 @@ export function DocumentViewerModal({
   };
 
   const handleIssueOfficial = async () => {
-    if (doc.document_type === 'delivery_note') return;
+    if (doc.document_type === 'delivery_note' || doc.document_type === 'closing_report') return;
     setIssuing(true);
     try {
       const endpoint =
@@ -1093,6 +1101,226 @@ export function DocumentViewerModal({
     );
   };
 
+  const renderClosingReport = (report: ClosingReportDocument) => {
+    const { company, order, customer, job_site, items, inspections, supplier_obligations, summary } =
+      report;
+
+    return (
+      <div className="space-y-5 text-[#082e49]">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-[#0a3654] pb-4">
+          <div className="flex items-start gap-3">
+            {company.logo_url && (
+              <Image
+                src={company.logo_url}
+                alt={company.company_name}
+                width={56}
+                height={56}
+                unoptimized
+                className="h-12 w-auto object-contain"
+              />
+            )}
+            <div>
+              <p className="text-lg font-bold tracking-tight text-[#082e49]">
+                {company.company_name}
+              </p>
+              <p className="text-xs text-[#557a90]">
+                {[company.address, company.phone, company.email].filter(Boolean).join(' · ')}
+              </p>
+            </div>
+          </div>
+          <div className="text-right">
+            <p className="text-xs font-mono uppercase tracking-wider text-[#0d9488]">
+              Return &amp; Closing Report
+            </p>
+            <p className="text-lg font-mono font-bold text-[#0a3654]">
+              {report.document_number}
+            </p>
+            <p className="text-xs text-[#557a90]">
+              Order: <span className="font-mono font-semibold">{order.order_number}</span> ·{' '}
+              {order.status_label}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl border border-[#cbe2ee] bg-[#f4fafe] p-4 text-xs print:bg-slate-50">
+          <div>
+            <p className="font-mono uppercase text-[10px] text-[#557a90]">Customer</p>
+            <p className="font-semibold text-sm text-[#082e49]">{customer.name}</p>
+            {customer.contact_person && <p>Attn: {customer.contact_person}</p>}
+            {customer.phone && <p>Tel: {customer.phone}</p>}
+          </div>
+          <div>
+            <p className="font-mono uppercase text-[10px] text-[#557a90]">Site &amp; Rental Dates</p>
+            {job_site && <p className="font-semibold text-sm text-[#082e49]">{job_site.site_name}</p>}
+            <p>{order.start_date} → {order.expected_return_date}</p>
+            <p className="text-[#557a90]">Generated: {report.issued_date_formatted}</p>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto rounded-xl border border-[#cbe2ee]">
+          <table className="w-full min-w-[640px] text-left text-xs">
+            <thead className="border-b border-[#cbe2ee] bg-[#f4fafe] font-mono uppercase text-[#557a90]">
+              <tr>
+                <th className="px-3 py-2.5">Material</th>
+                <th className="px-2 py-2.5 text-right">Sent</th>
+                <th className="px-2 py-2.5 text-right text-emerald-700">Good</th>
+                <th className="px-2 py-2.5 text-right text-amber-700">Damaged</th>
+                <th className="px-2 py-2.5 text-right text-sky-700">Repair</th>
+                <th className="px-2 py-2.5 text-right text-rose-700">Lost</th>
+                <th className="px-3 py-2.5 text-right">Still Out</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#e1f0f8]">
+              {items.map((row) => (
+                <tr key={row.material_id}>
+                  <td className="px-3 py-2">
+                    <p className="font-semibold">{row.name}</p>
+                    <p className="font-mono text-[11px] text-[#557a90]">{row.code}</p>
+                  </td>
+                  <td className="px-2 py-2 text-right font-mono">{row.dispatched_qty}</td>
+                  <td className="px-2 py-2 text-right font-mono text-emerald-700">{row.returned_good_qty}</td>
+                  <td className="px-2 py-2 text-right font-mono text-amber-700">{row.damaged_qty}</td>
+                  <td className="px-2 py-2 text-right font-mono text-sky-700">{row.under_repair_qty}</td>
+                  <td className="px-2 py-2 text-right font-mono text-rose-700">{row.lost_qty}</td>
+                  <td className="px-3 py-2 text-right font-mono font-bold">{row.remaining_out_qty}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr className="border-t-2 border-[#0a3654] bg-[#eef7fc] font-mono font-bold">
+                <td className="px-3 py-2">TOTALS</td>
+                <td className="px-2 py-2 text-right">{summary.total_dispatched}</td>
+                <td className="px-2 py-2 text-right text-emerald-700">{summary.total_good}</td>
+                <td className="px-2 py-2 text-right text-amber-700">{summary.total_damaged}</td>
+                <td className="px-2 py-2 text-right text-sky-700">{summary.total_under_repair}</td>
+                <td className="px-2 py-2 text-right text-rose-700">{summary.total_lost}</td>
+                <td className="px-3 py-2 text-right">{summary.total_remaining_out}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        {inspections.length > 0 && (
+          <div className="space-y-1.5 text-xs">
+            <p className="font-mono uppercase text-[11px] font-semibold text-[#557a90]">
+              Recorded Return Inspections
+            </p>
+            <div className="rounded-xl border border-[#cbe2ee] overflow-hidden">
+              <table className="w-full text-left">
+                <thead className="border-b border-[#cbe2ee] bg-[#f4fafe] text-[11px] font-mono text-[#557a90]">
+                  <tr>
+                    <th className="px-3 py-2">Return #</th>
+                    <th className="px-3 py-2">Date</th>
+                    <th className="px-3 py-2">Inspector</th>
+                    <th className="px-3 py-2 text-right">Units</th>
+                    <th className="px-3 py-2">Notes</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#e1f0f8]">
+                  {inspections.map((insp) => (
+                    <tr key={insp.id}>
+                      <td className="px-3 py-2 font-mono font-semibold">{insp.return_number}</td>
+                      <td className="px-3 py-2 font-mono">{insp.return_date}</td>
+                      <td className="px-3 py-2">{insp.inspector_name ?? '—'}</td>
+                      <td className="px-3 py-2 text-right font-mono">{insp.total_units}</td>
+                      <td className="px-3 py-2 text-[#557a90]">{insp.notes || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {supplier_obligations.length > 0 && (
+          <div className="space-y-1.5 text-xs">
+            <p className="font-mono uppercase text-[11px] font-semibold text-[#557a90]">
+              Supplier Return Tracking
+            </p>
+            <div className="rounded-xl border border-[#cbe2ee] overflow-hidden">
+              <table className="w-full text-left">
+                <thead className="border-b border-[#cbe2ee] bg-[#f4fafe] text-[11px] font-mono text-[#557a90]">
+                  <tr>
+                    <th className="px-3 py-2">Supplier &amp; Material</th>
+                    <th className="px-3 py-2 text-right">Dispatched</th>
+                    <th className="px-3 py-2 text-right">Returned to Supplier</th>
+                    <th className="px-3 py-2">Due Date</th>
+                    <th className="px-3 py-2">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#e1f0f8]">
+                  {supplier_obligations.map((sup) => (
+                    <tr key={sup.allocation_id}>
+                      <td className="px-3 py-2 font-medium">
+                        {sup.supplier_name} · {sup.material_name}
+                      </td>
+                      <td className="px-3 py-2 text-right font-mono">{sup.dispatched_qty}</td>
+                      <td className="px-3 py-2 text-right font-mono">
+                        {sup.supplier_returned_qty}
+                      </td>
+                      <td className="px-3 py-2 font-mono">{sup.supplier_return_due_date ?? '—'}</td>
+                      <td className="px-3 py-2">{sup.supplier_status}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {(summary.total_repair_fee > 0 || summary.total_replacement_fee > 0) && (
+          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 flex flex-wrap justify-between gap-3 text-xs text-rose-900">
+            <span>
+              Suggested Damage / Repair Fees:{' '}
+              <strong className="font-mono">
+                {summary.total_repair_fee.toLocaleString()} {summary.currency}
+              </strong>
+            </span>
+            <span>
+              Suggested Lost Replacement Fees:{' '}
+              <strong className="font-mono">
+                {summary.total_replacement_fee.toLocaleString()} {summary.currency}
+              </strong>
+            </span>
+          </div>
+        )}
+
+        <div className="grid sm:grid-cols-2 gap-6 pt-3 border-t border-[#cbe2ee] text-xs">
+          <div>
+            <p className="font-semibold">{company.company_name}</p>
+            <div className="mt-2 flex items-center gap-3 min-h-[56px]">
+              {company.signature_url && (
+                <Image
+                  src={company.signature_url}
+                  alt="Signature"
+                  width={120}
+                  height={56}
+                  unoptimized
+                  className="max-h-14 w-auto object-contain"
+                />
+              )}
+              {company.stamp_url && (
+                <Image
+                  src={company.stamp_url}
+                  alt="Stamp"
+                  width={110}
+                  height={64}
+                  unoptimized
+                  className="max-h-16 w-auto object-contain"
+                />
+              )}
+            </div>
+          </div>
+          <div>
+            <p className="font-semibold">Customer / Site Acknowledgment</p>
+            <div className="mt-8 w-56 border-b border-dashed border-[#9ec6dc]" />
+            <p className="mt-1 text-[10px] text-[#557a90]">Name, Signature &amp; Date</p>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div
       className="fixed inset-0 z-[60] flex items-center justify-center bg-[#041c2c]/70 p-2 sm:p-6 print:static print:inset-auto print:bg-white print:p-0 print:block"
@@ -1118,7 +1346,7 @@ export function DocumentViewerModal({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {canIssue &&
-              doc.document_type !== 'delivery_note' &&
+              (doc.document_type === 'proforma' || doc.document_type === 'packlist') &&
               !doc.is_issued && (
                 <button
                   type="button"
@@ -1347,7 +1575,9 @@ export function DocumentViewerModal({
             ? renderPacklist(doc)
             : doc.document_type === 'delivery_note'
               ? renderDeliveryNote(doc)
-              : renderClientAgreement(doc)}
+              : doc.document_type === 'closing_report'
+                ? renderClosingReport(doc)
+                : renderClientAgreement(doc)}
         </div>
       </div>
     </div>

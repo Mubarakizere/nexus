@@ -18,11 +18,14 @@ class OrderAllocation extends Model
         'allocated_qty',
         'dispatched_qty',
         'returned_qty',
+        'supplier_returned_qty',
         'supplier_unit_cost',
         'supplier_total_cost',
         'supplier_return_due_date',
         'delivery_mode',
         'supplier_status',
+        'supplier_returned_at',
+        'supplier_return_notes',
         'notes',
     ];
 
@@ -34,9 +37,11 @@ class OrderAllocation extends Model
             'allocated_qty' => 'integer',
             'dispatched_qty' => 'integer',
             'returned_qty' => 'integer',
+            'supplier_returned_qty' => 'integer',
             'supplier_unit_cost' => 'float',
             'supplier_total_cost' => 'float',
             'supplier_return_due_date' => 'date:Y-m-d',
+            'supplier_returned_at' => 'datetime',
         ];
     }
 
@@ -63,5 +68,19 @@ class OrderAllocation extends Model
     public function remainingToDispatchQty(): int
     {
         return max(0, (int) $this->allocated_qty - (int) $this->dispatched_qty);
+    }
+
+    public function remainingToReturnQty(): int
+    {
+        return max(0, (int) $this->dispatched_qty - (int) $this->returned_qty);
+    }
+
+    public function remainingSupplierReturnQty(): int
+    {
+        if ($this->source_type !== AllocationSourceType::Supplier) {
+            return 0;
+        }
+
+        return max(0, (int) $this->dispatched_qty - (int) $this->supplier_returned_qty);
     }
 }

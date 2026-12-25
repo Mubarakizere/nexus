@@ -103,6 +103,28 @@ class OrderDocumentController extends Controller
         return $this->sendWhatsappResponse($request, 'delivery-note', $dispatch->id);
     }
 
+    public function closingReport(RentalOrder $rentalOrder): JsonResponse
+    {
+        return response()->json([
+            'document' => $this->documentService->closingReportPayload($rentalOrder),
+        ]);
+    }
+
+    public function closingReportPdf(Request $request, RentalOrder $rentalOrder): Response
+    {
+        return $this->downloadPdfResponse('closing-report', $rentalOrder->id, $request);
+    }
+
+    public function closingReportEmail(Request $request, RentalOrder $rentalOrder): JsonResponse
+    {
+        return $this->sendEmailResponse($request, 'closing-report', $rentalOrder->id);
+    }
+
+    public function closingReportWhatsapp(Request $request, RentalOrder $rentalOrder): JsonResponse
+    {
+        return $this->sendWhatsappResponse($request, 'closing-report', $rentalOrder->id);
+    }
+
     public function signedPdf(string $kind, int $recordId): Response
     {
         $rendered = $this->deliveryService->renderPdf($kind, $recordId);

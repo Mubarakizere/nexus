@@ -13,6 +13,7 @@ use App\Models\MaterialCategory;
 use App\Models\Purchase;
 use App\Models\RatePlan;
 use App\Models\RentalOrder;
+use App\Models\ReturnInspection;
 use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\User;
@@ -353,6 +354,34 @@ class SearchController extends Controller
 
             if ($dispatches !== []) {
                 $groups[] = ['key' => 'dispatches', 'label' => 'Dispatches', 'items' => $dispatches];
+            }
+
+            $returns = ReturnInspection::query()
+                ->with(['rentalOrder:id,order_number,customer_id', 'rentalOrder.customer:id,name'])
+                ->where(function ($q) use ($query) {
+                    $q->where('return_number', 'like', "%{$query}%")
+                        ->orWhere('notes', 'like', "%{$query}%")
+                        ->orWhereHas('rentalOrder', fn ($ro) => $ro
+                            ->where('order_number', 'like', "%{$query}%")
+                            ->orWhereHas('customer', fn ($c) => $c->where('name', 'like', "%{$query}%")));
+                })
+                ->latest('id')
+                ->limit(self::PER_GROUP_LIMIT)
+                ->get()
+                ->map(fn (ReturnInspection $ri) => [
+                    'id' => $ri->id,
+                    'title' => $ri->return_number,
+                    'subtitle' => collect([
+                        $ri->rentalOrder?->order_number,
+                        $ri->rentalOrder?->customer?->name,
+                    ])->filter()->implode(' · '),
+                    'meta' => $ri->return_date?->format('Y-m-d') ?? '',
+                    'href' => '/returns',
+                ])
+                ->all();
+
+            if ($returns !== []) {
+                $groups[] = ['key' => 'return_inspections', 'label' => 'Return Inspections', 'items' => $returns];
             }
         }
 

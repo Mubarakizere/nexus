@@ -101,6 +101,10 @@ class RentalOrderController extends Controller
             'dispatches.items.material:id,code,name,unit',
             'dispatches.items.location:id,code,name',
             'dispatches.items.supplier:id,name',
+            'returnInspections.inspector:id,name,email',
+            'returnInspections.items.material:id,code,name,unit,replacement_value',
+            'returnInspections.items.location:id,code,name',
+            'returnInspections.items.supplier:id,name',
             'creator:id,name,email',
             'confirmer:id,name,email',
         ]);

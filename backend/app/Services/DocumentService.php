@@ -563,6 +563,172 @@ class DocumentService
     }
 
     /**
+     * Build Return & Closing Report reconciling ordered, dispatched, returned by condition, and supplier closures.
+     *
+     * @return array<string, mixed>
+     */
+    public function closingReportPayload(RentalOrder $order): array
+    {
+        $settings = CompanySetting::current();
+
+        $order->load([
+            'customer:id,name,contact_person,phone,email,billing_address',
+            'jobSite:id,site_name,address,site_contact,phone',
+            'items.material:id,code,name,unit,specifications,replacement_value',
+            'items.allocations.supplier:id,name,phone',
+            'returnInspections.inspector:id,name,email',
+            'returnInspections.items.material:id,code,name,unit',
+        ]);
+
+        $conditionByMaterial = [];
+        $inspectionsList = [];
+
+        foreach ($order->returnInspections->sortBy('id') as $insp) {
+            $inspUnits = 0;
+            foreach ($insp->items as $ri) {
+                $mId = $ri->material_id;
+                if (! isset($conditionByMaterial[$mId])) {
+                    $conditionByMaterial[$mId] = [
+                        'good' => 0,
+                        'damaged' => 0,
+                        'under_repair' => 0,
+                        'lost' => 0,
+                        'repair_fee' => 0.0,
+                        'replacement_fee' => 0.0,
+                    ];
+                }
+                $conditionByMaterial[$mId]['good'] += (int) $ri->returned_good_qty;
+                $conditionByMaterial[$mId]['damaged'] += (int) $ri->damaged_qty;
+                $conditionByMaterial[$mId]['under_repair'] += (int) $ri->under_repair_qty;
+                $conditionByMaterial[$mId]['lost'] += (int) $ri->lost_qty;
+                $conditionByMaterial[$mId]['repair_fee'] += (float) $ri->repair_fee;
+                $conditionByMaterial[$mId]['replacement_fee'] += (float) $ri->replacement_fee;
+                $inspUnits += $ri->totalAccountedQty();
+            }
+
+            $inspectionsList[] = [
+                'id' => $insp->id,
+                'return_number' => $insp->return_number,
+                'return_date' => $insp->return_date?->format('Y-m-d'),
+                'inspector_name' => $insp->inspector?->name,
+                'total_units' => $inspUnits,
+                'total_repair_fee' => (float) $insp->total_repair_fee,
+                'total_replacement_fee' => (float) $insp->total_replacement_fee,
+                'notes' => $insp->notes,
+            ];
+        }
+
+        $itemsMap = [];
+        $supplierObligations = [];
+
+        foreach ($order->items as $orderItem) {
+            $mat = $orderItem->material;
+            if (! $mat) {
+                continue;
+            }
+            if (! isset($itemsMap[$mat->id])) {
+                $cond = $conditionByMaterial[$mat->id] ?? [
+                    'good' => 0, 'damaged' => 0, 'under_repair' => 0, 'lost' => 0, 'repair_fee' => 0.0, 'replacement_fee' => 0.0,
+                ];
+                $itemsMap[$mat->id] = [
+                    'material_id' => $mat->id,
+                    'code' => $mat->code,
+                    'name' => $mat->name,
+                    'unit' => $mat->unit,
+                    'ordered_qty' => 0,
+                    'dispatched_qty' => 0,
+                    'returned_good_qty' => $cond['good'],
+                    'damaged_qty' => $cond['damaged'],
+                    'under_repair_qty' => $cond['under_repair'],
+                    'lost_qty' => $cond['lost'],
+                    'total_returned_qty' => 0,
+                    'remaining_out_qty' => 0,
+                    'repair_fee' => round($cond['repair_fee'], 2),
+                    'replacement_fee' => round($cond['replacement_fee'], 2),
+                ];
+            }
+
+            $itemsMap[$mat->id]['ordered_qty'] += (int) $orderItem->requested_qty;
+
+            foreach ($orderItem->allocations as $alloc) {
+                $itemsMap[$mat->id]['dispatched_qty'] += (int) $alloc->dispatched_qty;
+                $itemsMap[$mat->id]['total_returned_qty'] += (int) $alloc->returned_qty;
+
+                if ($alloc->source_type === AllocationSourceType::Supplier && $alloc->dispatched_qty > 0) {
+                    $supplierObligations[] = [
+                        'allocation_id' => $alloc->id,
+                        'supplier_name' => $alloc->supplier?->name ?? 'Supplier',
+                        'material_name' => $mat->name,
+                        'dispatched_qty' => (int) $alloc->dispatched_qty,
+                        'returned_from_customer_qty' => (int) $alloc->returned_qty,
+                        'supplier_returned_qty' => (int) $alloc->supplier_returned_qty,
+                        'remaining_supplier_return_qty' => $alloc->remainingSupplierReturnQty(),
+                        'supplier_return_due_date' => $alloc->supplier_return_due_date?->format('Y-m-d'),
+                        'supplier_status' => $alloc->supplier_status,
+                    ];
+                }
+            }
+        }
+
+        $itemsList = array_values(array_map(function (array $row): array {
+            $row['remaining_out_qty'] = max(0, $row['dispatched_qty'] - $row['total_returned_qty']);
+
+            return $row;
+        }, $itemsMap));
+
+        $orderPrefix = $settings->order_prefix ?: 'ORD-';
+        $tail = str_starts_with($order->order_number, $orderPrefix)
+            ? substr($order->order_number, strlen($orderPrefix))
+            : (string) $order->id;
+
+        return [
+            'document_type' => 'closing_report',
+            'title' => 'Return & Closing Report',
+            'document_number' => 'CLS-'.$tail,
+            'issued_date_formatted' => now()->format('l, F j, Y'),
+            'city' => $this->companyCity($settings),
+            'company' => $this->companyBlock($settings),
+            'order' => [
+                'id' => $order->id,
+                'order_number' => $order->order_number,
+                'status' => $order->status->value,
+                'status_label' => $order->status->label(),
+                'start_date' => $order->start_date?->format('Y-m-d'),
+                'expected_return_date' => $order->expected_return_date?->format('Y-m-d'),
+                'currency' => $order->currency,
+            ],
+            'customer' => [
+                'name' => $order->customer->name,
+                'contact_person' => $order->customer->contact_person,
+                'phone' => $order->customer->phone,
+                'email' => $order->customer->email,
+            ],
+            'job_site' => $order->jobSite ? [
+                'site_name' => $order->jobSite->site_name,
+                'address' => $order->jobSite->address,
+                'site_contact' => $order->jobSite->site_contact,
+                'phone' => $order->jobSite->phone,
+            ] : null,
+            'items' => $itemsList,
+            'inspections' => $inspectionsList,
+            'supplier_obligations' => $supplierObligations,
+            'summary' => [
+                'total_ordered' => array_sum(array_column($itemsList, 'ordered_qty')),
+                'total_dispatched' => array_sum(array_column($itemsList, 'dispatched_qty')),
+                'total_good' => array_sum(array_column($itemsList, 'returned_good_qty')),
+                'total_damaged' => array_sum(array_column($itemsList, 'damaged_qty')),
+                'total_under_repair' => array_sum(array_column($itemsList, 'under_repair_qty')),
+                'total_lost' => array_sum(array_column($itemsList, 'lost_qty')),
+                'total_returned' => array_sum(array_column($itemsList, 'total_returned_qty')),
+                'total_remaining_out' => array_sum(array_column($itemsList, 'remaining_out_qty')),
+                'total_repair_fee' => round(array_sum(array_column($itemsList, 'repair_fee')), 2),
+                'total_replacement_fee' => round(array_sum(array_column($itemsList, 'replacement_fee')), 2),
+                'currency' => $order->currency,
+            ],
+        ];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function companyBlock(CompanySetting $settings): array

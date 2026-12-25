@@ -114,4 +114,9 @@ class RentalOrder extends Model
     {
         return $this->hasMany(Dispatch::class)->latest('id');
     }
+
+    public function returnInspections(): HasMany
+    {
+        return $this->hasMany(ReturnInspection::class)->latest('id');
+    }
 }

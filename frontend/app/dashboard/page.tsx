@@ -173,6 +173,18 @@ export default function DashboardPage() {
               >
                 Dispatch &amp; Notes →
               </Link>
+              <Link
+                href="/returns"
+                className="rounded-lg border border-[#d6eaf5] bg-[#f4fafe] px-3.5 py-3 text-xs font-semibold text-[#082e49] hover:border-[#0d9488] transition-colors"
+              >
+                Returns &amp; Closing →
+              </Link>
+              <Link
+                href="/invoices"
+                className="rounded-lg border border-[#d6eaf5] bg-[#f4fafe] px-3.5 py-3 text-xs font-semibold text-[#082e49] hover:border-[#0d9488] transition-colors"
+              >
+                Invoices &amp; PF- →
+              </Link>
               {hasPermission('manage_users') && (
                 <Link
                   href="/settings/users"

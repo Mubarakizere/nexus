@@ -79,6 +79,20 @@ class DocumentDeliveryService
             $orderNumber = $doc['order']['order_number'];
             $receiverSigPath = $dispatch->receiver_signature_path;
             $materialIds = array_values(array_filter(array_column($doc['delivery_rows'] ?? [], 'material_id')));
+        } elseif ($kind === 'closing-report') {
+            $order = RentalOrder::query()->findOrFail($recordId);
+            $doc = $this->documentService->closingReportPayload($order);
+            $view = 'documents.closing-report';
+            $orientation = 'portrait';
+            $auditable = $order;
+            $label = 'Return & Closing Report';
+            $docNum = $doc['document_number'];
+            $customerName = $doc['customer']['name'];
+            $customerEmail = $doc['customer']['email'] ?? null;
+            $customerPhone = $doc['job_site']['phone'] ?? ($doc['customer']['phone'] ?? null);
+            $orderNumber = $doc['order']['order_number'];
+            $receiverSigPath = null;
+            $materialIds = [];
         } else {
             abort(404);
         }
@@ -343,6 +357,16 @@ class DocumentDeliveryService
                 (int) $doc['summary']['total_units'],
                 $doc['order']['start_date'],
                 $doc['order']['expected_return_date'],
+            );
+        } elseif ($kind === 'closing-report') {
+            $summary = sprintf(
+                'Sent: %d | Returned: %d (Good: %d, Damaged: %d, Lost: %d) | Outstanding: %d',
+                (int) $doc['summary']['total_dispatched'],
+                (int) $doc['summary']['total_returned'],
+                (int) $doc['summary']['total_good'],
+                (int) $doc['summary']['total_damaged'],
+                (int) $doc['summary']['total_lost'],
+                (int) $doc['summary']['total_remaining_out'],
             );
         } else {
             $summary = sprintf(

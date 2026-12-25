@@ -4,9 +4,11 @@ import { useState } from 'react';
 import { useAuth } from '@/components/auth-provider';
 import { DispatchModal } from '@/components/orders/dispatch-modal';
 import { DocumentViewerModal } from '@/components/orders/document-viewer-modal';
+import { ReturnInspectionModal } from '@/components/returns/return-inspection-modal';
 import { useToast } from '@/components/toast-provider';
 import { ApiError, apiRequest } from '@/lib/api';
 import type {
+  ClosingReportDocument,
   DeliveryNoteDocument,
   DispatchRecord,
   PacklistDocument,
@@ -14,8 +16,12 @@ import type {
   RentalOrderSummary,
 } from '@/lib/types';
 
-type DetailTab = 'overview' | 'dispatches';
-type ViewerDoc = ProformaDocument | PacklistDocument | DeliveryNoteDocument;
+type DetailTab = 'overview' | 'dispatches' | 'returns';
+type ViewerDoc =
+  | ProformaDocument
+  | PacklistDocument
+  | DeliveryNoteDocument
+  | ClosingReportDocument;
 
 export function OrderDetailModal({
   order,
@@ -38,8 +44,10 @@ export function OrderDetailModal({
   const [loadingDoc, setLoadingDoc] = useState(false);
   const [activeDocument, setActiveDocument] = useState<ViewerDoc | null>(null);
   const [dispatchModalOpen, setDispatchModalOpen] = useState(false);
+  const [returnModalOpen, setReturnModalOpen] = useState(false);
 
   const canDispatch = hasPermission('manage_dispatch');
+  const canRecordReturns = hasPermission('manage_returns');
   const canViewProforma = hasRole('admin', 'manager', 'sales', 'finance');
   const canIssuePacklist = hasRole('admin', 'manager', 'sales', 'store');
 
@@ -129,6 +137,22 @@ export function OrderDetailModal({
     }
   };
 
+  const openClosingReport = async () => {
+    setLoadingDoc(true);
+    try {
+      const res = await apiRequest<{ document: ClosingReportDocument }>(
+        `/rental-orders/${order.id}/documents/closing-report`
+      );
+      setActiveDocument(res.document);
+    } catch (err: unknown) {
+      toast.error(
+        err instanceof ApiError ? err.message : 'Failed to load closing report.'
+      );
+    } finally {
+      setLoadingDoc(false);
+    }
+  };
+
   const canEdit = canManage && (order.status === 'draft' || order.status === 'confirmed');
   const canConfirm = canManage && order.status === 'draft';
   const canCancel = canManage && (order.status === 'draft' || order.status === 'confirmed');
@@ -136,6 +160,13 @@ export function OrderDetailModal({
     canDispatch &&
     (order.status === 'confirmed' || order.status === 'dispatched') &&
     (order.remaining_to_dispatch_qty ?? 0) > 0;
+  const canCreateReturn =
+    canRecordReturns &&
+    (order.status === 'dispatched' || order.status === 'partially_returned') &&
+    (order.remaining_to_return_qty ?? 0) > 0;
+  const showClosingReport =
+    (order.dispatched_total_qty ?? 0) > 0 ||
+    (order.return_inspections?.length ?? 0) > 0;
 
   return (
     <>
@@ -198,6 +229,16 @@ export function OrderDetailModal({
               >
                 {order.packlist_number ?? 'Packlist'}
               </button>
+              {showClosingReport && (
+                <button
+                  type="button"
+                  disabled={loadingDoc}
+                  onClick={() => void openClosingReport()}
+                  className="rounded-lg border border-[#cbe2ee] bg-[#eef7fc] px-2.5 py-1.5 text-xs font-semibold text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
+                >
+                  Closing Report
+                </button>
+              )}
               {canCreateDispatch && (
                 <button
                   type="button"
@@ -205,6 +246,15 @@ export function OrderDetailModal({
                   className="rounded-lg bg-[#14b8a6] px-3 py-1.5 text-xs font-semibold text-[#04282b] hover:bg-[#2dd4bf] cursor-pointer"
                 >
                   + Dispatch
+                </button>
+              )}
+              {canCreateReturn && (
+                <button
+                  type="button"
+                  onClick={() => setReturnModalOpen(true)}
+                  className="rounded-lg bg-[#0a3654] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0e4d73] cursor-pointer"
+                >
+                  + Return
                 </button>
               )}
               <button
@@ -239,6 +289,17 @@ export function OrderDetailModal({
               }`}
             >
               Dispatches &amp; Notes ({order.dispatches?.length ?? 0})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('returns')}
+              className={`rounded-md px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                tab === 'returns'
+                  ? 'bg-[#0a3654] text-white'
+                  : 'text-[#3d637a] hover:bg-white'
+              }`}
+            >
+              Returns ({order.return_inspections?.length ?? 0})
             </button>
           </div>
 
@@ -384,7 +445,7 @@ export function OrderDetailModal({
                   </div>
                 )}
               </>
-            ) : (
+            ) : tab === 'dispatches' ? (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <p className="text-xs text-[#557a90]">
@@ -444,6 +505,75 @@ export function OrderDetailModal({
                   </div>
                 )}
               </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs text-[#557a90]">
+                    Returned:{' '}
+                    <span className="font-mono font-semibold text-[#082e49]">
+                      {order.returned_total_qty ?? 0}
+                    </span>{' '}
+                    / {order.dispatched_total_qty ?? 0} dispatched · Remaining out:{' '}
+                    <span className="font-mono font-bold text-[#0f766e]">
+                      {order.remaining_to_return_qty ?? 0}
+                    </span>
+                  </p>
+                  <div className="flex items-center gap-2">
+                    {showClosingReport && (
+                      <button
+                        type="button"
+                        onClick={() => void openClosingReport()}
+                        className="rounded-lg border border-[#bcd8e7] bg-[#eef7fc] px-3 py-1.5 text-xs font-semibold text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
+                      >
+                        Closing Report
+                      </button>
+                    )}
+                    {canCreateReturn && (
+                      <button
+                        type="button"
+                        onClick={() => setReturnModalOpen(true)}
+                        className="rounded-lg bg-[#14b8a6] px-3 py-1.5 text-xs font-semibold text-[#04282b] hover:bg-[#2dd4bf] cursor-pointer"
+                      >
+                        + Record Return
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {(order.return_inspections?.length ?? 0) === 0 ? (
+                  <p className="rounded-xl border border-[#e1f0f8] px-4 py-6 text-center text-xs text-[#557a90]">
+                    No return inspections recorded for this order yet.
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {order.return_inspections?.map((ri) => (
+                      <div
+                        key={ri.id}
+                        className="rounded-xl border border-[#cbe2ee] bg-white p-4 space-y-2 text-xs"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-semibold text-[#082e49]">
+                              {ri.return_number}
+                            </span>
+                            <span className="text-[#557a90]">{ri.return_date}</span>
+                            {ri.inspector && (
+                              <span className="text-[#557a90]">· {ri.inspector.name}</span>
+                            )}
+                          </div>
+                          <span className="font-mono font-semibold text-[#082e49]">
+                            {ri.total_returned_units} units
+                          </span>
+                        </div>
+                        <p className="font-mono text-[#3d637a]">
+                          Good: {ri.good_units ?? 0} · Damaged: {ri.damaged_units ?? 0} ·
+                          Repair: {ri.under_repair_units ?? 0} · Lost: {ri.lost_units ?? 0}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             )}
           </div>
 
@@ -497,13 +627,27 @@ export function OrderDetailModal({
         />
       )}
 
+      {returnModalOpen && (
+        <ReturnInspectionModal
+          order={order}
+          onClose={() => setReturnModalOpen(false)}
+          onRecorded={() => {
+            setReturnModalOpen(false);
+            setTab('returns');
+            void refreshOrder();
+          }}
+        />
+      )}
+
       {activeDocument && (
         <DocumentViewerModal
           document={activeDocument}
           canIssue={
             activeDocument.document_type === 'proforma'
               ? canViewProforma
-              : canIssuePacklist
+              : activeDocument.document_type === 'packlist'
+                ? canIssuePacklist
+                : false
           }
           onClose={() => setActiveDocument(null)}
           onIssued={() => void refreshOrder()}

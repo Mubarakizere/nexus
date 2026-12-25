@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\OrderDocumentController;
 use App\Http\Controllers\Api\V1\PurchaseController;
 use App\Http\Controllers\Api\V1\RatePlanController;
 use App\Http\Controllers\Api\V1\RentalOrderController;
+use App\Http\Controllers\Api\V1\ReturnInspectionController;
 use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\StockController;
 use App\Http\Controllers\Api\V1\StockReservationController;
@@ -29,7 +30,7 @@ Route::prefix('v1')->group(function () {
 
     Route::get('/shared-documents/{kind}/{recordId}/pdf', [OrderDocumentController::class, 'signedPdf'])
         ->middleware('signed')
-        ->whereIn('kind', ['proforma', 'packlist', 'delivery-note'])
+        ->whereIn('kind', ['proforma', 'packlist', 'delivery-note', 'closing-report'])
         ->whereNumber('recordId')
         ->name('api.documents.signed-pdf');
 
@@ -115,6 +116,14 @@ Route::prefix('v1')->group(function () {
             Route::get('/dispatches/{dispatch}/delivery-note/pdf', [OrderDocumentController::class, 'deliveryNotePdf']);
             Route::post('/dispatches/{dispatch}/delivery-note/email', [OrderDocumentController::class, 'deliveryNoteEmail']);
             Route::post('/dispatches/{dispatch}/delivery-note/whatsapp', [OrderDocumentController::class, 'deliveryNoteWhatsapp']);
+
+            Route::get('/return-inspections', [ReturnInspectionController::class, 'index']);
+            Route::get('/return-inspections/{returnInspection}', [ReturnInspectionController::class, 'show']);
+            Route::get('/supplier-returns', [ReturnInspectionController::class, 'supplierReturns']);
+            Route::get('/rental-orders/{rentalOrder}/documents/closing-report', [OrderDocumentController::class, 'closingReport']);
+            Route::get('/rental-orders/{rentalOrder}/documents/closing-report/pdf', [OrderDocumentController::class, 'closingReportPdf']);
+            Route::post('/rental-orders/{rentalOrder}/documents/closing-report/email', [OrderDocumentController::class, 'closingReportEmail']);
+            Route::post('/rental-orders/{rentalOrder}/documents/closing-report/whatsapp', [OrderDocumentController::class, 'closingReportWhatsapp']);
         });
 
         Route::middleware('role:admin,manager,sales,finance')->group(function () {
@@ -134,6 +143,8 @@ Route::prefix('v1')->group(function () {
         Route::middleware('role:admin,manager,store')->group(function () {
             Route::post('/rental-orders/{rentalOrder}/dispatch', [DispatchController::class, 'storeForOrder']);
             Route::post('/dispatches/{dispatch}/receiver-signature', [DispatchController::class, 'uploadReceiverSignature']);
+            Route::post('/rental-orders/{rentalOrder}/returns', [ReturnInspectionController::class, 'storeForOrder']);
+            Route::post('/order-allocations/{orderAllocation}/supplier-return', [ReturnInspectionController::class, 'recordSupplierReturn']);
         });
 
         Route::middleware('role:admin,manager,sales')->group(function () {
