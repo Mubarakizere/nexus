@@ -21,6 +21,124 @@ interface NavGroup {
   items: NavItem[];
 }
 
+function NavIcon({ label, active }: { label: string; active?: boolean }) {
+  const cls = `h-4 w-4 shrink-0 transition-colors ${
+    active ? 'text-[#2dd4bf]' : 'text-[#8ec2dc] group-hover:text-white'
+  }`;
+
+  switch (label) {
+    case 'Dashboard':
+      return (
+        <svg viewBox="0 0 20 20" fill="none" className={cls} stroke="currentColor" strokeWidth="1.6">
+          <rect x="3" y="3" width="6" height="6" rx="1.2" />
+          <rect x="11" y="3" width="6" height="6" rx="1.2" />
+          <rect x="3" y="11" width="6" height="6" rx="1.2" />
+          <rect x="11" y="11" width="6" height="6" rx="1.2" />
+        </svg>
+      );
+    case 'Inventory':
+      return (
+        <svg viewBox="0 0 20 20" fill="none" className={cls} stroke="currentColor" strokeWidth="1.6">
+          <path d="M10 2.5L17 6.2v7.6L10 17.5l-7-3.7V6.2L10 2.5z" strokeLinejoin="round" />
+          <path d="M3 6.2l7 3.8 7-3.8M10 10v7.5" strokeLinejoin="round" />
+        </svg>
+      );
+    case 'Suppliers':
+      return (
+        <svg viewBox="0 0 20 20" fill="none" className={cls} stroke="currentColor" strokeWidth="1.6">
+          <path d="M3 16.5V5.5l5-2v13M8 8.5l9 2.5v5.5M2 16.5h16" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M5 7.5h1M5 10.5h1M11 12.5h1M14 13v.01" strokeLinecap="round" />
+        </svg>
+      );
+    case 'Customers':
+      return (
+        <svg viewBox="0 0 20 20" fill="none" className={cls} stroke="currentColor" strokeWidth="1.6">
+          <circle cx="7.5" cy="7" r="2.7" />
+          <path d="M2.8 16.2c.6-2.5 2.4-3.7 4.7-3.7s4.1 1.2 4.7 3.7" strokeLinecap="round" />
+          <circle cx="14" cy="8" r="2" />
+          <path d="M14.5 12.6c1.5.3 2.7 1.3 3.2 3.4" strokeLinecap="round" />
+        </svg>
+      );
+    case 'Rates & Dates':
+      return (
+        <svg viewBox="0 0 20 20" fill="none" className={cls} stroke="currentColor" strokeWidth="1.6">
+          <rect x="3" y="4" width="14" height="13" rx="1.6" />
+          <path d="M3 8.5h14M6.5 2.5v3M13.5 2.5v3" strokeLinecap="round" />
+          <path d="M7 12h2M11 12h2M7 14.5h3" strokeLinecap="round" />
+        </svg>
+      );
+    case 'Orders':
+      return (
+        <svg viewBox="0 0 20 20" fill="none" className={cls} stroke="currentColor" strokeWidth="1.6">
+          <path d="M5 3.5h10a1.5 1.5 0 011.5 1.5v11a1.5 1.5 0 01-1.5 1.5H5A1.5 1.5 0 013.5 16V5A1.5 1.5 0 015 3.5z" />
+          <path d="M6.8 7.5h6.4M6.8 10.5h6.4M6.8 13.5h4" strokeLinecap="round" />
+        </svg>
+      );
+    case 'Dispatch':
+      return (
+        <svg viewBox="0 0 20 20" fill="none" className={cls} stroke="currentColor" strokeWidth="1.6">
+          <path d="M2.5 5.5h9v8.5h-9zM11.5 8h3.6l2.4 2.8v3.2h-6V8z" strokeLinejoin="round" />
+          <circle cx="5.8" cy="14.8" r="1.6" />
+          <circle cx="14.5" cy="14.8" r="1.6" />
+        </svg>
+      );
+    case 'Returns':
+      return (
+        <svg viewBox="0 0 20 20" fill="none" className={cls} stroke="currentColor" strokeWidth="1.6">
+          <path d="M4.5 8.5H12a4 4 0 110 8H7.5" strokeLinecap="round" />
+          <path d="M7.5 5.5L4.2 8.5l3.3 3" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case 'Invoices':
+      return (
+        <svg viewBox="0 0 20 20" fill="none" className={cls} stroke="currentColor" strokeWidth="1.6">
+          <path d="M5 2.8h10v14.4l-2-1.3-1.8 1.3-1.2-1.3-1.8 1.3-1.2-1.3-2 1.3V2.8z" strokeLinejoin="round" />
+          <path d="M7.5 7h5M7.5 10h5M7.5 13h3" strokeLinecap="round" />
+        </svg>
+      );
+    case 'Control':
+      return (
+        <svg viewBox="0 0 20 20" fill="none" className={cls} stroke="currentColor" strokeWidth="1.6">
+          <path d="M4 5h12M4 10h12M4 15h12" strokeLinecap="round" />
+          <circle cx="7.5" cy="5" r="1.6" fill="#0a3654" />
+          <circle cx="13" cy="10" r="1.6" fill="#0a3654" />
+          <circle cx="9" cy="15" r="1.6" fill="#0a3654" />
+        </svg>
+      );
+    case 'Reports':
+      return (
+        <svg viewBox="0 0 20 20" fill="none" className={cls} stroke="currentColor" strokeWidth="1.6">
+          <path d="M3.5 16.5h13" strokeLinecap="round" />
+          <path d="M6 16.5V11M10 16.5V6.5M14 16.5V8.5" strokeLinecap="round" strokeWidth="2.2" />
+        </svg>
+      );
+    case 'Users':
+      return (
+        <svg viewBox="0 0 20 20" fill="none" className={cls} stroke="currentColor" strokeWidth="1.6">
+          <circle cx="10" cy="6.5" r="3" />
+          <path d="M4.2 16.5c.8-2.8 3-4.2 5.8-4.2s5 1.4 5.8 4.2" strokeLinecap="round" />
+        </svg>
+      );
+    case 'Settings':
+      return (
+        <svg viewBox="0 0 20 20" fill="none" className={cls} stroke="currentColor" strokeWidth="1.6">
+          <circle cx="10" cy="10" r="2.5" />
+          <path
+            d="M10 3.2v1.6M10 15.2v1.6M4.9 4.9l1.1 1.1M14 14l1.1 1.1M3.2 10h1.6M15.2 10h1.6M4.9 15.1L6 14M14 6l1.1-1.1"
+            strokeLinecap="round"
+          />
+        </svg>
+      );
+    default:
+      return (
+        <svg viewBox="0 0 20 20" fill="none" className={cls} stroke="currentColor" strokeWidth="1.6">
+          <path d="M4 5.5h12M4 10h12M4 14.5h8" strokeLinecap="round" />
+          <circle cx="15" cy="14.5" r="1.5" />
+        </svg>
+      );
+  }
+}
+
 const NAV_GROUPS: NavGroup[] = [
   {
     title: 'Core',
@@ -144,9 +262,53 @@ export function AppShell({
   const router = useRouter();
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const accountMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        if (window.localStorage.getItem('nexus_sidebar_collapsed') === '1') {
+          setSidebarCollapsed(true);
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleEsc = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleEsc);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, [mobileMenuOpen]);
+
+  const toggleSidebarCollapsed = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('nexus_sidebar_collapsed', next ? '1' : '0');
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (!isLoading && !user) {
@@ -213,124 +375,208 @@ export function AppShell({
     router.replace('/login');
   };
 
-  const renderSidebar = (scrollable: boolean) => (
-    <div className="flex h-full flex-col bg-[#0a3654] text-[#d5eaf5] select-none">
-      <div className="h-16 shrink-0 border-b border-white/15 px-4 flex items-center">
-        <Link href="/dashboard" className="flex items-center gap-3 min-w-0">
-          <div className="h-8 w-8 shrink-0 rounded-md bg-[#14b8a6] text-[#05292c] flex items-center justify-center font-mono text-xs font-bold">
-            NX
-          </div>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold tracking-tight text-white">
-              NEXUS
-            </p>
-            <p className="text-[10px] font-mono uppercase tracking-wider text-[#9ec6dc]">
-              Rental ERP
-            </p>
-          </div>
-        </Link>
-      </div>
+  const renderSidebar = (isMobileDrawer: boolean) => {
+    const compact = !isMobileDrawer && sidebarCollapsed;
 
-      <nav
-        className={`flex-1 px-3 py-2.5 space-y-2.5 ${
-          scrollable ? 'overflow-y-auto' : 'overflow-hidden'
-        }`}
-      >
-        {NAV_GROUPS.map((group) => {
-          const visibleItems = group.items.filter((item) => {
-            if (item.permission && !hasPermission(item.permission)) {
-              return false;
+    return (
+      <div className="flex h-full flex-col bg-[#0a3654] text-[#d5eaf5] select-none">
+        <div
+          className={`h-16 shrink-0 border-b border-white/15 flex items-center ${
+            compact ? 'justify-center px-2' : 'justify-between px-4'
+          }`}
+        >
+          <Link
+            href="/dashboard"
+            onClick={() => setMobileMenuOpen(false)}
+            className="flex items-center gap-3 min-w-0"
+            title={compact ? 'NEXUS Rental ERP' : undefined}
+          >
+            <div className="h-8 w-8 shrink-0 rounded-lg bg-[#14b8a6] text-[#05292c] flex items-center justify-center font-mono text-xs font-bold shadow-sm">
+              NX
+            </div>
+            {!compact && (
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold tracking-tight text-white">
+                  NEXUS
+                </p>
+                <p className="text-[10px] font-mono uppercase tracking-wider text-[#9ec6dc]">
+                  Rental ERP
+                </p>
+              </div>
+            )}
+          </Link>
+
+          {isMobileDrawer ? (
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-label="Close navigation menu"
+              className="rounded-lg border border-white/15 p-1.5 text-[#c8e3f2] hover:bg-white/10 hover:text-white cursor-pointer"
+            >
+              <svg viewBox="0 0 16 16" fill="none" className="h-4 w-4" stroke="currentColor" strokeWidth="1.8">
+                <path d="M4 4l8 8M12 4l-8 8" strokeLinecap="round" />
+              </svg>
+            </button>
+          ) : (
+            !compact && (
+              <button
+                type="button"
+                onClick={toggleSidebarCollapsed}
+                title="Collapse sidebar"
+                aria-label="Collapse sidebar"
+                className="rounded-md p-1.5 text-[#8ec2dc] hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+              >
+                <svg viewBox="0 0 18 18" fill="none" className="h-4 w-4" stroke="currentColor" strokeWidth="1.5">
+                  <rect x="2.5" y="3" width="13" height="12" rx="1.6" />
+                  <path d="M6.5 3v12M11 9l-2 2 2-2-2-2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            )
+          )}
+        </div>
+
+        <nav className="flex-1 overflow-y-auto no-scrollbar px-2.5 py-2 space-y-2">
+          {NAV_GROUPS.map((group) => {
+            const visibleItems = group.items.filter((item) => {
+              if (item.permission && !hasPermission(item.permission)) {
+                return false;
+              }
+              if (
+                item.anyPermissions &&
+                !item.anyPermissions.some((perm) => hasPermission(perm))
+              ) {
+                return false;
+              }
+              return true;
+            });
+
+            if (visibleItems.length === 0) {
+              return null;
             }
-            if (
-              item.anyPermissions &&
-              !item.anyPermissions.some((perm) => hasPermission(perm))
-            ) {
-              return false;
-            }
-            return true;
-          });
 
-          if (visibleItems.length === 0) {
-            return null;
-          }
+            return (
+              <div key={group.title}>
+                {!compact ? (
+                  <p className="px-2.5 mb-0.5 text-[10px] font-mono uppercase tracking-wider text-[#7db0cb]">
+                    {group.title}
+                  </p>
+                ) : (
+                  <div className="mx-2 my-1 border-t border-white/10" />
+                )}
+                <ul className="space-y-0.5">
+                  {visibleItems.map((item) => {
+                    if (!item.href) {
+                      return (
+                        <li key={item.label}>
+                          <div
+                            title={compact ? item.label : undefined}
+                            className={`flex items-center rounded-lg py-1.5 text-[13px] text-[#78a6c0] cursor-not-allowed ${
+                              compact ? 'justify-center px-2' : 'justify-between px-2.5'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <NavIcon label={item.label} />
+                              {!compact && <span className="truncate">{item.label}</span>}
+                            </div>
+                            {!compact && item.badge && (
+                              <span className="rounded bg-white/8 px-1.5 py-0.5 text-[10px] font-mono text-[#9ec6dc]/75">
+                                {item.badge}
+                              </span>
+                            )}
+                          </div>
+                        </li>
+                      );
+                    }
 
-          return (
-            <div key={group.title}>
-              <p className="px-2.5 mb-1 text-[10px] font-mono uppercase tracking-wider text-[#7db0cb]">
-                {group.title}
-              </p>
-              <ul className="space-y-0.5">
-                {visibleItems.map((item) => {
-                  if (!item.href) {
+                    const active =
+                      item.href === '/dashboard'
+                        ? pathname === '/dashboard'
+                        : pathname.startsWith(item.href);
+
                     return (
                       <li key={item.label}>
-                        <div className="flex items-center justify-between rounded-md px-2.5 py-1.5 text-[13px] text-[#78a6c0] cursor-not-allowed">
-                          <span className="truncate">{item.label}</span>
-                          {item.badge && (
-                            <span className="rounded bg-white/8 px-1.5 py-0.5 text-[10px] font-mono text-[#9ec6dc]/75">
+                        <Link
+                          href={item.href}
+                          onClick={() => setMobileMenuOpen(false)}
+                          aria-current={active ? 'page' : undefined}
+                          title={compact ? item.label : undefined}
+                          className={`group relative flex items-center rounded-lg py-1.5 text-[13px] font-medium transition-colors ${
+                            compact ? 'justify-center px-2' : 'justify-between px-2.5'
+                          } ${
+                            active
+                              ? 'bg-white/12 text-white shadow-sm ring-1 ring-[#14b8a6]/35'
+                              : 'text-[#cde6f3] hover:bg-white/8 hover:text-white'
+                          }`}
+                        >
+                          {active && !compact && (
+                            <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r bg-[#14b8a6]" />
+                          )}
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <NavIcon label={item.label} active={active} />
+                            {!compact && <span className="truncate">{item.label}</span>}
+                          </div>
+                          {!compact && item.badge && (
+                            <span
+                              className={`rounded px-1.5 py-0.5 text-[10px] font-mono ${
+                                active
+                                  ? 'bg-[#14b8a6]/25 text-[#2dd4bf]'
+                                  : 'bg-[#14b8a6]/20 text-[#2dd4bf]'
+                              }`}
+                            >
                               {item.badge}
                             </span>
                           )}
-                        </div>
+                        </Link>
                       </li>
                     );
-                  }
+                  })}
+                </ul>
+              </div>
+            );
+          })}
+        </nav>
 
-                  const active =
-                    item.href === '/dashboard'
-                      ? pathname === '/dashboard'
-                      : pathname.startsWith(item.href);
-
-                  return (
-                    <li key={item.label}>
-                      <Link
-                        href={item.href}
-                        onClick={() => setMobileMenuOpen(false)}
-                        className={`flex items-center justify-between rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors ${
-                          active
-                            ? 'bg-[#14b8a6] text-[#04282b]'
-                            : 'text-[#d5eaf5] hover:bg-white/10 hover:text-white'
-                        }`}
-                      >
-                        <span className="truncate">{item.label}</span>
-                        {item.badge && (
-                          <span
-                            className={`rounded px-1.5 py-0.5 text-[10px] font-mono ${
-                              active
-                                ? 'bg-[#04282b]/15 text-[#04282b]'
-                                : 'bg-[#14b8a6]/20 text-[#2dd4bf]'
-                            }`}
-                          >
-                            {item.badge}
-                          </span>
-                        )}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
+        <div
+          className={`shrink-0 border-t border-white/15 py-2.5 flex items-center gap-2 text-xs ${
+            compact ? 'flex-col justify-center px-2' : 'justify-between px-3.5'
+          }`}
+        >
+          {compact ? (
+            <button
+              type="button"
+              onClick={toggleSidebarCollapsed}
+              title="Expand sidebar"
+              aria-label="Expand sidebar"
+              className="rounded-md p-1.5 text-[#8ec2dc] hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+            >
+              <svg viewBox="0 0 18 18" fill="none" className="h-4 w-4" stroke="currentColor" strokeWidth="1.5">
+                <rect x="2.5" y="3" width="13" height="12" rx="1.6" />
+                <path d="M6.5 3v12M10 7l2 2-2 2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          ) : (
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="h-2 w-2 rounded-full bg-[#2dd4bf] shrink-0" />
+              <span className="truncate text-[#e1f0f8] font-medium">{user.role_label}</span>
             </div>
-          );
-        })}
-      </nav>
-
-      <div className="shrink-0 border-t border-white/15 px-4 py-3 flex items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="h-2 w-2 rounded-full bg-[#2dd4bf] shrink-0" />
-          <span className="truncate text-[#e1f0f8] font-medium">{user.role_label}</span>
+          )}
+          <span className="font-mono text-[10px] rounded bg-white/10 px-1.5 py-0.5 text-[#2dd4bf] shrink-0">
+            {companySettings?.currency ?? 'RWF'}
+          </span>
         </div>
-        <span className="font-mono text-[11px] rounded bg-white/10 px-2 py-0.5 text-[#2dd4bf] shrink-0">
-          {companySettings?.currency ?? 'RWF'}
-        </span>
       </div>
-    </div>
-  );
+    );
+  };
 
   const initials = getInitials(user.name);
 
   return (
     <div className="min-h-screen flex bg-[#eef7fc] print:block print:bg-white">
-      <aside className="hidden lg:block w-64 shrink-0 border-r border-[#cbe2ee] print:hidden">
+      <aside
+        className={`hidden lg:block shrink-0 border-r border-[#cbe2ee] transition-[width] duration-200 print:hidden ${
+          sidebarCollapsed ? 'w-[68px]' : 'w-60'
+        }`}
+      >
         <div className="sticky top-0 h-screen overflow-hidden">
           {renderSidebar(false)}
         </div>
@@ -339,10 +585,10 @@ export function AppShell({
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden print:hidden">
           <div
-            className="fixed inset-0 bg-[#041c2c]/60"
+            className="fixed inset-0 bg-[#041c2c]/60 backdrop-blur-[1px]"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="relative z-10 w-68 max-w-[85vw] h-full">
+          <div className="relative z-10 w-64 max-w-[85vw] h-full shadow-2xl">
             {renderSidebar(true)}
           </div>
         </div>
