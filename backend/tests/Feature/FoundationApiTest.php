@@ -172,4 +172,39 @@ class FoundationApiTest extends TestCase
         $this->assertDatabaseMissing('users', ['id' => $createdId]);
         $this->assertDatabaseHas('audit_logs', ['action' => 'user.deleted']);
     }
+
+    public function test_overview_returns_live_analytics_and_respects_finance_visibility(): void
+    {
+        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+
+        $admin = User::query()->where('email', 'admin@nexus.local')->firstOrFail();
+        Sanctum::actingAs($admin);
+
+        $adminRes = $this->getJson('/api/v1/foundation/overview')->assertOk();
+        $adminAnalytics = $adminRes->json('analytics');
+
+        $this->assertTrue($adminAnalytics['can_see_finance']);
+        $this->assertCount(6, $adminAnalytics['revenue_trend']);
+        $this->assertArrayHasKey('stock_health', $adminAnalytics);
+        $this->assertGreaterThan(0, $adminAnalytics['stock_health']['total']);
+        $this->assertArrayHasKey('sourcing_mix', $adminAnalytics);
+        $this->assertIsArray($adminAnalytics['invoice_ageing']);
+        $this->assertArrayHasKey('days_31_60', $adminAnalytics['invoice_ageing']);
+        $this->assertNotEmpty($adminAnalytics['order_pipeline']);
+        $this->assertNotEmpty($adminAnalytics['top_materials']);
+        $this->assertNotEmpty($adminAnalytics['due_returns_preview']);
+        $this->assertNotEmpty($adminAnalytics['alerts_preview']);
+
+        // Store role cannot receive private financial charts
+        $store = User::query()->where('email', 'store@nexus.local')->firstOrFail();
+        Sanctum::actingAs($store);
+
+        $storeRes = $this->getJson('/api/v1/foundation/overview')->assertOk();
+        $storeAnalytics = $storeRes->json('analytics');
+
+        $this->assertFalse($storeAnalytics['can_see_finance']);
+        $this->assertNull($storeAnalytics['invoice_ageing']);
+        $this->assertNull($storeAnalytics['revenue_trend'][0]['billed']);
+        $this->assertNotNull($storeAnalytics['stock_health']);
+    }
 }

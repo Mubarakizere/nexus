@@ -322,6 +322,69 @@ export interface FoundationOverview {
     outstanding_balance?: number;
     collected_revenue?: number;
   };
+  analytics?: {
+    can_see_finance: boolean;
+    revenue_trend: Array<{
+      month: string;
+      label: string;
+      short_label: string;
+      orders_count: number;
+      dispatches_count: number;
+      returns_count: number;
+      billed: number | null;
+      collected: number | null;
+    }>;
+    stock_health: {
+      available: number;
+      out: number;
+      damaged_repair: number;
+      lost: number;
+      total: number;
+    };
+    sourcing_mix: {
+      owned_units: number;
+      supplier_units: number;
+      total_units: number;
+      owned_pct: number;
+      supplier_pct: number;
+    };
+    invoice_ageing: {
+      current: number;
+      days_1_30: number;
+      days_31_60: number;
+      days_61_plus: number;
+      total_due: number;
+    } | null;
+    order_pipeline: Array<{
+      status: string;
+      label: string;
+      count: number;
+    }>;
+    top_materials: Array<{
+      material_id: number;
+      code: string;
+      name: string;
+      unit: string;
+      total_qty: number;
+      orders_count: number;
+    }>;
+    due_returns_preview: Array<{
+      id: number;
+      order_number: string;
+      customer_name: string;
+      expected_return_date: string;
+      days_delta: number;
+      is_overdue: boolean;
+    }>;
+    alerts_preview: Array<{
+      id: number;
+      category_label: string;
+      severity: 'info' | 'warning' | 'critical';
+      title: string;
+      action_href: string | null;
+      is_read: boolean;
+    }>;
+  };
   company_settings: CompanySettings;
   recent_activity: AuditLogEntry[];
 }
