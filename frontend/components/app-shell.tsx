@@ -148,33 +148,6 @@ const NAV_GROUPS: NavGroup[] = [
     title: 'Operations',
     items: [
       {
-        label: 'Inventory',
-        href: '/inventory',
-        anyPermissions: ['manage_catalogue', 'view_catalogue', 'manage_stock', 'view_stock', 'manage_invoices'],
-      },
-      {
-        label: 'Suppliers',
-        href: '/suppliers',
-        anyPermissions: ['manage_catalogue', 'view_catalogue', 'manage_stock', 'view_stock'],
-      },
-      {
-        label: 'Customers',
-        href: '/customers',
-        anyPermissions: ['manage_customers', 'manage_orders', 'view_orders', 'view_reports'],
-      },
-      {
-        label: 'Rates & Dates',
-        href: '/rates',
-        anyPermissions: [
-          'manage_catalogue',
-          'view_catalogue',
-          'manage_stock',
-          'view_stock',
-          'manage_orders',
-          'view_orders',
-        ],
-      },
-      {
         label: 'Orders',
         href: '/orders',
         anyPermissions: ['manage_orders', 'view_orders'],
@@ -188,6 +161,38 @@ const NAV_GROUPS: NavGroup[] = [
         label: 'Returns',
         href: '/returns',
         anyPermissions: ['manage_returns', 'manage_orders', 'view_orders'],
+      },
+      {
+        label: 'Rates & Dates',
+        href: '/rates',
+        anyPermissions: [
+          'manage_catalogue',
+          'view_catalogue',
+          'manage_stock',
+          'view_stock',
+          'manage_orders',
+          'view_orders',
+        ],
+      },
+    ],
+  },
+  {
+    title: 'Catalogue',
+    items: [
+      {
+        label: 'Inventory',
+        href: '/inventory',
+        anyPermissions: ['manage_catalogue', 'view_catalogue', 'manage_stock', 'view_stock', 'manage_invoices'],
+      },
+      {
+        label: 'Customers',
+        href: '/customers',
+        anyPermissions: ['manage_customers', 'manage_orders', 'view_orders', 'view_reports'],
+      },
+      {
+        label: 'Suppliers',
+        href: '/suppliers',
+        anyPermissions: ['manage_catalogue', 'view_catalogue', 'manage_stock', 'view_stock'],
       },
     ],
   },
@@ -263,9 +268,30 @@ export function AppShell({
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [manualGroup, setManualGroup] = useState<{ path: string; group: string | null } | null>(null);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const accountMenuRef = useRef<HTMLDivElement>(null);
+
+  const activeGroupTitle =
+    NAV_GROUPS.find(
+      (g) =>
+        g.title !== 'Core' &&
+        g.items.some((item) => item.href && pathname.startsWith(item.href))
+    )?.title ?? null;
+
+  const expandedGroup =
+    manualGroup && manualGroup.path === pathname
+      ? manualGroup.group
+      : (activeGroupTitle ?? 'Operations');
+
+  const toggleGroup = (title: string) => {
+    const currentlyOpen = expandedGroup === title;
+    setManualGroup({
+      path: pathname,
+      group: currentlyOpen ? null : title,
+    });
+  };
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -456,81 +482,111 @@ export function AppShell({
 
             return (
               <div key={group.title}>
-                {!compact ? (
-                  <p className="px-2.5 mb-0.5 text-[10px] font-mono uppercase tracking-wider text-[#7db0cb]">
-                    {group.title}
-                  </p>
+                {group.title === 'Core' ? (
+                  !compact && (
+                    <p className="px-2.5 mb-0.5 text-[10px] font-mono uppercase tracking-wider text-[#7db0cb]">
+                      {group.title}
+                    </p>
+                  )
+                ) : !compact ? (
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(group.title)}
+                    aria-expanded={expandedGroup === group.title}
+                    className="w-full flex items-center justify-between rounded-md px-2.5 py-1.5 mb-0.5 text-[10px] font-mono uppercase tracking-wider text-[#8ec2dc] hover:bg-white/6 hover:text-white transition-colors cursor-pointer"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <span>{group.title}</span>
+                      {expandedGroup !== group.title && activeGroupTitle === group.title && (
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#14b8a6]" />
+                      )}
+                    </span>
+                    <svg
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      className={`h-3 w-3 text-[#7db0cb] transition-transform duration-150 ${
+                        expandedGroup === group.title ? 'rotate-90 text-[#2dd4bf]' : ''
+                      }`}
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                    >
+                      <path d="M6 4l4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </button>
                 ) : (
                   <div className="mx-2 my-1 border-t border-white/10" />
                 )}
-                <ul className="space-y-0.5">
-                  {visibleItems.map((item) => {
-                    if (!item.href) {
+
+                {(compact || group.title === 'Core' || expandedGroup === group.title) && (
+                  <ul className="space-y-0.5">
+                    {visibleItems.map((item) => {
+                      if (!item.href) {
+                        return (
+                          <li key={item.label}>
+                            <div
+                              title={compact ? item.label : undefined}
+                              className={`flex items-center rounded-lg py-1.5 text-[13px] text-[#78a6c0] cursor-not-allowed ${
+                                compact ? 'justify-center px-2' : 'justify-between px-2.5'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <NavIcon label={item.label} />
+                                {!compact && <span className="truncate">{item.label}</span>}
+                              </div>
+                              {!compact && item.badge && (
+                                <span className="rounded bg-white/8 px-1.5 py-0.5 text-[10px] font-mono text-[#9ec6dc]/75">
+                                  {item.badge}
+                                </span>
+                              )}
+                            </div>
+                          </li>
+                        );
+                      }
+
+                      const active =
+                        item.href === '/dashboard'
+                          ? pathname === '/dashboard'
+                          : pathname.startsWith(item.href);
+
                       return (
                         <li key={item.label}>
-                          <div
+                          <Link
+                            href={item.href}
+                            onClick={() => setMobileMenuOpen(false)}
+                            aria-current={active ? 'page' : undefined}
                             title={compact ? item.label : undefined}
-                            className={`flex items-center rounded-lg py-1.5 text-[13px] text-[#78a6c0] cursor-not-allowed ${
+                            className={`group relative flex items-center rounded-lg py-1.5 text-[13px] font-medium transition-colors ${
                               compact ? 'justify-center px-2' : 'justify-between px-2.5'
+                            } ${
+                              active
+                                ? 'bg-white/12 text-white shadow-sm ring-1 ring-[#14b8a6]/35'
+                                : 'text-[#cde6f3] hover:bg-white/8 hover:text-white'
                             }`}
                           >
+                            {active && !compact && (
+                              <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r bg-[#14b8a6]" />
+                            )}
                             <div className="flex items-center gap-2.5 min-w-0">
-                              <NavIcon label={item.label} />
+                              <NavIcon label={item.label} active={active} />
                               {!compact && <span className="truncate">{item.label}</span>}
                             </div>
                             {!compact && item.badge && (
-                              <span className="rounded bg-white/8 px-1.5 py-0.5 text-[10px] font-mono text-[#9ec6dc]/75">
+                              <span
+                                className={`rounded px-1.5 py-0.5 text-[10px] font-mono ${
+                                  active
+                                    ? 'bg-[#14b8a6]/25 text-[#2dd4bf]'
+                                    : 'bg-[#14b8a6]/20 text-[#2dd4bf]'
+                                }`}
+                              >
                                 {item.badge}
                               </span>
                             )}
-                          </div>
+                          </Link>
                         </li>
                       );
-                    }
-
-                    const active =
-                      item.href === '/dashboard'
-                        ? pathname === '/dashboard'
-                        : pathname.startsWith(item.href);
-
-                    return (
-                      <li key={item.label}>
-                        <Link
-                          href={item.href}
-                          onClick={() => setMobileMenuOpen(false)}
-                          aria-current={active ? 'page' : undefined}
-                          title={compact ? item.label : undefined}
-                          className={`group relative flex items-center rounded-lg py-1.5 text-[13px] font-medium transition-colors ${
-                            compact ? 'justify-center px-2' : 'justify-between px-2.5'
-                          } ${
-                            active
-                              ? 'bg-white/12 text-white shadow-sm ring-1 ring-[#14b8a6]/35'
-                              : 'text-[#cde6f3] hover:bg-white/8 hover:text-white'
-                          }`}
-                        >
-                          {active && !compact && (
-                            <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r bg-[#14b8a6]" />
-                          )}
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <NavIcon label={item.label} active={active} />
-                            {!compact && <span className="truncate">{item.label}</span>}
-                          </div>
-                          {!compact && item.badge && (
-                            <span
-                              className={`rounded px-1.5 py-0.5 text-[10px] font-mono ${
-                                active
-                                  ? 'bg-[#14b8a6]/25 text-[#2dd4bf]'
-                                  : 'bg-[#14b8a6]/20 text-[#2dd4bf]'
-                              }`}
-                            >
-                              {item.badge}
-                            </span>
-                          )}
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
+                    })}
+                  </ul>
+                )}
               </div>
             );
           })}
