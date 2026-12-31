@@ -15,6 +15,8 @@ class Purchase extends Model
         'purchase_date',
         'currency',
         'total_cost',
+        'paid_amount',
+        'payment_status',
         'notes',
         'received_by',
     ];
@@ -24,6 +26,7 @@ class Purchase extends Model
         return [
             'purchase_date' => 'date:Y-m-d',
             'total_cost' => 'float',
+            'paid_amount' => 'float',
         ];
     }
 
@@ -45,5 +48,15 @@ class Purchase extends Model
     public function items(): HasMany
     {
         return $this->hasMany(PurchaseItem::class);
+    }
+
+    public function supplierPayments(): HasMany
+    {
+        return $this->hasMany(SupplierPayment::class)->latest('payment_date')->latest('id');
+    }
+
+    public function balanceDue(): float
+    {
+        return round(max(0.0, (float) $this->total_cost - (float) ($this->paid_amount ?? 0)), 2);
     }
 }

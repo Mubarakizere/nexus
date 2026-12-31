@@ -9,6 +9,7 @@ import { CatalogueTab } from '@/components/inventory/catalogue-tab';
 import { CategoriesTab } from '@/components/inventory/categories-tab';
 import { MovementsTab } from '@/components/inventory/movements-tab';
 import { PurchasesTab } from '@/components/inventory/purchases-tab';
+import { RepairsTab } from '@/components/inventory/repairs-tab';
 import { StockTab } from '@/components/inventory/stock-tab';
 import { apiRequest } from '@/lib/api';
 import type {
@@ -18,13 +19,14 @@ import type {
   SupplierItem,
 } from '@/lib/types';
 
-type InventoryTab = 'catalogue' | 'categories' | 'stock' | 'purchases' | 'movements';
+type InventoryTab = 'catalogue' | 'categories' | 'stock' | 'purchases' | 'repairs' | 'movements';
 
 const VALID_INVENTORY_TABS: InventoryTab[] = [
   'catalogue',
   'categories',
   'stock',
   'purchases',
+  'repairs',
   'movements',
 ];
 
@@ -107,6 +109,7 @@ function InventoryContent() {
     { id: 'categories', label: 'Categories', visible: canViewCatalogue },
     { id: 'stock', label: 'Stock', visible: canViewStock },
     { id: 'purchases', label: 'Purchases', visible: canViewPurchases },
+    { id: 'repairs', label: 'Repairs', visible: canViewStock },
     { id: 'movements', label: 'Movements', visible: canViewStock },
   ];
 
@@ -189,6 +192,17 @@ function InventoryContent() {
               materials={materials}
               refreshSignal={refreshSignal}
               onPurchaseCreated={handleMutated}
+            />
+          )}
+
+          {currentTab === 'repairs' && (
+            <RepairsTab
+              canManage={canManageStock}
+              currency={companySettings?.currency ?? 'RWF'}
+              locations={locations}
+              materials={materials}
+              refreshSignal={refreshSignal}
+              onRepairMutated={handleMutated}
             />
           )}
 

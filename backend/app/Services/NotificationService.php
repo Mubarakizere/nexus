@@ -39,6 +39,7 @@ class NotificationService
             'invoice_due' => 0,
             'low_stock' => 0,
             'damage_loss' => 0,
+            'supplier_payable' => 0,
         ];
 
         // 1. Upcoming & overdue customer returns (48h lookahead + past expected_return_date)
@@ -285,6 +286,42 @@ class NotificationService
         foreach ($inspectionsWithExceptions as $inspection) {
             $count = $this->dispatchReturnExceptionForInspection($inspection, $usersByRole);
             $created['damage_loss'] += $count;
+            $created['total'] += $count;
+        }
+
+        // 6. Unpaid supplier payables (rental allocations + stock purchases)
+        $payablesData = app(SupplierPaymentService::class)->payables();
+        foreach ($payablesData['suppliers'] as $supRow) {
+            $balanceDue = (float) ($supRow['balance_due'] ?? 0);
+            if ($balanceDue <= 0) {
+                continue;
+            }
+
+            $count = $this->fanOutToRoles(
+                usersByRole: $usersByRole,
+                roles: [UserRole::Admin, UserRole::Manager, UserRole::Finance],
+                category: NotificationCategory::SupplierPayable,
+                severity: NotificationSeverity::Warning,
+                title: sprintf('Unpaid Supplier Balance: %s', $supRow['supplier_name']),
+                message: sprintf(
+                    'Outstanding payable balance of %s %s across %d rental(s) and %d purchase(s).',
+                    number_format($balanceDue),
+                    $supRow['currency'],
+                    (int) ($supRow['allocations_count'] ?? 0),
+                    (int) ($supRow['purchases_count'] ?? 0),
+                ),
+                entityType: 'supplier',
+                entityId: (int) $supRow['supplier_id'],
+                actionHref: '/suppliers?tab=payables',
+                dedupeKey: sprintf('supplier_payable:sup:%d:%s', (int) $supRow['supplier_id'], number_format($balanceDue, 2, '.', '')),
+                metadata: [
+                    'supplier_id' => (int) $supRow['supplier_id'],
+                    'balance_due' => $balanceDue,
+                    'currency' => $supRow['currency'],
+                ],
+            );
+
+            $created['supplier_payable'] += $count;
             $created['total'] += $count;
         }
 

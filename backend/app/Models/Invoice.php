@@ -26,6 +26,7 @@ class Invoice extends Model
         'deposit_applied',
         'total_amount',
         'paid_amount',
+        'credit_amount',
         'balance_due',
         'currency',
         'status',
@@ -49,6 +50,7 @@ class Invoice extends Model
             'deposit_applied' => 'float',
             'total_amount' => 'float',
             'paid_amount' => 'float',
+            'credit_amount' => 'float',
             'balance_due' => 'float',
             'status' => InvoiceStatus::class,
         ];
@@ -77,6 +79,11 @@ class Invoice extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class)->latest('payment_date')->latest('id');
+    }
+
+    public function creditNotes(): HasMany
+    {
+        return $this->hasMany(CreditNote::class)->latest('issue_date')->latest('id');
     }
 
     public function isEffectivelyOverdue(): bool

@@ -9,6 +9,7 @@ enum NotificationCategory: string
     case InvoiceDue = 'invoice_due';
     case LowStock = 'low_stock';
     case DamageLoss = 'damage_loss';
+    case SupplierPayable = 'supplier_payable';
 
     public function label(): string
     {
@@ -18,6 +19,7 @@ enum NotificationCategory: string
             self::InvoiceDue => 'Invoice Payment',
             self::LowStock => 'Low Stock',
             self::DamageLoss => 'Damage / Loss',
+            self::SupplierPayable => 'Supplier Payable',
         };
     }
 

@@ -21,6 +21,9 @@ class PurchaseResource extends JsonResource
             'purchase_date' => $this->purchase_date?->format('Y-m-d'),
             'currency' => $this->currency,
             'total_cost' => (float) $this->total_cost,
+            'paid_amount' => (float) ($this->paid_amount ?? 0),
+            'balance_due' => $this->balanceDue(),
+            'payment_status' => $this->payment_status ?? 'unpaid',
             'notes' => $this->notes,
             'supplier' => $this->whenLoaded('supplier', fn () => [
                 'id' => $this->supplier->id,

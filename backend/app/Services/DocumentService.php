@@ -9,6 +9,7 @@ use App\Models\Dispatch;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\RentalOrder;
+use App\Models\SupplierPayment;
 use App\Models\User;
 use App\Support\CurrencyWords;
 use Carbon\Carbon;
@@ -877,6 +878,63 @@ class DocumentService
                 'reference_no' => $payment->reference_no,
                 'notes' => $payment->notes,
                 'recorder_name' => $payment->recorder?->name,
+            ],
+        ];
+    }
+
+    /**
+     * Build payload for a Supplier Payment Voucher (SPAY-).
+     *
+     * @return array<string, mixed>
+     */
+    public function supplierPaymentVoucherPayload(SupplierPayment $payment): array
+    {
+        $payment->loadMissing([
+            'supplier:id,name,contact_person,phone,email',
+            'rentalOrder:id,order_number',
+            'purchase:id,reference_no',
+            'orderAllocation.orderItem.material:id,code,name',
+            'recorder:id,name',
+        ]);
+
+        $settings = CompanySetting::current();
+        $currency = $payment->currency ?: ($settings->currency ?: 'RWF');
+
+        $appliedTo = 'General Supplier Account';
+        if ($payment->rentalOrder) {
+            $mat = $payment->orderAllocation?->orderItem?->material?->name;
+            $appliedTo = $mat
+                ? sprintf('%s (%s)', $payment->rentalOrder->order_number, $mat)
+                : $payment->rentalOrder->order_number;
+        } elseif ($payment->purchase) {
+            $appliedTo = sprintf('Purchase %s', $payment->purchase->reference_no);
+        }
+
+        return [
+            'document_type' => 'supplier_payment_voucher',
+            'document_number' => $payment->payment_number,
+            'payment_date' => $payment->payment_date?->format('Y-m-d'),
+            'payment_date_medium' => $payment->payment_date?->format('d M Y'),
+            'company' => $this->companyBlock($settings),
+            'supplier' => [
+                'id' => $payment->supplier?->id,
+                'name' => $payment->supplier?->name ?? 'Supplier',
+                'contact_person' => $payment->supplier?->contact_person,
+                'phone' => $payment->supplier?->phone,
+                'email' => $payment->supplier?->email,
+            ],
+            'payment' => [
+                'id' => $payment->id,
+                'payment_number' => $payment->payment_number,
+                'amount' => (float) $payment->amount,
+                'currency' => $currency,
+                'amount_in_words' => CurrencyWords::toWords((float) $payment->amount, $currency),
+                'payment_method' => $payment->payment_method->value,
+                'payment_method_label' => $payment->payment_method->label(),
+                'reference' => $payment->reference,
+                'applied_to' => $appliedTo,
+                'notes' => $payment->notes,
+                'recorded_by_name' => $payment->recorder?->name,
             ],
         ];
     }

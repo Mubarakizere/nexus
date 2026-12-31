@@ -246,6 +246,9 @@ export interface PurchaseRecord {
   purchase_date: string;
   currency: string;
   total_cost: number;
+  paid_amount: number;
+  balance_due: number;
+  payment_status: 'unpaid' | 'partial' | 'paid';
   notes: string | null;
   supplier: {
     id: number;
@@ -1558,4 +1561,140 @@ export interface ManagementReportResponse {
   summary: Record<string, unknown>;
   columns: ReportColumn[];
   rows: Array<Record<string, string | number | boolean | null>>;
+}
+
+export interface SupplierPayableSummary {
+  supplier_id: number;
+  supplier_name: string;
+  contact_person: string;
+  phone: string;
+  allocations_count: number;
+  total_cost: number;
+  total_paid: number;
+  balance_due: number;
+  payments_count: number;
+  last_payment_date: string | null;
+  currency: string;
+}
+
+export interface SupplierPayableAllocation {
+  id: number;
+  supplier_id: number;
+  supplier_name: string;
+  rental_order_id: number;
+  order_number: string;
+  order_status: string;
+  customer_name: string;
+  material_id: number | null;
+  material_code: string;
+  material_name: string;
+  material_unit: string;
+  allocated_qty: number;
+  supplier_unit_cost: number;
+  supplier_total_cost: number;
+  paid_amount: number;
+  balance_due: number;
+  currency: string;
+  supplier_return_due_date: string | null;
+  supplier_status: string;
+}
+
+export interface SupplierPayablePurchase {
+  id: number;
+  reference_no: string;
+  supplier_id: number;
+  supplier_name: string;
+  location_name: string;
+  purchase_date: string;
+  total_cost: number;
+  paid_amount: number;
+  balance_due: number;
+  currency: string;
+  payment_status: 'unpaid' | 'partial' | 'paid';
+}
+
+export interface SupplierPayablesResponse {
+  summary: {
+    currency: string;
+    suppliers_count: number;
+    total_supplier_cost: number;
+    total_paid: number;
+    total_balance_due: number;
+  };
+  suppliers: SupplierPayableSummary[];
+  allocations: SupplierPayableAllocation[];
+  purchases: SupplierPayablePurchase[];
+}
+
+export interface SupplierPaymentItem {
+  id: number;
+  payment_number: string;
+  supplier_id: number;
+  supplier_name: string;
+  order_allocation_id: number | null;
+  rental_order_id: number | null;
+  order_number: string | null;
+  purchase_id: number | null;
+  purchase_reference_no: string | null;
+  material_name: string | null;
+  amount: number;
+  currency: string;
+  payment_date: string;
+  payment_method: PaymentMethodValue;
+  payment_method_label: string;
+  reference: string | null;
+  notes: string | null;
+  recorded_by_name: string | null;
+}
+
+export type CreditNoteTypeValue = 'credit_note' | 'deposit_refund';
+
+export interface CreditNoteItem {
+  id: number;
+  credit_note_number: string;
+  type: CreditNoteTypeValue;
+  type_label: string;
+  invoice_id: number | null;
+  invoice_number: string | null;
+  rental_order_id: number | null;
+  order_number: string | null;
+  customer_id: number;
+  customer_name: string;
+  issue_date: string;
+  amount: number;
+  currency: string;
+  refund_method: PaymentMethodValue | null;
+  refund_method_label: string | null;
+  reference_no: string | null;
+  reason: string;
+  notes: string | null;
+  issued_by_name: string | null;
+}
+
+export interface RepairTicketItem {
+  id: number;
+  ticket_number: string;
+  material_id: number;
+  material_code: string;
+  material_name: string;
+  material_unit: string;
+  location_id: number;
+  location_name: string;
+  source_condition: 'damaged' | 'under_repair';
+  quantity: number;
+  repaired_qty: number;
+  scrapped_qty: number;
+  remaining_qty: number;
+  status: 'open' | 'in_progress' | 'partial' | 'completed' | 'scrapped';
+  vendor_name: string | null;
+  estimated_cost: number;
+  actual_cost: number;
+  currency: string;
+  opened_date: string;
+  expected_completion_date: string | null;
+  completed_date: string | null;
+  issue_description: string;
+  resolution_notes: string | null;
+  opened_by_name: string | null;
+  completed_by_name: string | null;
 }

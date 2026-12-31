@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\AvailabilityController;
 use App\Http\Controllers\Api\V1\CompanySettingController;
 use App\Http\Controllers\Api\V1\ControlCenterController;
+use App\Http\Controllers\Api\V1\CreditNoteController;
 use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\DispatchController;
 use App\Http\Controllers\Api\V1\FoundationController;
@@ -18,12 +19,14 @@ use App\Http\Controllers\Api\V1\OrderDocumentController;
 use App\Http\Controllers\Api\V1\PurchaseController;
 use App\Http\Controllers\Api\V1\RatePlanController;
 use App\Http\Controllers\Api\V1\RentalOrderController;
+use App\Http\Controllers\Api\V1\RepairTicketController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\ReturnInspectionController;
 use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\StockController;
 use App\Http\Controllers\Api\V1\StockReservationController;
 use App\Http\Controllers\Api\V1\SupplierController;
+use App\Http\Controllers\Api\V1\SupplierPaymentController;
 use App\Http\Controllers\Api\V1\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -79,10 +82,14 @@ Route::prefix('v1')->group(function () {
             Route::get('/materials/{material}', [MaterialController::class, 'show']);
             Route::get('/stock', [StockController::class, 'index']);
             Route::get('/stock/movements', [StockController::class, 'movements']);
+            Route::get('/repair-tickets', [RepairTicketController::class, 'index']);
         });
 
         Route::middleware('role:admin,manager,store,finance')->group(function () {
             Route::get('/purchases', [PurchaseController::class, 'index']);
+            Route::get('/supplier-payments', [SupplierPaymentController::class, 'index']);
+            Route::get('/supplier-payments/payables', [SupplierPaymentController::class, 'payables']);
+            Route::get('/supplier-payments/{supplierPayment}/voucher/pdf', [SupplierPaymentController::class, 'voucherPdf']);
         });
 
         Route::middleware('role:admin,manager,store')->group(function () {
@@ -108,6 +115,8 @@ Route::prefix('v1')->group(function () {
             Route::post('/stock/transfer', [StockController::class, 'transfer']);
 
             Route::post('/purchases', [PurchaseController::class, 'store']);
+            Route::post('/repair-tickets', [RepairTicketController::class, 'store']);
+            Route::post('/repair-tickets/{repairTicket}/complete', [RepairTicketController::class, 'complete']);
         });
 
         Route::middleware('role:admin,manager,sales,store,finance')->group(function () {
@@ -195,6 +204,9 @@ Route::prefix('v1')->group(function () {
 
             Route::get('/payments', [InvoiceController::class, 'payments']);
             Route::post('/invoices/{invoice}/payments', [InvoiceController::class, 'recordPayment']);
+            Route::get('/credit-notes', [CreditNoteController::class, 'index']);
+            Route::post('/credit-notes', [CreditNoteController::class, 'store']);
+            Route::post('/supplier-payments', [SupplierPaymentController::class, 'store']);
 
             Route::get('/invoices/{invoice}/document', [OrderDocumentController::class, 'finalInvoice']);
             Route::get('/invoices/{invoice}/document/pdf', [OrderDocumentController::class, 'finalInvoicePdf']);

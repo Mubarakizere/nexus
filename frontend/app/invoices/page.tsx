@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell';
 import { useAuth } from '@/components/auth-provider';
 import { FinalInvoiceModal } from '@/components/invoices/final-invoice-modal';
@@ -13,6 +13,9 @@ import { useToast } from '@/components/toast-provider';
 import { ApiError, apiRequest } from '@/lib/api';
 import type {
   ClosingReportDocument,
+  CreditNoteItem,
+  CreditNoteTypeValue,
+  CustomerItem,
   DeliveryNoteDocument,
   FinalInvoiceDocument,
   InvoiceSummary,
@@ -25,7 +28,7 @@ import type {
   RentalOrderSummary,
 } from '@/lib/types';
 
-type PageTab = 'final_invoices' | 'payments' | 'proformas';
+type PageTab = 'final_invoices' | 'payments' | 'credit_notes' | 'proformas';
 type ProformaSubTab = 'issued' | 'pending';
 type InvoiceStatusFilter = '' | 'unpaid' | 'partial' | 'overdue' | 'paid';
 
@@ -83,7 +86,29 @@ export default function InvoicesPage() {
     overdue_balance: 0,
   });
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
+  const [creditNotes, setCreditNotes] = useState<CreditNoteItem[]>([]);
+  const [creditSummary, setCreditSummary] = useState({
+    total_credit_notes: 0,
+    total_deposit_refunds: 0,
+  });
+  const [customers, setCustomers] = useState<CustomerItem[]>([]);
   const [orders, setOrders] = useState<RentalOrderSummary[]>([]);
+
+  const [cnModalOpen, setCnModalOpen] = useState(false);
+  const [cnForm, setCnForm] = useState({
+    type: 'credit_note' as CreditNoteTypeValue,
+    customer_id: '',
+    invoice_id: '',
+    rental_order_id: '',
+    issue_date: '',
+    amount: '',
+    refund_method: 'bank_transfer' as PaymentMethodValue,
+    reference_no: '',
+    reason: '',
+    notes: '',
+  });
+  const [cnSaving, setCnSaving] = useState(false);
+  const [cnError, setCnError] = useState<string | null>(null);
 
   const [lastPage, setLastPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -131,6 +156,25 @@ export default function InvoicesPage() {
           setPayments(res.data);
           setLastPage(res.meta.last_page);
           setTotal(res.meta.total);
+        } else if (activeTab === 'credit_notes') {
+          const [cnRes, custRes, invRes, ordRes] = await Promise.all([
+            apiRequest<
+              PaginatedResponse<CreditNoteItem> & {
+                summary: { total_credit_notes: number; total_deposit_refunds: number };
+              }
+            >(`/credit-notes?${params.toString()}`),
+            apiRequest<PaginatedResponse<CustomerItem>>('/customers?per_page=100'),
+            apiRequest<InvoiceIndexResponse>('/invoices?per_page=100'),
+            apiRequest<PaginatedResponse<RentalOrderSummary>>('/rental-orders?per_page=100'),
+          ]);
+          if (cancelled) return;
+          setCreditNotes(cnRes.data);
+          setCreditSummary(cnRes.summary);
+          setCustomers(custRes.data);
+          setInvoices(invRes.data);
+          setOrders(ordRes.data);
+          setLastPage(cnRes.meta.last_page);
+          setTotal(cnRes.meta.total);
         } else {
           params.set('proforma_status', proformaSubTab);
           const res = await apiRequest<PaginatedResponse<RentalOrderSummary>>(
@@ -222,6 +266,65 @@ export default function InvoicesPage() {
       toast.error(err instanceof ApiError ? err.message : 'Failed to open receipt.');
     } finally {
       setLoadingId(null);
+    }
+  };
+
+  const openCreditNoteModal = (preset?: {
+    type?: CreditNoteTypeValue;
+    customerId?: number;
+    invoiceId?: number;
+    amount?: number;
+  }) => {
+    setCnError(null);
+    setCnForm({
+      type: preset?.type ?? 'credit_note',
+      customer_id: preset?.customerId
+        ? String(preset.customerId)
+        : customers[0]?.id
+          ? String(customers[0].id)
+          : '',
+      invoice_id: preset?.invoiceId ? String(preset.invoiceId) : '',
+      rental_order_id: '',
+      issue_date: new Date().toISOString().slice(0, 10),
+      amount: preset?.amount ? String(preset.amount) : '',
+      refund_method: 'bank_transfer',
+      reference_no: '',
+      reason: '',
+      notes: '',
+    });
+    setCnModalOpen(true);
+  };
+
+  const handleSaveCreditNote = async (e: FormEvent) => {
+    e.preventDefault();
+    setCnSaving(true);
+    setCnError(null);
+    try {
+      await apiRequest('/credit-notes', {
+        method: 'POST',
+        body: {
+          type: cnForm.type,
+          customer_id: Number(cnForm.customer_id),
+          invoice_id: cnForm.invoice_id ? Number(cnForm.invoice_id) : null,
+          rental_order_id: cnForm.rental_order_id ? Number(cnForm.rental_order_id) : null,
+          issue_date: cnForm.issue_date,
+          amount: Number(cnForm.amount),
+          refund_method: cnForm.type === 'deposit_refund' ? cnForm.refund_method : null,
+          reference_no: cnForm.reference_no.trim() || null,
+          reason: cnForm.reason.trim(),
+          notes: cnForm.notes.trim() || null,
+        },
+      });
+      setCnModalOpen(false);
+      toast.success('Credit note / refund issued.');
+      setReloadNonce((n) => n + 1);
+    } catch (err) {
+      const msg =
+        err instanceof ApiError ? err.message : 'Unable to issue credit note / refund.';
+      setCnError(msg);
+      toast.error(msg);
+    } finally {
+      setCnSaving(false);
     }
   };
 
@@ -325,6 +428,17 @@ export default function InvoicesPage() {
                   >
                     Payments &amp; Receipts (REC-) {activeTab === 'payments' ? `(${total})` : ''}
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => switchTab('credit_notes')}
+                    className={`rounded-lg px-3.5 py-2 text-xs font-semibold cursor-pointer transition-colors ${
+                      activeTab === 'credit_notes'
+                        ? 'bg-[#0a3654] text-white'
+                        : 'border border-[#cbe2ee] bg-white text-[#3d637a] hover:border-[#0d9488]'
+                    }`}
+                  >
+                    Credit Notes &amp; Refunds (CN-) {activeTab === 'credit_notes' ? `(${total})` : ''}
+                  </button>
                 </>
               )}
               <button
@@ -375,7 +489,82 @@ export default function InvoicesPage() {
                 </select>
               )}
 
-              {activeTab === 'proformas' && (
+              {activeTab === 'credit_notes' && (
+            <div className="space-y-4">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-xl border border-[#cbe2ee] bg-white p-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#557a90]">
+                    Total Invoice Credit Notes (CN-)
+                  </p>
+                  <p className="mt-1 text-xl font-bold text-[#082e49]">
+                    {creditSummary.total_credit_notes.toLocaleString()} {companySettings?.currency ?? 'RWF'}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[#cbe2ee] bg-white p-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#557a90]">
+                    Total Deposit &amp; Customer Refunds
+                  </p>
+                  <p className="mt-1 text-xl font-bold text-[#0f766e]">
+                    {creditSummary.total_deposit_refunds.toLocaleString()} {companySettings?.currency ?? 'RWF'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-[#cbe2ee] bg-white overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-[#e1f0f8] bg-[#f4fafe] text-xs font-mono uppercase text-[#557a90]">
+                    <tr>
+                      <th className="px-3 py-2.5">CN #</th>
+                      <th className="px-3 py-2.5">Date</th>
+                      <th className="px-3 py-2.5">Type</th>
+                      <th className="px-3 py-2.5">Customer</th>
+                      <th className="px-3 py-2.5">Invoice / Order</th>
+                      <th className="px-3 py-2.5">Reason</th>
+                      <th className="px-3 py-2.5 text-right">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#e1f0f8]">
+                    {loading ? (
+                      <tr>
+                        <td colSpan={7} className="px-3 py-6 text-center text-[#557a90]">
+                          Loading credit notes and refunds...
+                        </td>
+                      </tr>
+                    ) : creditNotes.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="px-3 py-6 text-center text-[#557a90]">
+                          No credit notes or customer refunds issued yet.
+                        </td>
+                      </tr>
+                    ) : (
+                      creditNotes.map((cn) => (
+                        <tr key={cn.id} className="hover:bg-[#f7fbfe]">
+                          <td className="px-3 py-2.5 font-mono text-xs font-semibold text-[#0f766e]">
+                            {cn.credit_note_number}
+                          </td>
+                          <td className="px-3 py-2.5 text-xs text-[#3d637a]">{cn.issue_date}</td>
+                          <td className="px-3 py-2.5 text-xs font-medium text-[#082e49]">
+                            {cn.type_label}
+                            {cn.refund_method_label ? ` (${cn.refund_method_label})` : ''}
+                          </td>
+                          <td className="px-3 py-2.5 text-[#082e49]">{cn.customer_name}</td>
+                          <td className="px-3 py-2.5 font-mono text-xs text-[#557a90]">
+                            {cn.invoice_number ?? cn.order_number ?? '—'}
+                          </td>
+                          <td className="px-3 py-2.5 text-xs text-[#3d637a]">{cn.reason}</td>
+                          <td className="px-3 py-2.5 text-right font-semibold text-[#082e49]">
+                            {cn.amount.toLocaleString()} {cn.currency}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'proformas' && (
                 <div className="flex rounded-lg border border-[#cbe2ee] bg-white p-0.5 text-xs">
                   <button
                     type="button"
@@ -420,10 +609,21 @@ export default function InvoicesPage() {
                     ? 'Search INV-, order #, customer, REC-...'
                     : activeTab === 'payments'
                       ? 'Search REC-, INV-, ref #, customer...'
-                      : 'Search PF-, order #, customer...'
+                      : activeTab === 'credit_notes'
+                        ? 'Search CN-, INV-, customer, reason...'
+                        : 'Search PF-, order #, customer...'
                 }
                 className="w-60 rounded-lg border border-[#bcd8e7] bg-white px-3 py-1.5 text-sm text-[#082e49] focus:border-[#0d9488] focus:outline-none"
               />
+              {activeTab === 'credit_notes' && canManageInvoices && (
+                <button
+                  type="button"
+                  onClick={() => openCreditNoteModal()}
+                  className="rounded-lg bg-[#14b8a6] px-3 py-1.5 text-xs font-semibold text-[#04282b] hover:bg-[#2dd4bf] cursor-pointer"
+                >
+                  + Credit Note / Refund
+                </button>
+              )}
             </div>
           </div>
 
@@ -723,6 +923,81 @@ export default function InvoicesPage() {
             </>
           )}
 
+          {activeTab === 'credit_notes' && (
+            <div className="space-y-4">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-xl border border-[#cbe2ee] bg-white p-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#557a90]">
+                    Total Invoice Credit Notes (CN-)
+                  </p>
+                  <p className="mt-1 text-xl font-bold text-[#082e49]">
+                    {creditSummary.total_credit_notes.toLocaleString()} {companySettings?.currency ?? 'RWF'}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[#cbe2ee] bg-white p-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#557a90]">
+                    Total Deposit &amp; Customer Refunds
+                  </p>
+                  <p className="mt-1 text-xl font-bold text-[#0f766e]">
+                    {creditSummary.total_deposit_refunds.toLocaleString()} {companySettings?.currency ?? 'RWF'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-[#cbe2ee] bg-white overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-[#e1f0f8] bg-[#f4fafe] text-xs font-mono uppercase text-[#557a90]">
+                    <tr>
+                      <th className="px-3 py-2.5">CN #</th>
+                      <th className="px-3 py-2.5">Date</th>
+                      <th className="px-3 py-2.5">Type</th>
+                      <th className="px-3 py-2.5">Customer</th>
+                      <th className="px-3 py-2.5">Invoice / Order</th>
+                      <th className="px-3 py-2.5">Reason</th>
+                      <th className="px-3 py-2.5 text-right">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#e1f0f8]">
+                    {loading ? (
+                      <tr>
+                        <td colSpan={7} className="px-3 py-6 text-center text-[#557a90]">
+                          Loading credit notes and refunds...
+                        </td>
+                      </tr>
+                    ) : creditNotes.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="px-3 py-6 text-center text-[#557a90]">
+                          No credit notes or customer refunds issued yet.
+                        </td>
+                      </tr>
+                    ) : (
+                      creditNotes.map((cn) => (
+                        <tr key={cn.id} className="hover:bg-[#f7fbfe]">
+                          <td className="px-3 py-2.5 font-mono text-xs font-semibold text-[#0f766e]">
+                            {cn.credit_note_number}
+                          </td>
+                          <td className="px-3 py-2.5 text-xs text-[#3d637a]">{cn.issue_date}</td>
+                          <td className="px-3 py-2.5 text-xs font-medium text-[#082e49]">
+                            {cn.type_label}
+                            {cn.refund_method_label ? ` (${cn.refund_method_label})` : ''}
+                          </td>
+                          <td className="px-3 py-2.5 text-[#082e49]">{cn.customer_name}</td>
+                          <td className="px-3 py-2.5 font-mono text-xs text-[#557a90]">
+                            {cn.invoice_number ?? cn.order_number ?? '—'}
+                          </td>
+                          <td className="px-3 py-2.5 text-xs text-[#3d637a]">{cn.reason}</td>
+                          <td className="px-3 py-2.5 text-right font-semibold text-[#082e49]">
+                            {cn.amount.toLocaleString()} {cn.currency}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
           {activeTab === 'proformas' && (
             <>
               <div className="grid gap-3 md:hidden">
@@ -911,6 +1186,207 @@ export default function InvoicesPage() {
           )}
 
           <PaginationBar page={page} lastPage={lastPage} onPageChange={setPage} />
+        </div>
+      )}
+
+      {cnModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#041c2c]/60 p-4">
+          <div className="w-full max-w-lg rounded-2xl border border-[#cbe2ee] bg-white p-6 shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-semibold text-[#082e49]">
+                Issue Credit Note or Refund
+              </h2>
+              <button
+                type="button"
+                onClick={() => setCnModalOpen(false)}
+                className="text-sm text-[#557a90] hover:text-[#082e49] cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+            {cnError && (
+              <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+                {cnError}
+              </div>
+            )}
+            <form onSubmit={handleSaveCreditNote} className="space-y-4">
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                    Type
+                  </label>
+                  <select
+                    value={cnForm.type}
+                    onChange={(e) =>
+                      setCnForm({
+                        ...cnForm,
+                        type: e.target.value as CreditNoteTypeValue,
+                        invoice_id: '',
+                      })
+                    }
+                    className="w-full rounded-lg border border-[#bcd8e7] px-3 py-2 text-sm text-[#082e49]"
+                  >
+                    <option value="credit_note">Invoice Credit Note</option>
+                    <option value="deposit_refund">Deposit / Customer Refund</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                    Issue Date
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={cnForm.issue_date}
+                    onChange={(e) => setCnForm({ ...cnForm, issue_date: e.target.value })}
+                    className="w-full rounded-lg border border-[#bcd8e7] px-3 py-2 text-sm text-[#082e49]"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                  Customer
+                </label>
+                <select
+                  required
+                  value={cnForm.customer_id}
+                  onChange={(e) =>
+                    setCnForm({
+                      ...cnForm,
+                      customer_id: e.target.value,
+                      invoice_id: '',
+                      rental_order_id: '',
+                    })
+                  }
+                  className="w-full rounded-lg border border-[#bcd8e7] px-3 py-2 text-sm text-[#082e49]"
+                >
+                  <option value="">Select customer...</option>
+                  {customers.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {cnForm.type === 'credit_note' ? (
+                <div>
+                  <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                    Target Invoice (with balance due)
+                  </label>
+                  <select
+                    required
+                    value={cnForm.invoice_id}
+                    onChange={(e) => setCnForm({ ...cnForm, invoice_id: e.target.value })}
+                    className="w-full rounded-lg border border-[#bcd8e7] px-3 py-2 text-sm text-[#082e49]"
+                  >
+                    <option value="">Select invoice...</option>
+                    {invoices
+                      .filter(
+                        (inv) =>
+                          String(inv.customer_id) === cnForm.customer_id &&
+                          inv.balance_due > 0
+                      )
+                      .map((inv) => (
+                        <option key={inv.id} value={inv.id}>
+                          {inv.invoice_number} · Balance: {inv.balance_due.toLocaleString()}{' '}
+                          {inv.currency}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              ) : (
+                <div>
+                  <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                    Rental Order (Optional, for Deposit Refund)
+                  </label>
+                  <select
+                    value={cnForm.rental_order_id}
+                    onChange={(e) =>
+                      setCnForm({ ...cnForm, rental_order_id: e.target.value })
+                    }
+                    className="w-full rounded-lg border border-[#bcd8e7] px-3 py-2 text-sm text-[#082e49]"
+                  >
+                    <option value="">General customer refund</option>
+                    {orders
+                      .filter((o) => String(o.customer_id) === cnForm.customer_id)
+                      .map((o) => (
+                        <option key={o.id} value={o.id}>
+                          {o.order_number} · Deposit: {o.deposit_amount.toLocaleString()}{' '}
+                          {o.currency}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              )}
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                    Amount
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    required
+                    value={cnForm.amount}
+                    onChange={(e) => setCnForm({ ...cnForm, amount: e.target.value })}
+                    className="w-full rounded-lg border border-[#bcd8e7] px-3 py-2 text-sm text-[#082e49]"
+                  />
+                </div>
+                {cnForm.type === 'deposit_refund' && (
+                  <div>
+                    <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                      Refund Method
+                    </label>
+                    <select
+                      value={cnForm.refund_method}
+                      onChange={(e) =>
+                        setCnForm({
+                          ...cnForm,
+                          refund_method: e.target.value as PaymentMethodValue,
+                        })
+                      }
+                      className="w-full rounded-lg border border-[#bcd8e7] px-3 py-2 text-sm text-[#082e49]"
+                    >
+                      <option value="bank_transfer">Bank Transfer</option>
+                      <option value="mobile_money">Mobile Money</option>
+                      <option value="cash">Cash</option>
+                      <option value="cheque">Cheque</option>
+                    </select>
+                  </div>
+                )}
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                  Reason
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={cnForm.reason}
+                  onChange={(e) => setCnForm({ ...cnForm, reason: e.target.value })}
+                  placeholder="e.g., Early return adjustment or security deposit refund"
+                  className="w-full rounded-lg border border-[#bcd8e7] px-3 py-2 text-sm text-[#082e49]"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCnModalOpen(false)}
+                  className="rounded-lg border border-[#bcd8e7] px-4 py-2 text-sm font-medium text-[#3d637a] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={cnSaving}
+                  className="rounded-lg bg-[#0a3654] px-4 py-2 text-sm font-semibold text-white cursor-pointer"
+                >
+                  {cnSaving ? 'Issuing...' : 'Issue CN-'}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
 

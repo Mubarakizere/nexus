@@ -16,13 +16,14 @@ class ScanOperationalAlertsCommand extends Command
         $counts = $notificationService->scanAndDispatch();
 
         $this->info(sprintf(
-            'Alert scan complete: %d notification(s) dispatched (returns=%d, supplier=%d, invoices=%d, low_stock=%d, damage_loss=%d).',
+            'Alert scan complete: %d notification(s) dispatched (returns=%d, supplier=%d, invoices=%d, low_stock=%d, damage_loss=%d, payables=%d).',
             $counts['total'],
             $counts['customer_return'],
             $counts['supplier_return'],
             $counts['invoice_due'],
             $counts['low_stock'],
             $counts['damage_loss'],
+            $counts['supplier_payable'] ?? 0,
         ));
 
         return self::SUCCESS;

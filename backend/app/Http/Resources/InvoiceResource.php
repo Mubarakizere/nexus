@@ -45,6 +45,7 @@ class InvoiceResource extends JsonResource
             'deposit_applied' => (float) $this->deposit_applied,
             'total_amount' => (float) $this->total_amount,
             'paid_amount' => (float) $this->paid_amount,
+            'credit_amount' => (float) ($this->credit_amount ?? 0),
             'balance_due' => (float) $this->balance_due,
             'currency' => $this->currency,
             'status' => $effectiveStatus->value,

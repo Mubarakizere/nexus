@@ -346,11 +346,12 @@ class InvoiceService
             $oldStatus = $lockedInvoice->status->value;
 
             $newPaid = round($oldPaid + $amount, 2);
-            $newBalance = max(0.0, round((float) $lockedInvoice->total_amount - $newPaid, 2));
+            $creditAmount = round((float) ($lockedInvoice->credit_amount ?? 0), 2);
+            $newBalance = max(0.0, round((float) $lockedInvoice->total_amount - $newPaid - $creditAmount, 2));
 
             if ($newBalance < 0.01) {
                 $newBalance = 0.0;
-                $newPaid = round((float) $lockedInvoice->total_amount, 2);
+                $newPaid = round(max(0.0, (float) $lockedInvoice->total_amount - $creditAmount), 2);
             }
 
             $newStatus = $newBalance <= 0.0

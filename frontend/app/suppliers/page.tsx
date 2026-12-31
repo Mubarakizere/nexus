@@ -7,10 +7,17 @@ import { AppShell } from '@/components/app-shell';
 import { useAuth } from '@/components/auth-provider';
 import { ConfirmDeleteModal } from '@/components/confirm-delete-modal';
 import { useToast } from '@/components/toast-provider';
-import { ApiError, apiRequest } from '@/lib/api';
-import type { LocationItem, PaginatedResponse, SupplierItem } from '@/lib/types';
+import { ApiError, apiRequest, API_BASE_URL, getStoredToken } from '@/lib/api';
+import type {
+  LocationItem,
+  PaginatedResponse,
+  PaymentMethodValue,
+  SupplierItem,
+  SupplierPayablesResponse,
+  SupplierPaymentItem,
+} from '@/lib/types';
 
-type Tab = 'suppliers' | 'locations';
+type Tab = 'suppliers' | 'locations' | 'payables';
 
 function SuppliersAndYardsContent() {
   const router = useRouter();
@@ -19,11 +26,22 @@ function SuppliersAndYardsContent() {
   const { user, hasPermission } = useAuth();
   const toast = useToast();
   const canManage = hasPermission('manage_catalogue') || hasPermission('manage_stock');
-  const canView = canManage || hasPermission('view_catalogue') || hasPermission('view_stock');
+  const canViewPayables =
+    hasPermission('manage_invoices') ||
+    hasPermission('manage_stock') ||
+    hasPermission('view_management_control');
+  const canRecordPayables = hasPermission('manage_invoices');
+  const canView =
+    canManage ||
+    canViewPayables ||
+    hasPermission('view_catalogue') ||
+    hasPermission('view_stock');
 
   const tabParam = searchParams.get('tab');
   const urlTab: Tab | null =
-    tabParam === 'suppliers' || tabParam === 'locations' ? tabParam : null;
+    tabParam === 'suppliers' || tabParam === 'locations' || tabParam === 'payables'
+      ? tabParam
+      : null;
 
   const [tabOverride, setTabOverride] = useState<{
     urlParam: string | null;
@@ -46,6 +64,22 @@ function SuppliersAndYardsContent() {
 
   const [suppliers, setSuppliers] = useState<SupplierItem[]>([]);
   const [locations, setLocations] = useState<LocationItem[]>([]);
+  const [payables, setPayables] = useState<SupplierPayablesResponse | null>(null);
+  const [supplierPayments, setSupplierPayments] = useState<SupplierPaymentItem[]>([]);
+
+  const [payModalOpen, setPayModalOpen] = useState(false);
+  const [payForm, setPayForm] = useState({
+    supplier_id: '',
+    order_allocation_id: '',
+    purchase_id: '',
+    amount: '',
+    payment_date: '',
+    payment_method: 'bank_transfer' as PaymentMethodValue,
+    reference: '',
+    notes: '',
+  });
+  const [paySaving, setPaySaving] = useState(false);
+  const [payError, setPayError] = useState<string | null>(null);
 
   const [supplierModalOpen, setSupplierModalOpen] = useState(false);
   const [editingSupplier, setEditingSupplier] = useState<SupplierItem | null>(null);
@@ -93,11 +127,23 @@ function SuppliersAndYardsContent() {
     Promise.all([
       apiRequest<PaginatedResponse<SupplierItem>>(`/suppliers?${params.toString()}`),
       apiRequest<PaginatedResponse<LocationItem>>(`/locations?${params.toString()}`),
+      canViewPayables
+        ? apiRequest<{ data: SupplierPayablesResponse }>(
+            `/supplier-payments/payables?${search.trim() ? `search=${encodeURIComponent(search.trim())}` : ''}`
+          )
+        : Promise.resolve(null),
+      canViewPayables
+        ? apiRequest<PaginatedResponse<SupplierPaymentItem>>(
+            `/supplier-payments?per_page=30${search.trim() ? `&search=${encodeURIComponent(search.trim())}` : ''}`
+          )
+        : Promise.resolve(null),
     ])
-      .then(([supRes, locRes]) => {
+      .then(([supRes, locRes, payRes, payHistRes]) => {
         if (cancelled) return;
         setSuppliers(supRes.data);
         setLocations(locRes.data);
+        if (payRes) setPayables(payRes.data);
+        if (payHistRes) setSupplierPayments(payHistRes.data);
         setError(null);
         setLoadedKey(requestKey);
       })
@@ -111,6 +157,84 @@ function SuppliersAndYardsContent() {
       cancelled = true;
     };
   }, [user, canView, search, requestKey]);
+
+  const openPayModal = (opts?: {
+    supplierId?: number;
+    allocationId?: number;
+    purchaseId?: number;
+    suggestedAmount?: number;
+  }) => {
+    setPayError(null);
+    setPayForm({
+      supplier_id: opts?.supplierId
+        ? String(opts.supplierId)
+        : suppliers[0]?.id
+          ? String(suppliers[0].id)
+          : '',
+      order_allocation_id: opts?.allocationId ? String(opts.allocationId) : '',
+      purchase_id: opts?.purchaseId ? String(opts.purchaseId) : '',
+      amount:
+        opts?.suggestedAmount && opts.suggestedAmount > 0
+          ? String(opts.suggestedAmount)
+          : '',
+      payment_date: new Date().toISOString().slice(0, 10),
+      payment_method: 'bank_transfer',
+      reference: '',
+      notes: '',
+    });
+    setPayModalOpen(true);
+  };
+
+  const handleSaveSupplierPayment = async (e: FormEvent) => {
+    e.preventDefault();
+    setPaySaving(true);
+    setPayError(null);
+    try {
+      await apiRequest('/supplier-payments', {
+        method: 'POST',
+        body: {
+          supplier_id: Number(payForm.supplier_id),
+          order_allocation_id: payForm.order_allocation_id
+            ? Number(payForm.order_allocation_id)
+            : null,
+          purchase_id: payForm.purchase_id ? Number(payForm.purchase_id) : null,
+          amount: Number(payForm.amount),
+          payment_date: payForm.payment_date,
+          payment_method: payForm.payment_method,
+          reference: payForm.reference.trim() || null,
+          notes: payForm.notes.trim() || null,
+        },
+      });
+      setPayModalOpen(false);
+      toast.success('Supplier payment recorded.');
+      setReloadNonce((n) => n + 1);
+    } catch (err) {
+      const msg =
+        err instanceof ApiError ? err.message : 'Unable to record supplier payment.';
+      setPayError(msg);
+      toast.error(msg);
+    } finally {
+      setPaySaving(false);
+    }
+  };
+
+  const openVoucherPdf = async (paymentId: number) => {
+    try {
+      const token = getStoredToken();
+      const res = await fetch(
+        `${API_BASE_URL}/supplier-payments/${paymentId}/voucher/pdf`,
+        {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        }
+      );
+      if (!res.ok) throw new Error('Unable to generate voucher PDF.');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Unable to open voucher PDF.');
+    }
+  };
 
   const openSupplierModal = (s?: SupplierItem) => {
     setEditingSupplier(s ?? null);
@@ -282,6 +406,19 @@ function SuppliersAndYardsContent() {
               >
                 Yards &amp; Stores ({locations.length})
               </button>
+              {canViewPayables && (
+                <button
+                  type="button"
+                  onClick={() => setTab('payables')}
+                  className={`rounded-lg px-3.5 py-2 text-xs font-semibold cursor-pointer transition-colors ${
+                    tab === 'payables'
+                      ? 'bg-[#0a3654] text-white'
+                      : 'border border-[#cbe2ee] bg-white text-[#3d637a] hover:border-[#0d9488]'
+                  }`}
+                >
+                  Payables &amp; Payouts ({payables?.suppliers.length ?? 0})
+                </button>
+              )}
             </div>
 
             <div className="flex items-center gap-3">
@@ -292,16 +429,28 @@ function SuppliersAndYardsContent() {
                 placeholder="Filter..."
                 className="w-52 rounded-lg border border-[#bcd8e7] bg-white px-3 py-1.5 text-sm text-[#082e49] focus:border-[#0d9488] focus:outline-none"
               />
-              {canManage && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    tab === 'suppliers' ? openSupplierModal() : openLocationModal()
-                  }
-                  className="rounded-lg bg-[#14b8a6] px-3.5 py-2 text-xs font-semibold text-[#04282b] hover:bg-[#2dd4bf] cursor-pointer"
-                >
-                  {tab === 'suppliers' ? '+ Add Supplier' : '+ Add Yard'}
-                </button>
+              {tab === 'payables' ? (
+                canRecordPayables && (
+                  <button
+                    type="button"
+                    onClick={() => openPayModal()}
+                    className="rounded-lg bg-[#14b8a6] px-3.5 py-2 text-xs font-semibold text-[#04282b] hover:bg-[#2dd4bf] cursor-pointer"
+                  >
+                    + Record Payment
+                  </button>
+                )
+              ) : (
+                canManage && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      tab === 'suppliers' ? openSupplierModal() : openLocationModal()
+                    }
+                    className="rounded-lg bg-[#14b8a6] px-3.5 py-2 text-xs font-semibold text-[#04282b] hover:bg-[#2dd4bf] cursor-pointer"
+                  >
+                    {tab === 'suppliers' ? '+ Add Supplier' : '+ Add Yard'}
+                  </button>
+                )
               )}
             </div>
           </div>
@@ -474,6 +623,331 @@ function SuppliersAndYardsContent() {
                 </table>
               </div>
             </>
+          ) : tab === 'payables' ? (
+            <div className="space-y-6">
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="rounded-xl border border-[#cbe2ee] bg-white p-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#557a90]">
+                    Total Supplier Cost Owed
+                  </p>
+                  <p className="mt-1 text-xl font-bold text-[#082e49]">
+                    {(payables?.summary.total_supplier_cost ?? 0).toLocaleString()}{' '}
+                    {payables?.summary.currency ?? 'RWF'}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[#cbe2ee] bg-white p-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#557a90]">
+                    Total Paid to Suppliers
+                  </p>
+                  <p className="mt-1 text-xl font-bold text-[#0f766e]">
+                    {(payables?.summary.total_paid ?? 0).toLocaleString()}{' '}
+                    {payables?.summary.currency ?? 'RWF'}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[#cbe2ee] bg-white p-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#557a90]">
+                    Outstanding Balance Due
+                  </p>
+                  <p className="mt-1 text-xl font-bold text-amber-700">
+                    {(payables?.summary.total_balance_due ?? 0).toLocaleString()}{' '}
+                    {payables?.summary.currency ?? 'RWF'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-[#cbe2ee] bg-white overflow-x-auto">
+                <div className="border-b border-[#e1f0f8] px-4 py-3">
+                  <h3 className="text-sm font-semibold text-[#082e49]">
+                    Supplier Payable Balances
+                  </h3>
+                </div>
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-[#eef7fc] text-xs uppercase text-[#3d637a]">
+                    <tr>
+                      <th className="px-4 py-2.5">Supplier</th>
+                      <th className="px-4 py-2.5">Allocations</th>
+                      <th className="px-4 py-2.5">Total Cost</th>
+                      <th className="px-4 py-2.5">Total Paid</th>
+                      <th className="px-4 py-2.5">Balance Due</th>
+                      <th className="px-4 py-2.5">Last Payment</th>
+                      {canRecordPayables && <th className="px-4 py-2.5 text-right">Action</th>}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#e1f0f8]">
+                    {!payables || payables.suppliers.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="px-4 py-6 text-center text-[#557a90]">
+                          No supplier-rented allocations or payments recorded yet.
+                        </td>
+                      </tr>
+                    ) : (
+                      payables.suppliers.map((row) => (
+                        <tr key={row.supplier_id} className="hover:bg-[#f7fbfe]">
+                          <td className="px-4 py-3 font-medium text-[#082e49]">
+                            {row.supplier_name}
+                          </td>
+                          <td className="px-4 py-3 text-[#3d637a]">{row.allocations_count}</td>
+                          <td className="px-4 py-3 font-medium text-[#082e49]">
+                            {row.total_cost.toLocaleString()} {row.currency}
+                          </td>
+                          <td className="px-4 py-3 font-medium text-[#0f766e]">
+                            {row.total_paid.toLocaleString()} {row.currency}
+                          </td>
+                          <td className="px-4 py-3 font-semibold text-amber-700">
+                            {row.balance_due.toLocaleString()} {row.currency}
+                          </td>
+                          <td className="px-4 py-3 text-xs text-[#557a90]">
+                            {row.last_payment_date ?? '—'}
+                          </td>
+                          {canRecordPayables && (
+                            <td className="px-4 py-3 text-right">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  openPayModal({
+                                    supplierId: row.supplier_id,
+                                    suggestedAmount: row.balance_due,
+                                  })
+                                }
+                                className="rounded-md bg-[#0a3654] px-2.5 py-1 text-xs font-medium text-white hover:bg-[#0d466d] cursor-pointer"
+                              >
+                                Pay
+                              </button>
+                            </td>
+                          )}
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="rounded-xl border border-[#cbe2ee] bg-white overflow-x-auto">
+                <div className="border-b border-[#e1f0f8] px-4 py-3">
+                  <h3 className="text-sm font-semibold text-[#082e49]">
+                    Supplier-Rented Order Allocations
+                  </h3>
+                </div>
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-[#eef7fc] text-xs uppercase text-[#3d637a]">
+                    <tr>
+                      <th className="px-4 py-2.5">Order</th>
+                      <th className="px-4 py-2.5">Supplier</th>
+                      <th className="px-4 py-2.5">Material</th>
+                      <th className="px-4 py-2.5">Qty</th>
+                      <th className="px-4 py-2.5">Total Cost</th>
+                      <th className="px-4 py-2.5">Paid</th>
+                      <th className="px-4 py-2.5">Remaining</th>
+                      <th className="px-4 py-2.5">Return Due</th>
+                      {canRecordPayables && <th className="px-4 py-2.5 text-right">Action</th>}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#e1f0f8]">
+                    {!payables || payables.allocations.length === 0 ? (
+                      <tr>
+                        <td colSpan={9} className="px-4 py-6 text-center text-[#557a90]">
+                          No supplier-rented allocations found.
+                        </td>
+                      </tr>
+                    ) : (
+                      payables.allocations.map((alloc) => (
+                        <tr key={alloc.id} className="hover:bg-[#f7fbfe]">
+                          <td className="px-4 py-3 font-mono text-xs font-semibold text-[#0a3654]">
+                            {alloc.order_number}
+                          </td>
+                          <td className="px-4 py-3 text-[#082e49]">{alloc.supplier_name}</td>
+                          <td className="px-4 py-3 text-[#3d637a]">
+                            {alloc.material_name} ({alloc.material_code})
+                          </td>
+                          <td className="px-4 py-3 text-[#082e49]">
+                            {alloc.allocated_qty} {alloc.material_unit}
+                          </td>
+                          <td className="px-4 py-3 font-medium text-[#082e49]">
+                            {alloc.supplier_total_cost.toLocaleString()} {alloc.currency}
+                          </td>
+                          <td className="px-4 py-3 text-[#0f766e]">
+                            {alloc.paid_amount.toLocaleString()} {alloc.currency}
+                          </td>
+                          <td className="px-4 py-3 font-semibold text-amber-700">
+                            {alloc.balance_due.toLocaleString()} {alloc.currency}
+                          </td>
+                          <td className="px-4 py-3 text-xs text-[#557a90]">
+                            {alloc.supplier_return_due_date ?? '—'}
+                          </td>
+                          {canRecordPayables && (
+                            <td className="px-4 py-3 text-right">
+                              {alloc.balance_due > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    openPayModal({
+                                      supplierId: alloc.supplier_id,
+                                      allocationId: alloc.id,
+                                      suggestedAmount: alloc.balance_due,
+                                    })
+                                  }
+                                  className="rounded-md border border-[#bcd8e7] px-2.5 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
+                                >
+                                  Pay Line
+                                </button>
+                              )}
+                            </td>
+                          )}
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="rounded-xl border border-[#cbe2ee] bg-white overflow-x-auto">
+                <div className="border-b border-[#e1f0f8] px-4 py-3">
+                  <h3 className="text-sm font-semibold text-[#082e49]">
+                    Stock Purchases (Bought Inventory Payables)
+                  </h3>
+                </div>
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-[#eef7fc] text-xs uppercase text-[#3d637a]">
+                    <tr>
+                      <th className="px-4 py-2.5">PO Ref #</th>
+                      <th className="px-4 py-2.5">Date</th>
+                      <th className="px-4 py-2.5">Supplier</th>
+                      <th className="px-4 py-2.5">Yard</th>
+                      <th className="px-4 py-2.5">Total Cost</th>
+                      <th className="px-4 py-2.5">Paid</th>
+                      <th className="px-4 py-2.5">Remaining</th>
+                      <th className="px-4 py-2.5">Status</th>
+                      {canRecordPayables && <th className="px-4 py-2.5 text-right">Action</th>}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#e1f0f8]">
+                    {!payables || payables.purchases.length === 0 ? (
+                      <tr>
+                        <td colSpan={9} className="px-4 py-6 text-center text-[#557a90]">
+                          No stock purchases recorded yet.
+                        </td>
+                      </tr>
+                    ) : (
+                      payables.purchases.map((po) => (
+                        <tr key={po.id} className="hover:bg-[#f7fbfe]">
+                          <td className="px-4 py-3 font-mono text-xs font-semibold text-[#0a3654]">
+                            {po.reference_no}
+                          </td>
+                          <td className="px-4 py-3 text-xs text-[#557a90]">{po.purchase_date}</td>
+                          <td className="px-4 py-3 text-[#082e49]">{po.supplier_name}</td>
+                          <td className="px-4 py-3 text-xs text-[#3d637a]">{po.location_name}</td>
+                          <td className="px-4 py-3 font-medium text-[#082e49]">
+                            {po.total_cost.toLocaleString()} {po.currency}
+                          </td>
+                          <td className="px-4 py-3 text-[#0f766e]">
+                            {po.paid_amount.toLocaleString()} {po.currency}
+                          </td>
+                          <td className="px-4 py-3 font-semibold text-amber-700">
+                            {po.balance_due.toLocaleString()} {po.currency}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[11px] font-medium uppercase ${
+                                po.payment_status === 'paid'
+                                  ? 'bg-emerald-50 text-emerald-700'
+                                  : po.payment_status === 'partial'
+                                    ? 'bg-amber-50 text-amber-800'
+                                    : 'bg-rose-50 text-rose-700'
+                              }`}
+                            >
+                              {po.payment_status}
+                            </span>
+                          </td>
+                          {canRecordPayables && (
+                            <td className="px-4 py-3 text-right">
+                              {po.balance_due > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    openPayModal({
+                                      supplierId: po.supplier_id,
+                                      purchaseId: po.id,
+                                      suggestedAmount: po.balance_due,
+                                    })
+                                  }
+                                  className="rounded-md border border-[#bcd8e7] px-2.5 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
+                                >
+                                  Pay PO
+                                </button>
+                              )}
+                            </td>
+                          )}
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="rounded-xl border border-[#cbe2ee] bg-white overflow-x-auto">
+                <div className="border-b border-[#e1f0f8] px-4 py-3">
+                  <h3 className="text-sm font-semibold text-[#082e49]">
+                    Supplier Payment History
+                  </h3>
+                </div>
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-[#eef7fc] text-xs uppercase text-[#3d637a]">
+                    <tr>
+                      <th className="px-4 py-2.5">Voucher #</th>
+                      <th className="px-4 py-2.5">Date</th>
+                      <th className="px-4 py-2.5">Supplier</th>
+                      <th className="px-4 py-2.5">Order</th>
+                      <th className="px-4 py-2.5">Method</th>
+                      <th className="px-4 py-2.5">Reference</th>
+                      <th className="px-4 py-2.5 text-right">Amount</th>
+                      <th className="px-4 py-2.5 text-right">Voucher</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#e1f0f8]">
+                    {supplierPayments.length === 0 ? (
+                      <tr>
+                        <td colSpan={8} className="px-4 py-6 text-center text-[#557a90]">
+                          No supplier payments recorded yet.
+                        </td>
+                      </tr>
+                    ) : (
+                      supplierPayments.map((p) => (
+                        <tr key={p.id} className="hover:bg-[#f7fbfe]">
+                          <td className="px-4 py-3 font-mono text-xs font-semibold text-[#0f766e]">
+                            {p.payment_number}
+                          </td>
+                          <td className="px-4 py-3 text-xs text-[#3d637a]">{p.payment_date}</td>
+                          <td className="px-4 py-3 font-medium text-[#082e49]">
+                            {p.supplier_name}
+                          </td>
+                          <td className="px-4 py-3 font-mono text-xs text-[#557a90]">
+                            {p.order_number ?? p.purchase_reference_no ?? 'General'}
+                          </td>
+                          <td className="px-4 py-3 text-xs text-[#3d637a]">
+                            {p.payment_method_label}
+                          </td>
+                          <td className="px-4 py-3 text-xs text-[#557a90]">
+                            {p.reference ?? '—'}
+                          </td>
+                          <td className="px-4 py-3 text-right font-semibold text-[#082e49]">
+                            {p.amount.toLocaleString()} {p.currency}
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <button
+                              type="button"
+                              onClick={() => void openVoucherPdf(p.id)}
+                              className="rounded-md border border-[#bcd8e7] px-2.5 py-1 text-xs font-medium text-[#0a3654] hover:border-[#0d9488] cursor-pointer"
+                            >
+                              PDF
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           ) : (
             <>
               <div className="grid gap-3 md:hidden">
@@ -629,6 +1103,205 @@ function SuppliersAndYardsContent() {
               </div>
             </>
           )}
+        </div>
+      )}
+
+      {payModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#041c2c]/60 p-4">
+          <div className="w-full max-w-lg rounded-2xl border border-[#cbe2ee] bg-white p-6 shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-semibold text-[#082e49]">
+                Record Supplier Payment
+              </h2>
+              <button
+                type="button"
+                onClick={() => setPayModalOpen(false)}
+                className="text-sm text-[#557a90] hover:text-[#082e49] cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+            {payError && (
+              <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+                {payError}
+              </div>
+            )}
+            <form onSubmit={handleSaveSupplierPayment} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                  Supplier
+                </label>
+                <select
+                  required
+                  value={payForm.supplier_id}
+                  onChange={(e) =>
+                    setPayForm({
+                      ...payForm,
+                      supplier_id: e.target.value,
+                      order_allocation_id: '',
+                      purchase_id: '',
+                    })
+                  }
+                  className="w-full rounded-lg border border-[#bcd8e7] px-3 py-2 text-sm text-[#082e49]"
+                >
+                  <option value="">Select supplier...</option>
+                  {suppliers.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                  Order Allocation (Optional)
+                </label>
+                <select
+                  value={payForm.order_allocation_id}
+                  onChange={(e) =>
+                    setPayForm({
+                      ...payForm,
+                      order_allocation_id: e.target.value,
+                      purchase_id: '',
+                    })
+                  }
+                  className="w-full rounded-lg border border-[#bcd8e7] px-3 py-2 text-sm text-[#082e49]"
+                >
+                  <option value="">General supplier account payment</option>
+                  {(payables?.allocations ?? [])
+                    .filter((a) => String(a.supplier_id) === payForm.supplier_id)
+                    .map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.order_number} · {a.material_name} (Due:{' '}
+                        {a.balance_due.toLocaleString()} {a.currency})
+                      </option>
+                    ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                  Stock Purchase PO (Optional)
+                </label>
+                <select
+                  value={payForm.purchase_id}
+                  onChange={(e) =>
+                    setPayForm({
+                      ...payForm,
+                      purchase_id: e.target.value,
+                      order_allocation_id: '',
+                    })
+                  }
+                  className="w-full rounded-lg border border-[#bcd8e7] px-3 py-2 text-sm text-[#082e49]"
+                >
+                  <option value="">None (not tied to a PO)</option>
+                  {(payables?.purchases ?? [])
+                    .filter(
+                      (po) =>
+                        String(po.supplier_id) === payForm.supplier_id &&
+                        po.balance_due > 0
+                    )
+                    .map((po) => (
+                      <option key={po.id} value={po.id}>
+                        {po.reference_no} ({po.purchase_date}) · Due:{' '}
+                        {po.balance_due.toLocaleString()} {po.currency}
+                      </option>
+                    ))}
+                </select>
+              </div>
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                    Amount
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    required
+                    value={payForm.amount}
+                    onChange={(e) => setPayForm({ ...payForm, amount: e.target.value })}
+                    className="w-full rounded-lg border border-[#bcd8e7] px-3 py-2 text-sm text-[#082e49]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                    Payment Date
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={payForm.payment_date}
+                    onChange={(e) =>
+                      setPayForm({ ...payForm, payment_date: e.target.value })
+                    }
+                    className="w-full rounded-lg border border-[#bcd8e7] px-3 py-2 text-sm text-[#082e49]"
+                  />
+                </div>
+              </div>
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                    Payment Method
+                  </label>
+                  <select
+                    value={payForm.payment_method}
+                    onChange={(e) =>
+                      setPayForm({
+                        ...payForm,
+                        payment_method: e.target.value as PaymentMethodValue,
+                      })
+                    }
+                    className="w-full rounded-lg border border-[#bcd8e7] px-3 py-2 text-sm text-[#082e49]"
+                  >
+                    <option value="bank_transfer">Bank Transfer</option>
+                    <option value="mobile_money">Mobile Money</option>
+                    <option value="cash">Cash</option>
+                    <option value="cheque">Cheque</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                    Reference (Txn / Cheque #)
+                  </label>
+                  <input
+                    type="text"
+                    value={payForm.reference}
+                    onChange={(e) =>
+                      setPayForm({ ...payForm, reference: e.target.value })
+                    }
+                    className="w-full rounded-lg border border-[#bcd8e7] px-3 py-2 text-sm text-[#082e49]"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#0a3654] mb-1">
+                  Notes
+                </label>
+                <textarea
+                  rows={2}
+                  value={payForm.notes}
+                  onChange={(e) => setPayForm({ ...payForm, notes: e.target.value })}
+                  className="w-full rounded-lg border border-[#bcd8e7] px-3 py-2 text-sm text-[#082e49]"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setPayModalOpen(false)}
+                  className="rounded-lg border border-[#bcd8e7] px-4 py-2 text-sm font-medium text-[#3d637a] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={paySaving}
+                  className="rounded-lg bg-[#0a3654] px-4 py-2 text-sm font-semibold text-white cursor-pointer"
+                >
+                  {paySaving ? 'Saving...' : 'Record Payment'}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
 

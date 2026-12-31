@@ -65,6 +65,11 @@ class OrderAllocation extends Model
         return $this->hasMany(DispatchItem::class);
     }
 
+    public function supplierPayments(): HasMany
+    {
+        return $this->hasMany(SupplierPayment::class)->latest('payment_date')->latest('id');
+    }
+
     public function remainingToDispatchQty(): int
     {
         return max(0, (int) $this->allocated_qty - (int) $this->dispatched_qty);

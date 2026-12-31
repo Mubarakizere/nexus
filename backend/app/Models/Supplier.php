@@ -34,4 +34,9 @@ class Supplier extends Model
     {
         return $this->hasMany(OrderAllocation::class);
     }
+
+    public function supplierPayments(): HasMany
+    {
+        return $this->hasMany(SupplierPayment::class)->latest('payment_date')->latest('id');
+    }
 }

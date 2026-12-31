@@ -213,8 +213,21 @@ export function PurchasesTab({
                   .map((item) => `${item.quantity} × ${item.material?.code ?? 'Item'}`)
                   .join(', ')}
               </p>
-              <div className="border-t border-[#e1f0f8] pt-2 text-right font-mono text-sm font-semibold text-[#0f766e]">
-                {p.total_cost.toLocaleString()} {p.currency}
+              <div className="flex items-center justify-between border-t border-[#e1f0f8] pt-2">
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                    p.payment_status === 'paid'
+                      ? 'bg-emerald-50 text-emerald-700'
+                      : p.payment_status === 'partial'
+                        ? 'bg-amber-50 text-amber-800'
+                        : 'bg-rose-50 text-rose-700'
+                  }`}
+                >
+                  {p.payment_status}
+                </span>
+                <span className="font-mono text-sm font-semibold text-[#0f766e]">
+                  {p.total_cost.toLocaleString()} {p.currency}
+                </span>
               </div>
             </div>
           ))
@@ -231,7 +244,7 @@ export function PurchasesTab({
               <th className="w-[22%] px-4 py-3">Supplier</th>
               <th className="w-[17%] px-4 py-3">Yard</th>
               <th className="w-[14%] px-4 py-3">Items</th>
-              <th className="w-[16%] px-4 py-3 text-right">Total</th>
+              <th className="w-[16%] px-4 py-3 text-right">Total / Status</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#e1f0f8]">
