@@ -75,6 +75,8 @@ jobs:
         run: |
           npm ci
           npm run build
+          mkdir -p tmp
+          date -u > tmp/restart.txt
 
       - name: Deploy frontend via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
